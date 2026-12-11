@@ -1,0 +1,58 @@
+import { relations } from "drizzle-orm/relations";
+import { repositories, jobs, agentRuns, outbox, demoRequests, artifacts, jobEvents } from "./schema";
+
+export const jobsRelations = relations(jobs, ({one, many}) => ({
+	repository: one(repositories, {
+		fields: [jobs.repositoryId],
+		references: [repositories.id]
+	}),
+	agentRuns: many(agentRuns),
+	outboxes: many(outbox),
+	demoRequests: many(demoRequests),
+	artifacts: many(artifacts),
+	jobEvents: many(jobEvents),
+}));
+
+export const repositoriesRelations = relations(repositories, ({many}) => ({
+	jobs: many(jobs),
+}));
+
+export const agentRunsRelations = relations(agentRuns, ({one, many}) => ({
+	job: one(jobs, {
+		fields: [agentRuns.jobId],
+		references: [jobs.id]
+	}),
+	artifacts: many(artifacts),
+}));
+
+export const outboxRelations = relations(outbox, ({one}) => ({
+	job: one(jobs, {
+		fields: [outbox.jobId],
+		references: [jobs.id]
+	}),
+}));
+
+export const demoRequestsRelations = relations(demoRequests, ({one}) => ({
+	job: one(jobs, {
+		fields: [demoRequests.jobId],
+		references: [jobs.id]
+	}),
+}));
+
+export const artifactsRelations = relations(artifacts, ({one}) => ({
+	agentRun: one(agentRuns, {
+		fields: [artifacts.agentRunId],
+		references: [agentRuns.id]
+	}),
+	job: one(jobs, {
+		fields: [artifacts.jobId],
+		references: [jobs.id]
+	}),
+}));
+
+export const jobEventsRelations = relations(jobEvents, ({one}) => ({
+	job: one(jobs, {
+		fields: [jobEvents.jobId],
+		references: [jobs.id]
+	}),
+}));
