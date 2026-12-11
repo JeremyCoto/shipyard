@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["*.config.js"]
+    },
+    "apps/web": {
+      "entry": ["src/app/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}"]
+    },
+    "packages/config": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "packages/*": {
+      "entry": ["src/**/*.test.ts"]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+**/.next/**
+**/dist/**
+**/coverage/**
+**/.turbo/**
+**/playwright-report/**
+**/test-results/**
+supabase/migrations/**
+packages/db/src/schema/generated/**
+factory-kit/factory/runner.mjs
+docs/reports/**
