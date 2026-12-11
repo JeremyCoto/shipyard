@@ -1,0 +1,95 @@
+import type { ReviewerKind, Stage } from "@shipyard/core"
+import type { ChipVerdict, StageTone } from "./view-models"
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  queued: "Queued",
+  intake: "Intake",
+  needs_info: "Needs info",
+  spec: "Spec",
+  build: "Build",
+  gate: "Gate",
+  review: "Review",
+  approve: "Approve",
+  merging: "Merging",
+  needs_human: "Needs human",
+  merged: "Merged",
+  rejected: "Rejected",
+}
+
+/** One-line explanation for people new to the idea. */
+export const STAGE_HINT: Record<Stage, string> = {
+  queued: "Waiting for a free slot or budget before work starts.",
+  intake: "An agent decides whether the issue is worth building and how risky it is.",
+  needs_info: "Intake asked the issue author a question and is waiting for a reply.",
+  spec: "An agent turns the issue into a spec with checkable acceptance criteria.",
+  build: "An agent writes the code and tests on a branch and opens a draft PR.",
+  gate: "Scripts run lint, typecheck, tests and build. No agent judgment here.",
+  review: "Specialist reviewers check code, security, UX and UI in parallel.",
+  approve: "A final agent approves only what it would merge itself, or escalates.",
+  merging: "The branch is updated, the gate runs again and the PR is merged.",
+  needs_human: "A person has to decide. The PR has a concrete question for them.",
+  merged: "The pull request is merged.",
+  rejected: "The factory or a person decided not to build this.",
+}
+
+export const BOARD_COLUMNS = [
+  { id: "intake", label: "Intake", stages: ["queued", "intake", "needs_info"] },
+  { id: "spec", label: "Spec", stages: ["spec"] },
+  { id: "build", label: "Build", stages: ["build"] },
+  { id: "gate", label: "Gate", stages: ["gate"] },
+  { id: "review", label: "Review", stages: ["review"] },
+  { id: "approve", label: "Approve", stages: ["approve", "merging"] },
+  { id: "needs_human", label: "Needs human", stages: ["needs_human"] },
+  { id: "done", label: "Done", stages: ["merged", "rejected"] },
+] as const satisfies readonly { id: string; label: string; stages: readonly Stage[] }[]
+
+export type BoardColumnId = (typeof BOARD_COLUMNS)[number]["id"]
+
+export function columnOf(stage: Stage): BoardColumnId {
+  const column = BOARD_COLUMNS.find((c) => (c.stages as readonly Stage[]).includes(stage))
+  // Every stage belongs to a column; the test pins this.
+  return column?.id ?? "intake"
+}
+
+export function stageTone(stage: Stage): StageTone {
+  switch (stage) {
+    case "queued":
+      return "idle"
+    case "needs_info":
+    case "needs_human":
+      return "human"
+    case "merged":
+      return "merged"
+    case "rejected":
+      return "rejected"
+    default:
+      return "running"
+  }
+}
+
+export const VERDICT_TONE: Record<ChipVerdict, StageTone> = {
+  pass: "pass",
+  fail: "human",
+  changes: "changes",
+  running: "running",
+  pending: "idle",
+}
+
+export const CHECK_LABEL: Record<"gate" | ReviewerKind, string> = {
+  gate: "Gate",
+  code: "Code",
+  security: "Security",
+  ux: "UX",
+  ui: "UI",
+}
+
+/** Text and border classes per tone. Text colors meet WCAG AA on every surface. */
+export const TONE_CLASS: Record<StageTone, string> = {
+  idle: "text-text-muted border-idle bg-idle/20",
+  running: "text-accent border-accent/40 bg-accent/10",
+  pass: "text-success border-success/40 bg-success/10",
+  changes: "text-warning border-warning/40 bg-warning/10",
+  human: "text-danger border-danger/40 bg-danger/10",
+  merged: "text-merged border-merged/40 bg-merged/10",
+  rejected: "text-text-muted border-border-strong bg-raised",
+}
