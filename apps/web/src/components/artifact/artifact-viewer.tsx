@@ -1,0 +1,61 @@
+import type { ArtifactKind } from "@shipyard/core"
+import { ChevronRight } from "lucide-react"
+import { ArtifactMarkdown } from "./markdown"
+
+const ARTIFACT_LABEL: Record<ArtifactKind, string> = {
+  intake: "Intake decision",
+  spec: "Spec",
+  build: "Build report",
+  checks: "Gate checks",
+  merge_checks: "Merge checks",
+  review_code: "Code review",
+  review_security: "Security review",
+  review_ux: "UX review",
+  review_ui: "UI review",
+  decision: "Approver decision",
+  feedback: "Human feedback",
+  rejection: "Rejection",
+}
+
+interface ArtifactViewerProps {
+  kind: ArtifactKind
+  round: number
+  summary: readonly string[]
+  content: string
+  /** Parsed header fields worth showing at a glance, such as DECISION or VERDICT. */
+  headline?: string
+}
+
+/** Summary first; the full artifact stays one click away. */
+export function ArtifactViewer({ kind, round, summary, content, headline }: ArtifactViewerProps) {
+  return (
+    <article className="rounded-xl border bg-raised">
+      <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+        <h3 className="text-sm font-semibold text-text">{ARTIFACT_LABEL[kind]}</h3>
+        <span className="font-mono text-2xs text-text-muted">round {round}</span>
+        {headline && (
+          <span className="ml-auto rounded bg-surface px-1.5 py-0.5 font-mono text-2xs text-text">
+            {headline}
+          </span>
+        )}
+      </header>
+      <ul className="flex list-disc flex-col gap-1 py-3 pr-4 pl-8 text-sm text-text marker:text-text-muted">
+        {summary.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <details className="group border-t">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden
+            className="size-3.5 transition-transform group-open:rotate-90"
+          />
+          Full artifact
+        </summary>
+        <div className="border-t px-4 py-3">
+          <ArtifactMarkdown source={content} />
+        </div>
+      </details>
+    </article>
+  )
+}
