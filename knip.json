@@ -5,7 +5,8 @@
       "entry": ["*.config.js"]
     },
     "apps/web": {
-      "entry": ["src/app/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}"]
+      "entry": ["src/app/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}", "e2e/**/*.spec.ts"],
+      "ignore": ["src/components/ui/**"]
     },
     "packages/config": {
       "entry": ["test/**/*.test.ts"]
