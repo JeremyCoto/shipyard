@@ -1,0 +1,9 @@
+{
+  "extends": "@shipyard/config/tsconfig.base.json",
+  "compilerOptions": {
+    // No ambient Node types: the domain must compile without them.
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

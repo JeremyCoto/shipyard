@@ -28,6 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm --filter @shipyard/core check:transitions
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage
