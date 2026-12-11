@@ -36,6 +36,7 @@
     "prettier-plugin-tailwindcss": "0.8.1",
     "turbo": "2.11.14",
     "typescript": "catalog:",
-    "@commitlint/types": "21.3.0"
+    "@commitlint/types": "21.3.0",
+    "supabase": "3.6.0"
   }
 }
