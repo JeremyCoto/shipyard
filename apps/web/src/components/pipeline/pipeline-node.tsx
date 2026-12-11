@@ -1,0 +1,122 @@
+"use client"
+
+import { REVIEWER_KINDS, type ReviewerKind } from "@shipyard/core"
+import { motion, useReducedMotion } from "motion/react"
+import { useId } from "react"
+import { cn } from "@/lib/utils"
+import type { PipelineNodeState } from "@/lib/pipeline"
+import { CHECK_LABEL } from "@/lib/stages"
+import type { StageTone } from "@/lib/view-models"
+
+const NODE_TONE: Record<StageTone, string> = {
+  idle: "border-border-strong bg-raised text-text-muted",
+  running: "border-accent/60 bg-accent/10 text-text shadow-[0_0_24px_-6px_var(--accent)]",
+  pass: "border-success/50 bg-success/10 text-text",
+  changes: "border-warning/50 bg-warning/10 text-text",
+  human: "border-danger/60 bg-danger/10 text-text shadow-[0_0_24px_-8px_var(--danger)]",
+  merged: "border-merged/50 bg-merged/10 text-text",
+  rejected: "border-border-strong bg-raised text-text-muted",
+}
+
+const DOT_TONE: Record<StageTone, string> = {
+  idle: "bg-idle",
+  running: "bg-accent",
+  pass: "bg-success",
+  changes: "bg-warning",
+  human: "bg-danger",
+  merged: "bg-merged",
+  rejected: "bg-idle",
+}
+
+const TONE_WORD: Record<StageTone, string> = {
+  idle: "idle",
+  running: "active",
+  pass: "passed",
+  changes: "changes requested",
+  human: "waiting for a person",
+  merged: "merged",
+  rejected: "rejected",
+}
+
+interface PipelineNodeProps {
+  label: string
+  hint: string
+  state: PipelineNodeState
+  selected: boolean
+  onSelect?: () => void
+  reviewers?: Record<ReviewerKind, StageTone>
+  className?: string
+}
+
+export function PipelineNode({
+  label,
+  hint,
+  state,
+  selected,
+  onSelect,
+  reviewers,
+  className,
+}: PipelineNodeProps) {
+  const reduce = useReducedMotion()
+  const descriptionId = useId()
+  const reviewerText = reviewers
+    ? ` Reviewers: ${REVIEWER_KINDS.map((k) => `${CHECK_LABEL[k]} ${TONE_WORD[reviewers[k]]}`).join(", ")}.`
+    : ""
+
+  return (
+    <button
+      type="button"
+      data-pipeline-node
+      aria-pressed={onSelect ? selected : undefined}
+      aria-describedby={descriptionId}
+      title={hint}
+      onClick={onSelect}
+      className={cn(
+        "relative flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        NODE_TONE[state.tone],
+        selected && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
+        className,
+      )}
+    >
+      <span className="flex items-center gap-2">
+        <span aria-hidden className="relative flex size-2">
+          {state.tone === "running" && (
+            <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
+          )}
+          <span className={cn("relative size-2 rounded-full", DOT_TONE[state.tone])} />
+        </span>
+        <span className="text-xs font-semibold whitespace-nowrap">{label}</span>
+        <motion.span
+          key={state.count}
+          initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+          className="ml-auto rounded-full bg-bg/60 px-1.5 font-mono text-2xs text-text-muted tabular-nums"
+        >
+          {state.count}
+          <span className="sr-only">
+            {state.count === 1 ? " job" : " jobs"}, {TONE_WORD[state.tone]}
+          </span>
+        </motion.span>
+      </span>
+      <span id={descriptionId} className="sr-only">
+        {hint}
+        {reviewerText}
+      </span>
+      {reviewers && (
+        <span aria-hidden className="flex flex-wrap gap-1">
+          {REVIEWER_KINDS.map((kind) => (
+            <span
+              key={kind}
+              className="inline-flex items-center gap-1 rounded bg-bg/50 px-1 font-mono text-[0.625rem] text-text-muted"
+            >
+              <span className={cn("size-1.5 rounded-full", DOT_TONE[reviewers[kind]])} />
+              {CHECK_LABEL[kind].toLowerCase()}
+            </span>
+          ))}
+        </span>
+      )}
+    </button>
+  )
+}
