@@ -1,0 +1,323 @@
+import { eq } from "drizzle-orm"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { DatabaseError } from "./errors"
+import { OUTBOX_MAX_ATTEMPTS, outboxBackoffMs } from "./outbox-policy"
+import * as agentRuns from "./repositories/agent-runs"
+import * as artifacts from "./repositories/artifacts"
+import * as deliveries from "./repositories/deliveries"
+import * as events from "./repositories/events"
+import * as jobs from "./repositories/jobs"
+import * as outbox from "./repositories/outbox"
+import * as repositories from "./repositories/repositories"
+import * as settings from "./repositories/settings"
+import { outbox as outboxTable } from "./schema"
+import { makeJob } from "./test/make-job"
+import { createTestDatabase, type TestDatabase } from "./test/pglite"
+
+let t: TestDatabase
+beforeAll(async () => {
+  t = await createTestDatabase()
+})
+afterAll(async () => {
+  await t.close()
+})
+
+const MISSING = "00000000-0000-4000-8000-00000000dead"
+
+describe("jobs", () => {
+  it("creates, finds, locks and updates", async () => {
+    const { repo, job } = await makeJob(t.db)
+    expect((await jobs.findBySlug(t.db, job.slug))?.id).toBe(job.id)
+    expect((await jobs.findLiveByIssue(t.db, repo.id, job.issueNumber))?.id).toBe(job.id)
+    const locked = await t.db.transaction((tx) => jobs.lockById(tx, job.id))
+    expect(locked.id).toBe(job.id)
+    const updated = await jobs.update(t.db, job.id, {
+      risk: "low",
+      surfaces: ["ui"],
+      headSha: "abcdef1",
+    })
+    expect(updated).toMatchObject({ risk: "low", surfaces: ["ui"], headSha: "abcdef1" })
+    expect(updated.updatedAt >= job.updatedAt).toBe(true)
+  })
+
+  it("throws not_found for missing jobs", async () => {
+    await expect(t.db.transaction((tx) => jobs.lockById(tx, MISSING))).rejects.toBeInstanceOf(
+      DatabaseError,
+    )
+    await expect(jobs.update(t.db, MISSING, { risk: "low" })).rejects.toThrow(/not found/)
+    expect(await jobs.findById(t.db, MISSING)).toBeUndefined()
+  })
+
+  it("rejects a second live job for the same issue", async () => {
+    const { repo, job } = await makeJob(t.db)
+    await expect(
+      jobs.create(t.db, { ...job, id: undefined, slug: `${job.slug}-dup`, repositoryId: repo.id }),
+    ).rejects.toThrow()
+  })
+
+  it("counts active jobs and lists the queue oldest first", async () => {
+    const before = await jobs.countActive(t.db)
+    const { job: a } = await makeJob(t.db)
+    const { job: b } = await makeJob(t.db)
+    await jobs.transition(t.db, { jobId: a.id, to: "intake", actor: "system" })
+    expect(await jobs.countActive(t.db)).toBe(before + 1)
+    const queued = await jobs.listQueued(t.db, 100)
+    expect(queued.map((j) => j.id)).toContain(b.id)
+    expect(queued.map((j) => j.id)).not.toContain(a.id)
+  })
+})
+
+describe("agent runs and cost", () => {
+  it("tracks a run from queued to finished and rolls cost up to the job", async () => {
+    const { job } = await makeJob(t.db)
+    const run = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "intake",
+      model: "claude-opus-5-5",
+    })
+    expect(run.status).toBe("queued")
+    expect(await agentRuns.listActive(t.db, job.id, "intake", 1)).toHaveLength(1)
+    const running = await agentRuns.markRunning(t.db, run.id, {
+      runId: 99,
+      runUrl: "https://github.com/x/actions/runs/99",
+    })
+    expect(running).toMatchObject({ status: "running", githubRunId: 99 })
+    const done = await agentRuns.finish(t.db, run.id, {
+      status: "succeeded",
+      verdict: "ACCEPT",
+      inputTokens: 10,
+      outputTokens: 5,
+      costUsd: 0.123456,
+      durationMs: 1000,
+    })
+    expect(done).toMatchObject({ status: "succeeded", verdict: "ACCEPT", costUsd: "0.123456" })
+    await jobs.refreshCost(t.db, job.id)
+    expect((await jobs.findById(t.db, job.id))?.costUsd).toBe("0.123456")
+    expect(await agentRuns.spendSince(t.db, new Date(Date.now() - 60_000))).toBeGreaterThanOrEqual(
+      0.123456,
+    )
+    expect(await agentRuns.listByJob(t.db, job.id)).toHaveLength(1)
+    expect((await t.db.transaction((tx) => agentRuns.lockById(tx, run.id))).id).toBe(run.id)
+    expect((await agentRuns.findById(t.db, run.id))?.id).toBe(run.id)
+  })
+
+  it("finds runs past their timeout", async () => {
+    const { job } = await makeJob(t.db)
+    const run = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "builder",
+      model: null,
+    })
+    await agentRuns.markRunning(t.db, run.id, { runId: 1, runUrl: "u" })
+    await t.pg.exec(
+      `update public.agent_runs set started_at = now() - interval '2 hours' where id = '${run.id}'`,
+    )
+    const timeouts = {
+      intake: 10,
+      spec_writer: 15,
+      builder: 45,
+      gate: 20,
+      reviewer_code: 15,
+      reviewer_security: 20,
+      reviewer_ux: 20,
+      reviewer_ui: 15,
+      approver: 15,
+    }
+    expect((await agentRuns.listTimedOut(t.db, timeouts)).map((r) => r.id)).toContain(run.id)
+    expect(
+      (await agentRuns.listTimedOut(t.db, { ...timeouts, builder: 360 })).map((r) => r.id),
+    ).not.toContain(run.id)
+  })
+
+  it("throws not_found for missing runs", async () => {
+    await expect(agentRuns.markRunning(t.db, MISSING, { runId: 1, runUrl: "u" })).rejects.toThrow(
+      /not found/,
+    )
+    await expect(agentRuns.finish(t.db, MISSING, { status: "failed" })).rejects.toThrow(/not found/)
+    await expect(t.db.transaction((tx) => agentRuns.lockById(tx, MISSING))).rejects.toThrow(
+      /not found/,
+    )
+  })
+})
+
+describe("artifacts and events", () => {
+  it("upserts one artifact per job, round and kind", async () => {
+    const { job } = await makeJob(t.db)
+    await artifacts.upsert(t.db, {
+      jobId: job.id,
+      round: 1,
+      kind: "spec",
+      contentMd: "v1",
+      header: {},
+      summary: ["a"],
+    })
+    await artifacts.upsert(t.db, {
+      jobId: job.id,
+      round: 1,
+      kind: "spec",
+      contentMd: "v2",
+      header: { title: "T" },
+      summary: ["b"],
+    })
+    await artifacts.upsert(t.db, {
+      jobId: job.id,
+      round: 2,
+      kind: "spec",
+      contentMd: "v3",
+      header: {},
+      summary: [],
+    })
+    expect(await artifacts.listByJob(t.db, job.id)).toHaveLength(2)
+    expect((await artifacts.findLatest(t.db, job.id, "spec"))?.contentMd).toBe("v3")
+    expect(await artifacts.findLatest(t.db, job.id, "build")).toBeUndefined()
+  })
+
+  it("appends free-form events", async () => {
+    const { job } = await makeJob(t.db)
+    await events.append(t.db, {
+      jobId: job.id,
+      type: "pr_opened",
+      actor: "system",
+      payload: { pr: 3 },
+    })
+    await events.append(t.db, { jobId: job.id, type: "comment_posted", actor: "github" })
+    expect((await events.listByJob(t.db, job.id)).map((e) => e.type)).toEqual([
+      "pr_opened",
+      "comment_posted",
+    ])
+  })
+})
+
+describe("outbox", () => {
+  it("enqueues idempotently and claims due rows once", async () => {
+    const { job } = await makeJob(t.db)
+    const key = `dispatch:${job.id}:1`
+    expect(await outbox.enqueue(t.db, [])).toEqual([])
+    expect(
+      await outbox.enqueue(t.db, [
+        {
+          jobId: job.id,
+          kind: "dispatch_workflow",
+          payload: { role: "intake" },
+          idempotencyKey: key,
+        },
+      ]),
+    ).toHaveLength(1)
+    expect(
+      await outbox.enqueue(t.db, [
+        { jobId: job.id, kind: "dispatch_workflow", payload: {}, idempotencyKey: key },
+      ]),
+    ).toHaveLength(0)
+    const [row] = await t.db.select().from(outboxTable).where(eq(outboxTable.idempotencyKey, key))
+    if (!row) throw new Error("missing row")
+    const claimed = await outbox.claimDue(t.db, 10, [row.id])
+    expect(claimed).toHaveLength(1)
+    expect(claimed[0]).toMatchObject({ status: "processing", attempts: 1 })
+    expect(await outbox.claimDue(t.db, 10, [row.id])).toEqual([])
+    await outbox.markDone(t.db, row.id)
+    expect(await outbox.claimDue(t.db, 10, [row.id])).toEqual([])
+  })
+
+  it("retries with backoff, then goes dead, then can be retried by the operator", async () => {
+    const [row] = await outbox.enqueue(t.db, [
+      { jobId: null, kind: "post_comment", payload: {}, idempotencyKey: "comment:x" },
+    ])
+    if (!row) throw new Error("missing row")
+    expect(await outbox.markFailed(t.db, { id: row.id, attempts: 1 }, "boom", () => 0)).toBe(
+      "failed",
+    )
+    expect(await outbox.claimDue(t.db, 10, [row.id])).toHaveLength(1)
+    expect(
+      await outbox.markFailed(
+        t.db,
+        { id: row.id, attempts: OUTBOX_MAX_ATTEMPTS },
+        "boom".repeat(1000),
+      ),
+    ).toBe("dead")
+    const dead = await outbox.listDead(t.db)
+    expect(dead.find((d) => d.id === row.id)?.lastError).toHaveLength(2000)
+    const retried = await outbox.retryDead(t.db, row.id)
+    expect(retried).toMatchObject({ status: "pending", attempts: 0 })
+    await expect(outbox.retryDead(t.db, row.id)).rejects.toThrow(/not found/)
+  })
+
+  it("claims any due row without an id filter and releases stuck ones", async () => {
+    await outbox.enqueue(t.db, [
+      { jobId: null, kind: "noop", payload: {}, idempotencyKey: "noop:1" },
+    ])
+    const claimed = await outbox.claimDue(t.db, 50)
+    expect(claimed.length).toBeGreaterThan(0)
+    await t.pg.exec(
+      "update public.outbox set created_at = now() - interval '1 hour' where status = 'processing'",
+    )
+    expect(await outbox.releaseStuck(t.db, 5)).toBe(claimed.length)
+  })
+
+  it("computes exponential backoff with full jitter", () => {
+    expect(outboxBackoffMs(1, () => 0.999999)).toBe(1999)
+    expect(outboxBackoffMs(3, () => 0.5)).toBe(4000)
+    expect(outboxBackoffMs(30, () => 1)).toBe(300_000)
+    expect(outboxBackoffMs(0, () => 1)).toBe(2000)
+    expect(outboxBackoffMs(2)).toBeLessThan(4000)
+  })
+})
+
+describe("deliveries, settings and repositories", () => {
+  it("dedupes deliveries by id", async () => {
+    expect(
+      await deliveries.recordIfNew(t.db, { deliveryId: "abc", event: "issues", action: "labeled" }),
+    ).toBe(true)
+    expect(
+      await deliveries.recordIfNew(t.db, { deliveryId: "abc", event: "issues", action: "labeled" }),
+    ).toBe(false)
+    await deliveries.markProcessed(t.db, "abc", "processed")
+    await deliveries.markProcessed(t.db, "abc", "failed", "oops")
+    const [recent] = await deliveries.listRecent(t.db, 1)
+    expect(recent).toMatchObject({ deliveryId: "abc", status: "failed", error: "oops" })
+    expect(await deliveries.countSince(t.db, new Date(Date.now() - 60_000))).toBe(1)
+  })
+
+  it("reads and updates the singleton settings", async () => {
+    expect(await settings.get(t.db)).toMatchObject({
+      paused: false,
+      concurrency: 2,
+      dailyBudgetUsd: 10,
+    })
+    expect(
+      await settings.update(t.db, { paused: true, dailyBudgetUsd: 12.5 }, "JeremyCoto"),
+    ).toMatchObject({
+      paused: true,
+      dailyBudgetUsd: 12.5,
+      updatedBy: "JeremyCoto",
+    })
+    expect(await settings.update(t.db, { concurrency: 3 }, "JeremyCoto")).toMatchObject({
+      concurrency: 3,
+      dailyBudgetUsd: 12.5,
+    })
+  })
+
+  it("fails loudly when the settings row is missing", async () => {
+    const other = await createTestDatabase()
+    await other.pg.exec("delete from public.factory_settings")
+    await expect(settings.get(other.db)).rejects.toThrow(/missing/)
+    await other.close()
+  })
+
+  it("upserts repositories by GitHub id", async () => {
+    const input = {
+      githubRepoId: 777,
+      owner: "acme",
+      name: "a",
+      installationId: 1,
+      defaultBranch: "main",
+    }
+    const first = await repositories.upsert(t.db, input)
+    const second = await repositories.upsert(t.db, { ...input, name: "renamed" })
+    expect(second.id).toBe(first.id)
+    expect(second.name).toBe("renamed")
+    expect((await repositories.findByGithubId(t.db, 777))?.id).toBe(first.id)
+    expect((await repositories.findById(t.db, first.id))?.name).toBe("renamed")
+  })
+})

@@ -1,0 +1,142 @@
+import type { AgentRole } from "@shipyard/core"
+import { and, asc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
+import type { Database } from "../client"
+import { DatabaseError } from "../errors"
+import type { AgentRunRow } from "../rows"
+import { agentRuns } from "../schema"
+
+export interface NewAgentRun {
+  readonly jobId: string
+  readonly round: number
+  readonly role: AgentRole
+  readonly model: string | null
+  readonly attempt?: number
+}
+
+export async function create(db: Database, input: NewAgentRun): Promise<AgentRunRow> {
+  const [row] = await db
+    .insert(agentRuns)
+    .values({
+      jobId: input.jobId,
+      round: input.round,
+      role: input.role,
+      model: input.model,
+      attempt: input.attempt ?? 1,
+    })
+    .returning()
+  if (!row) throw new DatabaseError("conflict", "could not create agent run")
+  return row
+}
+
+export async function findById(db: Database, id: string): Promise<AgentRunRow | undefined> {
+  const [row] = await db.select().from(agentRuns).where(eq(agentRuns.id, id)).limit(1)
+  return row
+}
+
+/** Locks the run row until the surrounding transaction ends. */
+export async function lockById(db: Database, id: string): Promise<AgentRunRow> {
+  const [row] = await db.select().from(agentRuns).where(eq(agentRuns.id, id)).for("update").limit(1)
+  if (!row) throw new DatabaseError("not_found", `agent run ${id} not found`)
+  return row
+}
+
+export async function markRunning(
+  db: Database,
+  id: string,
+  github: { runId: number; runUrl: string },
+): Promise<AgentRunRow> {
+  const [row] = await db
+    .update(agentRuns)
+    .set({
+      status: "running",
+      githubRunId: github.runId,
+      githubRunUrl: github.runUrl,
+      startedAt: sql`coalesce(${agentRuns.startedAt}, now())`,
+    })
+    .where(eq(agentRuns.id, id))
+    .returning()
+  if (!row) throw new DatabaseError("not_found", `agent run ${id} not found`)
+  return row
+}
+
+export interface RunOutcome {
+  readonly status: "succeeded" | "failed" | "cancelled"
+  readonly verdict?: string | null
+  readonly inputTokens?: number
+  readonly outputTokens?: number
+  readonly cacheReadTokens?: number
+  readonly cacheWriteTokens?: number
+  readonly costUsd?: number
+  readonly durationMs?: number | null
+  readonly error?: string | null
+}
+
+export async function finish(db: Database, id: string, outcome: RunOutcome): Promise<AgentRunRow> {
+  const [row] = await db
+    .update(agentRuns)
+    .set({
+      status: outcome.status,
+      verdict: outcome.verdict ?? null,
+      inputTokens: outcome.inputTokens ?? 0,
+      outputTokens: outcome.outputTokens ?? 0,
+      cacheReadTokens: outcome.cacheReadTokens ?? 0,
+      cacheWriteTokens: outcome.cacheWriteTokens ?? 0,
+      costUsd: (outcome.costUsd ?? 0).toFixed(6),
+      durationMs: outcome.durationMs ?? null,
+      error: outcome.error ?? null,
+      finishedAt: sql`now()`,
+    })
+    .where(eq(agentRuns.id, id))
+    .returning()
+  if (!row) throw new DatabaseError("not_found", `agent run ${id} not found`)
+  return row
+}
+
+export async function listByJob(db: Database, jobId: string): Promise<AgentRunRow[]> {
+  return db
+    .select()
+    .from(agentRuns)
+    .where(eq(agentRuns.jobId, jobId))
+    .orderBy(asc(agentRuns.createdAt))
+}
+
+/** Queued or running runs of a job for a role and round. */
+export async function listActive(db: Database, jobId: string, role: AgentRole, round: number) {
+  return db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.jobId, jobId),
+        eq(agentRuns.role, role),
+        eq(agentRuns.round, round),
+        inArray(agentRuns.status, ["queued", "running"]),
+      ),
+    )
+}
+
+/** Running runs that exceeded their role's timeout. */
+export async function listTimedOut(
+  db: Database,
+  timeoutsMinutes: Readonly<Record<AgentRole, number>>,
+): Promise<AgentRunRow[]> {
+  const conditions = Object.entries(timeoutsMinutes).map(([role, minutes]) =>
+    and(
+      eq(agentRuns.role, role as AgentRole),
+      lt(agentRuns.startedAt, sql`now() - make_interval(mins => ${minutes})`),
+    ),
+  )
+  return db
+    .select()
+    .from(agentRuns)
+    .where(and(eq(agentRuns.status, "running"), or(...conditions)))
+}
+
+/** USD spent by runs that finished at or after `since`. */
+export async function spendSince(db: Database, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${agentRuns.costUsd}), 0)` })
+    .from(agentRuns)
+    .where(gte(agentRuns.finishedAt, since.toISOString()))
+  return Number(row?.total ?? 0)
+}
