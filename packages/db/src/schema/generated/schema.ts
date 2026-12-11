@@ -114,6 +114,32 @@ export const agentRuns = pgTable("agent_runs", {
 	check("agent_runs_duration_ms_check", sql`(duration_ms IS NULL) OR (duration_ms >= 0)`),
 ]);
 
+export const artifacts = pgTable("artifacts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	round: integer().notNull(),
+	kind: artifactKind().notNull(),
+	contentMd: text("content_md").notNull(),
+	header: jsonb().default({}).notNull(),
+	summary: text().array().default([]).notNull(),
+	agentRunId: uuid("agent_run_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.agentRunId],
+			foreignColumns: [agentRuns.id],
+			name: "artifacts_agent_run_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.jobId],
+			foreignColumns: [jobs.id],
+			name: "artifacts_job_id_fkey"
+		}).onDelete("cascade"),
+	unique("artifacts_job_id_round_kind_key").on(table.round, table.kind, table.jobId),
+	pgPolicy("public read", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("artifacts_round_check", sql`round >= 1`),
+]);
+
 export const outbox = pgTable("outbox", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	jobId: uuid("job_id"),
@@ -150,19 +176,6 @@ export const webhookDeliveries = pgTable("webhook_deliveries", {
 	check("webhook_deliveries_status_check", sql`status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text])`),
 ]);
 
-export const factorySettings = pgTable("factory_settings", {
-	id: boolean().default(true).primaryKey().notNull(),
-	paused: boolean().default(false).notNull(),
-	concurrency: integer().default(2).notNull(),
-	dailyBudgetUsd: numeric("daily_budget_usd", { precision: 10, scale:  2 }).default('10').notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedBy: text("updated_by"),
-}, (_table) => [
-	check("factory_settings_id_check", sql`CHECK (id)`),
-	check("factory_settings_concurrency_check", sql`(concurrency >= 1) AND (concurrency <= 20)`),
-	check("factory_settings_daily_budget_usd_check", sql`daily_budget_usd > (0)::numeric`),
-]);
-
 export const demoRequests = pgTable("demo_requests", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	userId: uuid("user_id").notNull(),
@@ -181,30 +194,17 @@ export const demoRequests = pgTable("demo_requests", {
 		}).onDelete("set null"),
 ]);
 
-export const artifacts = pgTable("artifacts", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	jobId: uuid("job_id").notNull(),
-	round: integer().notNull(),
-	kind: artifactKind().notNull(),
-	contentMd: text("content_md").notNull(),
-	header: jsonb().default({}).notNull(),
-	summary: text().array().default([]).notNull(),
-	agentRunId: uuid("agent_run_id"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	foreignKey({
-			columns: [table.agentRunId],
-			foreignColumns: [agentRuns.id],
-			name: "artifacts_agent_run_id_fkey"
-		}).onDelete("set null"),
-	foreignKey({
-			columns: [table.jobId],
-			foreignColumns: [jobs.id],
-			name: "artifacts_job_id_fkey"
-		}).onDelete("cascade"),
-	unique("artifacts_job_id_round_kind_key").on(table.round, table.kind, table.jobId),
-	pgPolicy("public read", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
-	check("artifacts_round_check", sql`round >= 1`),
+export const factorySettings = pgTable("factory_settings", {
+	id: boolean().default(true).primaryKey().notNull(),
+	paused: boolean().default(false).notNull(),
+	concurrency: integer().default(2).notNull(),
+	dailyBudgetUsd: numeric("daily_budget_usd", { precision: 10, scale:  2 }).default('10').notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedBy: text("updated_by"),
+}, (_table) => [
+	check("factory_settings_id_check", sql`CHECK (id)`),
+	check("factory_settings_concurrency_check", sql`(concurrency >= 1) AND (concurrency <= 20)`),
+	check("factory_settings_daily_budget_usd_check", sql`daily_budget_usd > (0)::numeric`),
 ]);
 
 export const jobEvents = pgTable("job_events", {

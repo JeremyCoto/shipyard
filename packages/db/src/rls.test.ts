@@ -70,6 +70,9 @@ describe.each(ROLES)("as %s", (role) => {
     "insert into public.webhook_deliveries (delivery_id, event) values ('d2', 'issues')",
     "update public.factory_settings set paused = true",
     "insert into public.artifacts (job_id, round, kind, content_md) select id, 1, 'spec', 'x' from public.jobs limit 1",
+    "truncate public.outbox",
+    "truncate public.jobs cascade",
+    "select setval('public.job_events_id_seq', 1)",
   ])("cannot write: %s", async (sql) => {
     await expect(asRole(t.pg, role, sql.replace("$JOB", jobId))).rejects.toThrow(
       /permission denied/,
@@ -80,5 +83,55 @@ describe.each(ROLES)("as %s", (role) => {
     await expect(
       asRole(t.pg, role, `select public.transition_job('${jobId}', 'spec', 'system')`),
     ).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe("as service_role (secret key)", () => {
+  it("reads and writes every table it needs, through explicit grants only", async () => {
+    await expect(
+      t.pg.transaction(async (tx) => {
+        await tx.exec("set local role service_role")
+        for (const table of [
+          "repositories",
+          "jobs",
+          "agent_runs",
+          "artifacts",
+          "job_events",
+          "outbox",
+          "webhook_deliveries",
+          "demo_requests",
+          "factory_settings",
+          "allowed_transitions",
+          "public_job_cards",
+          "public_job_detail",
+          "public_metrics",
+        ]) {
+          await tx.query(`select * from public.${table} limit 1`)
+        }
+        await tx.exec(
+          "insert into public.webhook_deliveries (delivery_id, event) values ('svc', 'issues')",
+        )
+        await tx.exec("update public.factory_settings set paused = false")
+        // Guards live in TypeScript; SQL only enforces the graph, and intake -> spec is legal.
+        await tx.query(`select public.transition_job('${jobId}', 'spec', 'system')`)
+        await tx.rollback()
+      }),
+    ).resolves.toBeUndefined()
+  })
+
+  it("cannot rewrite history or the transition graph", async () => {
+    for (const sql of [
+      "update public.allowed_transitions set to_stage = 'merged'",
+      "truncate public.outbox",
+      "delete from public.allowed_transitions",
+      "select setval('public.job_events_id_seq', 1)",
+    ]) {
+      await expect(
+        t.pg.transaction(async (tx) => {
+          await tx.exec("set local role service_role")
+          await tx.query(sql)
+        }),
+      ).rejects.toThrow(/permission denied/)
+    }
   })
 })
