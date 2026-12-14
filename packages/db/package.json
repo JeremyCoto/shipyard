@@ -19,18 +19,20 @@
     "db:introspect": "tsx scripts/introspect.mts",
     "gen:seed": "tsx scripts/gen-seed.mts",
     "check:seed": "tsx scripts/gen-seed.mts --check",
-    "test:remote": "vitest run --config vitest.remote.config.ts"
+    "test:remote": "vitest run --config vitest.remote.config.ts",
+    "e2e:db": "tsx scripts/e2e-db.mts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.4",
     "@shipyard/config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "eslint": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:",
-    "@electric-sql/pglite": "0.6.3",
     "drizzle-kit": "0.31.11",
-    "tsx": "catalog:"
+    "eslint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
     "@shipyard/core": "workspace:*",
