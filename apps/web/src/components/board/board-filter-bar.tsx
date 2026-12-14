@@ -84,7 +84,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
         apply({ ...filters, query: query.trim() })
       }}
       className={cn(
-        "flex flex-wrap items-end gap-3 rounded-2xl border bg-surface p-3",
+        "flex flex-wrap items-end gap-3 rounded-xl border bg-surface p-3 shadow-raised sm:p-4",
         pending && "opacity-80",
       )}
     >

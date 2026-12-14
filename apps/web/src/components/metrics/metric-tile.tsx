@@ -14,11 +14,19 @@ interface MetricTileProps {
 
 export function MetricTile({ label, value, format, hint, series, className }: MetricTileProps) {
   return (
-    <div className={cn("flex flex-col gap-2 rounded-2xl border bg-surface p-4", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-2 rounded-xl border bg-surface p-4 shadow-raised",
+        className,
+      )}
+    >
       <p className="text-xs font-medium text-text-muted">{label}</p>
       <p className="font-mono text-2xl font-semibold tracking-tight text-text">
         {value === null ? (
-          <span aria-label="No data yet">—</span>
+          <>
+            <span aria-hidden>—</span>
+            <span className="sr-only">No data yet</span>
+          </>
         ) : (
           <AnimatedNumber value={value} format={format} />
         )}

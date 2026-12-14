@@ -4,8 +4,9 @@ import { connection } from "next/server"
 import { Suspense } from "react"
 import { BoardColumns } from "@/components/board/board-columns"
 import { BoardFilterBar } from "@/components/board/board-filter-bar"
+import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
-import { LiveUpdates } from "@/components/live/live-updates"
+import { Panel } from "@/components/layout/panel"
 import { PipelineFilter } from "@/components/pipeline/pipeline-filter"
 import { EmptyState } from "@/components/states/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,17 +34,15 @@ interface BoardPageProps {
 // The header paints at once; the board itself waits for data behind a skeleton.
 export default function BoardPage({ searchParams }: BoardPageProps) {
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer>
       <PageHeader
-        eyebrow="Board"
         title="Every job, by stage"
         description="Cards move on their own as agents and scripts finish their work. Needs human is where a person has to decide."
-        actions={<LiveUpdates />}
       />
       <Suspense fallback={<BoardSkeleton />}>
         <BoardContent searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageContainer>
   )
 }
 
@@ -57,16 +56,18 @@ async function BoardContent({ searchParams }: BoardPageProps) {
 
   return (
     <>
-      <PipelineFilter
-        state={pipelineState(jobs)}
-        maxRounds={DEFAULT_MAX_ROUNDS}
-        query={serializeBoardFilters(filters)}
-      />
+      <Panel
+        title="Pipeline"
+        titleId="pipeline"
+        description="Pick a stage to filter the board; pick it again to clear."
+      >
+        <PipelineFilter
+          state={pipelineState(jobs)}
+          maxRounds={DEFAULT_MAX_ROUNDS}
+          query={serializeBoardFilters(filters)}
+        />
+      </Panel>
       <BoardFilterBar filters={filters} showingSamples={includeSamples} />
-      <p role="status" className="text-sm text-text-muted">
-        Showing {visible.length} of {jobs.length} jobs
-        {includeSamples ? ", sample jobs included" : ""}.
-      </p>
       {visible.length === 0 && hasActiveFilters(filters) ? (
         <EmptyState
           icon={SearchX}
@@ -74,7 +75,16 @@ async function BoardContent({ searchParams }: BoardPageProps) {
           description="Clear a filter or pick another stage to see more jobs."
         />
       ) : (
-        <BoardColumns groups={groupByColumn(visible)} now={now} />
+        <BoardColumns
+          groups={groupByColumn(visible)}
+          now={now}
+          summary={
+            <p role="status" className="text-sm text-text-muted">
+              Showing {visible.length} of {jobs.length} jobs
+              {includeSamples ? ", sample jobs included" : ""}.
+            </p>
+          }
+        />
       )}
     </>
   )
@@ -83,11 +93,11 @@ async function BoardContent({ searchParams }: BoardPageProps) {
 function BoardSkeleton() {
   return (
     <div role="status" aria-label="Loading the board" className="flex flex-col gap-6">
-      <Skeleton aria-hidden className="h-32 w-full rounded-2xl" />
-      <Skeleton aria-hidden className="h-16 w-full rounded-2xl" />
+      <Skeleton aria-hidden className="h-56 w-full rounded-xl" />
+      <Skeleton aria-hidden className="h-20 w-full rounded-xl" />
       <div aria-hidden className="flex gap-3 overflow-hidden">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-72 w-72 shrink-0 rounded-2xl" />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-72 w-72 shrink-0 rounded-xl" />
         ))}
       </div>
     </div>

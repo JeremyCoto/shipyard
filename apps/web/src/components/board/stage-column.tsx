@@ -24,7 +24,7 @@ export function StageColumn({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "flex w-[min(18rem,85vw)] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-surface p-3 md:w-72",
+        "flex w-[min(18rem,82vw)] shrink-0 snap-start flex-col gap-3 rounded-xl border bg-surface p-3 shadow-raised md:w-72",
         urgent && count > 0 && "border-danger/40 bg-danger/[0.04]",
       )}
     >
@@ -37,7 +37,7 @@ export function StageColumn({
         </h2>
         <span
           aria-label={`${String(count)} jobs`}
-          className="rounded-full bg-raised px-2 font-mono text-2xs text-text-muted tabular-nums"
+          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/[0.06] px-1.5 font-mono text-[10px] font-medium text-text-muted tabular-nums"
         >
           {count}
         </span>

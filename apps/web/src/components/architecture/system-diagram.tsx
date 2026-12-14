@@ -44,7 +44,7 @@ export function SystemDiagram() {
               <section
                 aria-labelledby={`plane-${plane.id}`}
                 className={cn(
-                  "rounded-2xl border border-dashed bg-surface p-3",
+                  "rounded-xl border border-dashed bg-surface p-3",
                   PLANE_ACCENT[plane.id],
                 )}
               >
@@ -101,7 +101,7 @@ export function SystemDiagram() {
       <aside
         id="architecture-detail"
         aria-live="polite"
-        className="flex h-fit flex-col gap-3 rounded-2xl border glass p-4 lg:sticky lg:top-20"
+        className="flex h-fit flex-col gap-3 rounded-xl border glass p-4 lg:sticky lg:top-[calc(var(--topbar-height)+1rem)]"
       >
         <p className="font-mono text-2xs text-text-muted">
           {PLANES.find((p) => p.id === active.plane)?.title}

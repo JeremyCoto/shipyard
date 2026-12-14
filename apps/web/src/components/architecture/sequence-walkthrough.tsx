@@ -30,7 +30,7 @@ export function SequenceWalkthrough() {
   if (!current) return null
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4 rounded-2xl border bg-surface p-4">
+      <div className="flex flex-col gap-4 rounded-xl border bg-surface p-4">
         <ul aria-label="Participants" className="grid grid-cols-3 gap-2 md:grid-cols-6">
           {ACTORS.map((actor) => {
             const role = actor.id === current.from ? "from" : actor.id === current.to ? "to" : null

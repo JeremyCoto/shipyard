@@ -4,7 +4,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { ArtifactViewer } from "@/components/artifact/artifact-viewer"
+import { ArrowRight } from "lucide-react"
+import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
+import { Button } from "@/components/ui/button"
 import { ReplayPlayer } from "@/components/replay/replay-player"
 import { toArtifactViews } from "@/lib/job-detail"
 import { toJobCardView } from "@/lib/job-mapping"
@@ -36,9 +39,8 @@ export default async function ReplayPage({ params }: Params) {
   const artifacts = toArtifactViews(detail.artifacts)
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <PageContainer>
       <PageHeader
-        eyebrow="Replay"
         title={
           <>
             <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
@@ -46,12 +48,12 @@ export default async function ReplayPage({ params }: Params) {
         }
         description="A recorded job played back from its events and artifacts. No model is called: this is exactly what happened, with time compressed."
         actions={
-          <Link
-            href={`/jobs/${base.slug}` as Route}
-            className="rounded text-sm text-accent hover:underline"
-          >
-            Open the job page
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/jobs/${base.slug}` as Route}>
+              Open the job page
+              <ArrowRight aria-hidden />
+            </Link>
+          </Button>
         }
       />
       <ReplayPlayer
@@ -73,6 +75,6 @@ export default async function ReplayPage({ params }: Params) {
           ),
         }))}
       />
-    </div>
+    </PageContainer>
   )
 }

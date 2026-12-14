@@ -10,10 +10,13 @@ test.describe("overview", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Issues in.")
     await expect(page.getByRole("button", { name: /Needs human/ }).first()).toBeVisible()
-    await expect(page.getByRole("heading", { name: "No real jobs yet" })).toBeVisible()
+    const metrics = page.getByRole("region", { name: "Results from real jobs" })
+    await expect(metrics).toContainText("No real jobs yet")
+    // Samples never count: every rate reads as no data.
+    await expect(metrics.getByText("No data yet")).toHaveCount(4)
     await expect(
       page.getByRole("region", { name: "Recent jobs" }).getByRole("article"),
-    ).toHaveCount(5)
+    ).toHaveCount(6)
     await expectNoAxeViolations(page)
   })
 
@@ -33,7 +36,9 @@ test.describe("overview", () => {
 test.describe("board", () => {
   test("lists every job in its column", async ({ page }) => {
     await page.goto("/board")
-    await expect(page.getByText("Showing 8 of 8 jobs, sample jobs included.")).toBeVisible()
+    await expect(
+      page.getByRole("status").filter({ hasText: "Showing 8 of 8 jobs, sample jobs included." }),
+    ).toBeVisible()
     const done = page.getByRole("region", { name: /^Done/ })
     await expect(done.getByRole("article")).toHaveCount(5)
     await expect(
@@ -44,14 +49,15 @@ test.describe("board", () => {
 
   test("filters live in the URL and can be cleared", async ({ page }) => {
     await page.goto("/board")
-    await page.getByLabel("Risk").selectOption("high")
+    const filters = page.getByRole("search", { name: "Filter jobs" })
+    await filters.getByRole("combobox", { name: "Risk" }).selectOption("high")
     await expect(page).toHaveURL(/risk=high/)
-    await expect(page.getByText(/Showing 2 of 8/)).toBeVisible()
-    await page.getByLabel("Search").fill("github")
+    await expect(page.getByRole("status").filter({ hasText: /Showing 2 of 8/ })).toBeVisible()
+    await filters.getByRole("searchbox", { name: "Search" }).fill("github")
     await expect(page).toHaveURL(/q=github/)
-    await expect(page.getByText(/Showing 1 of 8/)).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: /Showing 1 of 8/ })).toBeVisible()
     await page.getByRole("button", { name: "Clear filters" }).click()
-    await expect(page.getByText(/Showing 8 of 8/)).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: /Showing 8 of 8/ })).toBeVisible()
   })
 
   test("explains when nothing matches", async ({ page }) => {
@@ -137,4 +143,44 @@ test("pages render with reduced motion", async ({ page }) => {
     expect(response?.status(), path).toBe(200)
     await expectNoPageOverflow(page)
   }
+})
+
+test.describe("layout", () => {
+  test("pipeline nodes never spill out of their cards; the line scrolls instead", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto("/board")
+    const group = page.getByRole("group", { name: "Factory pipeline" })
+    await expect(group.getByRole("button", { name: /^Needs human/ }).first()).toBeVisible()
+    const result = await group.evaluate((root) => {
+      const nodes = [...root.querySelectorAll<HTMLElement>("button[aria-describedby]")].filter(
+        (n) => n.offsetParent !== null,
+      )
+      const spills = nodes.filter((node) => {
+        const box = node.getBoundingClientRect()
+        return [...node.querySelectorAll("span:not(.sr-only)")].some((child) => {
+          const r = child.getBoundingClientRect()
+          return r.width > 0 && (r.right > box.right + 0.5 || r.left < box.left - 0.5)
+        })
+      })
+      return { nodes: nodes.length, spills: spills.length }
+    })
+    expect(result.nodes).toBe(8)
+    expect(result.spills).toBe(0)
+  })
+
+  test("board columns scroll sideways with the arrow buttons", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto("/board")
+    const columns = page.getByRole("region", { name: "Board columns" })
+    const left = page.getByRole("button", { name: "Scroll columns left" })
+    const right = page.getByRole("button", { name: "Scroll columns right" })
+    await expect(left).toBeDisabled()
+    await expect(right).toBeEnabled()
+    await right.click()
+    await expect.poll(() => columns.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    await expect(left).toBeEnabled()
+    await expectNoPageOverflow(page)
+  })
 })

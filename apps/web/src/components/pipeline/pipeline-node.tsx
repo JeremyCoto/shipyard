@@ -10,10 +10,10 @@ import type { StageTone } from "@/lib/view-models"
 
 const NODE_TONE: Record<StageTone, string> = {
   idle: "border-border-strong bg-raised text-text-muted",
-  running: "border-accent/60 bg-accent/10 text-text shadow-[0_0_24px_-6px_var(--accent)]",
+  running: "border-accent/60 bg-accent/10 text-text shadow-[0_0_20px_-8px_var(--accent)]",
   pass: "border-success/50 bg-success/10 text-text",
   changes: "border-warning/50 bg-warning/10 text-text",
-  human: "border-danger/60 bg-danger/10 text-text shadow-[0_0_24px_-8px_var(--danger)]",
+  human: "border-danger/60 bg-danger/10 text-text shadow-[0_0_20px_-10px_var(--danger)]",
   merged: "border-merged/50 bg-merged/10 text-text",
   rejected: "border-border-strong bg-raised text-text-muted",
 }
@@ -72,10 +72,10 @@ export function PipelineNode({
       title={hint}
       onClick={onSelect}
       className={cn(
-        "relative flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        "relative flex w-full flex-col gap-1.5 rounded-lg border px-2.5 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-300",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
-        selected && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
+        selected && "ring-2 ring-accent ring-offset-2 ring-offset-surface",
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function PipelineNode({
           initial={reduce ? false : { scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className="ml-auto rounded-full bg-bg/60 px-1.5 font-mono text-2xs text-text-muted tabular-nums"
+          className="ml-auto shrink-0 rounded-full bg-bg/60 px-1.5 font-mono text-2xs text-text-muted tabular-nums"
         >
           {state.count}
           <span className="sr-only">

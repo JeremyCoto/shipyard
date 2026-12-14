@@ -14,7 +14,7 @@ export function ErrorState({ title = "Something went wrong", message, onRetry }:
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-danger/30 bg-danger/[0.04] px-6 py-10 text-center"
+      className="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/[0.04] px-6 py-10 text-center"
     >
       <TriangleAlert aria-hidden className="size-6 text-danger" />
       <h3 className="text-sm font-semibold text-text">{title}</h3>

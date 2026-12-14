@@ -1,22 +1,21 @@
-import { GitPullRequest } from "lucide-react"
-import type { Route } from "next"
+import { ArrowRight, GitPullRequest } from "lucide-react"
 import Link from "next/link"
 import { connection } from "next/server"
-import { JobCard } from "@/components/job/job-card"
-import { LiveUpdates } from "@/components/live/live-updates"
+import { JobRow } from "@/components/job/job-row"
+import { Panel } from "@/components/layout/panel"
 import { MetricTile } from "@/components/metrics/metric-tile"
 import { PipelineFilter } from "@/components/pipeline/pipeline-filter"
 import { EmptyState } from "@/components/states/empty-state"
-import { CardListSkeleton, MetricTileSkeleton } from "@/components/states/skeletons"
+import { MetricTileSkeleton } from "@/components/states/skeletons"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { pipelineState } from "@/lib/pipeline"
 import { getJobCards, getMetrics } from "@/server/dashboard"
 
-const RECENT_COUNT = 5
+const RECENT_COUNT = 6
 const DEFAULT_MAX_ROUNDS = 3
 
-/** The data-driven half of the overview: live line, metrics and recent jobs. */
+/** The data-driven half of the overview: metrics, the live line and recent jobs. */
 export async function OverviewLive() {
   await connection()
   const metrics = await getMetrics()
@@ -28,113 +27,107 @@ export async function OverviewLive() {
 
   return (
     <>
-      <section aria-labelledby="pipeline" className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="pipeline" className="text-lg font-semibold text-text">
-            The line right now
-          </h2>
-          <LiveUpdates />
-        </div>
-        <p className="text-sm text-text-muted">Pick a stage to open the board on it.</p>
+      <Panel
+        title="The line right now"
+        titleId="pipeline"
+        description="Pick a stage to open the board on it."
+      >
         <PipelineFilter state={pipelineState(jobs)} maxRounds={DEFAULT_MAX_ROUNDS} />
-      </section>
+      </Panel>
 
-      <section aria-labelledby="metrics" className="flex flex-col gap-4">
-        <h2 id="metrics" className="text-lg font-semibold text-text">
-          Results from real jobs
-        </h2>
-        {hasRealJobs ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <MetricTile
-              label="Jobs"
-              value={metrics.jobsTotal}
-              format="count"
-              hint="Issues the factory has taken on."
-              series={metrics.dailyJobs}
-            />
-            <MetricTile
-              label="Auto-merged"
-              value={finished > 0 ? (metrics.jobsAutoMerged / finished) * 100 : null}
-              format="percent"
-              hint="Finished jobs merged by the factory without a person."
-            />
-            <MetricTile
-              label="Escalated"
-              value={(metrics.jobsEverEscalated / metrics.jobsTotal) * 100}
-              format="percent"
-              hint="Jobs that needed a human at least once."
-            />
-            <MetricTile
-              label="Avg cost per job"
-              value={finished > 0 ? metrics.avgCostUsd : null}
-              format="usd"
-              hint="Model spend per finished job."
-            />
-            <MetricTile
-              label="Median lead time"
-              value={metrics.medianLeadTimeSeconds}
-              format="duration"
-              hint="From label to merge, for merged jobs."
-            />
-          </div>
-        ) : (
-          <EmptyState
-            icon={GitPullRequest}
-            title="No real jobs yet"
-            description="Metrics count only real work, never the sample jobs. Until the first issue runs, the board shows samples marked as such. Watch a replay to see a full job."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/replay">Watch a replay</Link>
-              </Button>
-            }
-          />
-        )}
-      </section>
-
-      <section aria-labelledby="recent" className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="recent" className="text-lg font-semibold text-text">
-            Recent jobs
+      <section aria-labelledby="metrics" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="metrics" className="text-sm font-semibold text-text">
+            Results from real jobs
           </h2>
-          <Link href="/board" className="rounded text-sm text-accent hover:underline">
-            See all
-          </Link>
+          <p className="text-xs text-text-muted">
+            {hasRealJobs
+              ? "Sample jobs never count."
+              : "No real jobs yet. Sample jobs never count, so these stay empty until the first issue runs."}
+          </p>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <MetricTile
+            label="Jobs"
+            value={metrics.jobsTotal}
+            format="count"
+            hint="Issues the factory has taken on."
+            series={metrics.dailyJobs}
+          />
+          <MetricTile
+            label="Auto-merged"
+            value={finished > 0 ? (metrics.jobsAutoMerged / finished) * 100 : null}
+            format="percent"
+            hint="Finished jobs merged without a person."
+          />
+          <MetricTile
+            label="Escalated"
+            value={hasRealJobs ? (metrics.jobsEverEscalated / metrics.jobsTotal) * 100 : null}
+            format="percent"
+            hint="Jobs that needed a human at least once."
+          />
+          <MetricTile
+            label="Avg cost per job"
+            value={finished > 0 ? metrics.avgCostUsd : null}
+            format="usd"
+            hint="Model spend per finished job."
+          />
+          <MetricTile
+            label="Median lead time"
+            value={metrics.medianLeadTimeSeconds}
+            format="duration"
+            hint="From label to merge, for merged jobs."
+          />
+        </div>
+      </section>
+
+      <Panel
+        title="Recent jobs"
+        titleId="recent"
+        description="The latest issues the factory picked up."
+        flush
+        actions={
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/board">
+              See all
+              <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+        }
+      >
         {recent.length > 0 ? (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="divide-y">
             {recent.map((job) => (
               <li key={job.id}>
-                <JobCard
-                  job={job}
-                  now={now}
-                  href={`/jobs/${job.slug}` as Route}
-                  className="h-full"
-                />
+                <JobRow job={job} now={now} />
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState
-            icon={GitPullRequest}
-            title="Nothing here yet"
-            description="Jobs appear here as soon as an issue is labeled."
-          />
+          <div className="p-4 sm:p-5">
+            <EmptyState
+              icon={GitPullRequest}
+              title="Nothing here yet"
+              description="Jobs appear here as soon as an issue is labeled."
+            />
+          </div>
         )}
-      </section>
+      </Panel>
     </>
   )
 }
 
 export function OverviewLiveSkeleton() {
   return (
-    <div role="status" aria-label="Loading the live factory" className="flex flex-col gap-14">
-      <Skeleton aria-hidden className="h-40 w-full rounded-2xl" />
-      <div aria-hidden className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div role="status" aria-label="Loading the live factory" className="flex flex-col gap-6">
+      <Skeleton aria-hidden className="h-64 w-full rounded-xl" />
+      <Skeleton aria-hidden className="h-4 w-48" />
+      <div aria-hidden className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
           <MetricTileSkeleton key={i} />
         ))}
       </div>
-      <CardListSkeleton count={3} label="Loading recent jobs" />
+      <Skeleton aria-hidden className="h-96 w-full rounded-xl" />
     </div>
   )
 }

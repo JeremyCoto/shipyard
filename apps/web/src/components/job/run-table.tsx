@@ -13,7 +13,7 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
       role="region"
       aria-label="Agent runs"
       tabIndex={0}
-      className="overflow-x-auto rounded-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="overflow-x-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <table className="w-full min-w-[44rem] text-left text-sm">
         <thead className="bg-surface text-2xs text-text-muted">

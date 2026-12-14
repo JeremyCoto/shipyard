@@ -11,7 +11,8 @@ import { RunTable } from "@/components/job/run-table"
 import { SampleBadge } from "@/components/job/sample-badge"
 import { StageBadge } from "@/components/job/stage-badge"
 import { Timeline } from "@/components/job/timeline"
-import { LiveUpdates } from "@/components/live/live-updates"
+import { PageContainer } from "@/components/layout/page-container"
+import { Panel } from "@/components/layout/panel"
 import { Button } from "@/components/ui/button"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
 import { groupByRound, toArtifactViews, toRunRows } from "@/lib/job-detail"
@@ -34,9 +35,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-2xs font-medium text-text-muted">{label}</dt>
-      <dd className="text-sm text-text">{children}</dd>
+      <dd className="text-sm [overflow-wrap:anywhere] text-text">{children}</dd>
     </div>
   )
 }
@@ -58,32 +59,17 @@ export default async function JobPage({ params }: Params) {
   const timeline = detail.events.map(toTimelineEntry)
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-muted">
-        <ol className="flex items-center gap-1.5">
-          <li>
-            <Link href="/board" className="rounded hover:text-text">
-              Board
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li aria-current="page" className="font-mono">
-            #{job.issueNumber}
-          </li>
-        </ol>
-      </nav>
-
+    <PageContainer>
       <header className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <StageBadge stage={stage} />
           {job.risk ? <RiskBadge risk={job.risk} /> : null}
           {job.isSample ? <SampleBadge /> : null}
-          <LiveUpdates jobId={jobId} className="ml-auto" />
         </div>
         <h1 className="max-w-4xl text-2xl font-semibold tracking-tight text-balance text-text sm:text-3xl">
           <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
         </h1>
-        <dl className="grid grid-cols-2 gap-4 rounded-2xl border bg-surface p-4 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-surface p-4 shadow-raised sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
           <Fact label="Round">
             <span className="font-mono tabular-nums">
               {job.round} of {job.maxRounds}
@@ -103,7 +89,8 @@ export default async function JobPage({ params }: Params) {
           </Fact>
           <Fact label="Repository">
             <span className="font-mono">
-              {job.repoOwner}/{job.repoName}
+              {job.repoOwner}/<wbr />
+              {job.repoName}
             </span>
           </Fact>
         </dl>
@@ -142,11 +129,14 @@ export default async function JobPage({ params }: Params) {
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="artifacts" className="flex min-w-0 flex-col gap-6">
-          <h2 id="artifacts" className="text-lg font-semibold text-text">
-            Artifacts
-          </h2>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <Panel
+          title="Artifacts"
+          titleId="artifacts"
+          description="One document per agent and round. The summary comes first; expand for the rest."
+          className="min-w-0"
+          bodyClassName="flex flex-col gap-6"
+        >
           {artifacts.map(({ round, items }) => (
             <section
               key={round}
@@ -168,21 +158,24 @@ export default async function JobPage({ params }: Params) {
               ))}
             </section>
           ))}
-        </section>
-        <aside aria-labelledby="timeline" className="flex flex-col gap-4">
-          <h2 id="timeline" className="text-lg font-semibold text-text">
-            Timeline
-          </h2>
+        </Panel>
+        <Panel
+          title="Timeline"
+          titleId="timeline"
+          description="Every stage change, in order."
+          className="h-fit xl:sticky xl:top-[calc(var(--topbar-height)+1rem)]"
+        >
           <Timeline entries={timeline} />
-        </aside>
+        </Panel>
       </div>
 
-      <section aria-labelledby="runs" className="flex flex-col gap-4">
-        <h2 id="runs" className="text-lg font-semibold text-text">
-          Agent runs
-        </h2>
+      <Panel
+        title="Agent runs"
+        titleId="runs"
+        description="Model, tokens, cost and duration of every run."
+      >
         <RunTable runs={runs} />
-      </section>
-    </div>
+      </Panel>
+    </PageContainer>
   )
 }
