@@ -4,6 +4,8 @@ import * as events from "./repositories/events"
 import * as jobs from "./repositories/jobs"
 import { makeJob } from "./test/make-job"
 import { createTestDatabase, type TestDatabase } from "./test/pglite"
+import { pgliteHarness } from "./test/sql-harness"
+import { defineTransitionSuite } from "./test/transition-suite"
 
 let t: TestDatabase
 beforeAll(async () => {
@@ -107,3 +109,5 @@ describe("transition_job", () => {
     await expect(t.pg.exec("truncate public.job_events cascade")).rejects.toThrow(/append-only/)
   })
 })
+
+defineTransitionSuite(() => pgliteHarness(t.pg))

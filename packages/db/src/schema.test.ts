@@ -8,7 +8,7 @@ import {
 } from "@shipyard/core"
 import { readFileSync } from "node:fs"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { loadMigrationSql } from "./test/migrations"
+import { loadMigrations } from "./test/migrations"
 import { createTestDatabase, type TestDatabase } from "./test/pglite"
 
 let t: TestDatabase
@@ -28,7 +28,7 @@ async function enumValues(name: string): Promise<string[]> {
 
 describe("migrations", () => {
   it("apply cleanly to a fresh database and again on top of themselves", async () => {
-    for (const { sql } of loadMigrationSql()) await t.pg.exec(sql)
+    for (const { sql } of loadMigrations()) await t.pg.exec(sql)
     const { rows } = await t.pg.query<{ n: number }>(
       "select count(*)::int as n from pg_tables where schemaname = 'public'",
     )
@@ -59,7 +59,7 @@ describe("parity with @shipyard/core", () => {
   })
 
   it("commits the migration exactly as core generates it", () => {
-    const file = loadMigrationSql().find((m) => m.name.endsWith("_allowed_transitions.sql"))
+    const file = loadMigrations().find((m) => m.name.endsWith("_allowed_transitions.sql"))
     expect(file?.sql).toBe(transitionsToSql())
     expect(
       readFileSync(

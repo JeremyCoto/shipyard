@@ -8,7 +8,7 @@ import { createTestDatabase } from "../src/test/pglite"
 
 const dir = mkdtempSync(join(tmpdir(), "shipyard-introspect-"))
 try {
-  const database = await createTestDatabase(dir)
+  const database = await createTestDatabase({ dataDir: dir })
   await database.close()
   execFileSync("pnpm", ["exec", "drizzle-kit", "pull"], {
     stdio: "inherit",

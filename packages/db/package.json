@@ -18,7 +18,8 @@
     "test:coverage": "vitest run --coverage --passWithNoTests",
     "db:introspect": "tsx scripts/introspect.mts",
     "gen:seed": "tsx scripts/gen-seed.mts",
-    "check:seed": "tsx scripts/gen-seed.mts --check"
+    "check:seed": "tsx scripts/gen-seed.mts --check",
+    "test:remote": "vitest run --config vitest.remote.config.ts"
   },
   "devDependencies": {
     "@shipyard/config": "workspace:*",
