@@ -62,8 +62,24 @@ Issue labeled "factory"
 
 ## 3. A tour of the dashboard
 
+**The layout.** Every page shares the same frame:
+
+- **Sidebar (left).** The pages, then **Pipeline**: every stage with how many jobs sit in it
+  right now. Click a stage to open the board on that column; **Needs human** turns red when a
+  person is waited on. At the bottom are links to this guide, the decision records and the
+  source code. Hide it with the button at the top left or `⌘B` (`Ctrl+B`); the choice is
+  remembered between visits.
+- **Top bar.** Where you are (for example `Shipyard / Board / 903-…`), the **Live** badge and
+  the search box that opens the command palette.
+- **On a phone** the sidebar becomes a menu: tap the menu icon at the top left, and it closes by
+  itself when you pick a page.
+
 All pages update live. When a job changes in the database, the page refreshes itself within a
 second; the **Live** badge shows the connection state (Live, Connecting, Reconnecting or Offline).
+
+**Wide content scrolls sideways, it is never cut.** If the pipeline or the board columns do not
+fit the window, they scroll horizontally. The edge that hides more content fades out, and arrow
+buttons scroll it a page at a time (a trackpad or `Shift` + mouse wheel works too).
 
 | Page                             | What it shows                                                                                                                                                                     | What you can do                                                                                                                                                                 |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,7 +99,8 @@ the dashboard is never empty. They are always marked **Sample**, they never coun
 metrics, and they are hidden automatically once real jobs exist (the board has a toggle to show
 them again).
 
-**Keyboard.** Press `⌘K` (or `Ctrl+K`) anywhere to open the command palette. The first `Tab`
+**Keyboard.** Press `⌘K` (or `Ctrl+K`) anywhere to open the command palette and jump to a page,
+a board column or a document. `⌘B` (`Ctrl+B`) shows or hides the sidebar. The first `Tab`
 reaches a "Skip to content" link. The pipeline can be navigated with the arrow keys.
 
 ## 4. Run it on your machine
@@ -171,7 +188,8 @@ Every change must pass all of these. CI runs them on every push.
 ```
 apps/web/                 the dashboard and control plane (Next.js)
   src/app/                one folder per page
-  src/components/         UI pieces, grouped by feature
+  src/components/         UI pieces, grouped by feature (layout/ holds the app shell)
+  src/hooks/              reusable React hooks (for example, sideways scrolling)
   src/lib/                pure logic shared by pages (mapping rows to views, filters, replay)
   src/server/             server-only code: environment, database access, page data
   e2e/                    browser tests
