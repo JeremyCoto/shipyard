@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "prepare": "husky",
-    "db:push": "supabase db push"
+    "sb": "node scripts/supabase.mjs",
+    "db:push": "node scripts/supabase.mjs db push --remote --include-seed"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
