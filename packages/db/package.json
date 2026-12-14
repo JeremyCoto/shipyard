@@ -20,7 +20,8 @@
     "gen:seed": "tsx scripts/gen-seed.mts",
     "check:seed": "tsx scripts/gen-seed.mts --check",
     "test:remote": "vitest run --config vitest.remote.config.ts",
-    "e2e:db": "tsx scripts/e2e-db.mts"
+    "e2e:db": "tsx scripts/e2e-db.mts",
+    "db:reseed-samples": "node --env-file=../../apps/web/.env.local --import tsx scripts/reseed-samples.mts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
