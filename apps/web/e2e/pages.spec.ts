@@ -1,0 +1,140 @@
+import { expect, test } from "@playwright/test"
+import { expectNoAxeViolations, expectNoPageOverflow } from "./helpers"
+
+// Runs against the seed: 8 sample jobs, one per outcome, and no real jobs.
+const MERGED_JOB = "903-persist-completed-pomodoros-per"
+
+test.describe("overview", () => {
+  test("shows the live line, honest metrics and recent jobs", async ({ page }) => {
+    await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Issues in.")
+    await expect(page.getByRole("button", { name: /Needs human/ }).first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "No real jobs yet" })).toBeVisible()
+    await expect(
+      page.getByRole("region", { name: "Recent jobs" }).getByRole("article"),
+    ).toHaveCount(5)
+    await expectNoAxeViolations(page)
+  })
+
+  test("a pipeline stage opens the board filtered on it", async ({ page }) => {
+    await page.goto("/")
+    await page
+      .getByRole("button", { name: /^Needs human/ })
+      .filter({ visible: true })
+      .click()
+    await expect(page).toHaveURL(/\/board\?column=needs_human/)
+    await expect(page.getByRole("status").filter({ hasText: "Showing" })).toContainText(
+      "Showing 1 of 8",
+    )
+  })
+})
+
+test.describe("board", () => {
+  test("lists every job in its column", async ({ page }) => {
+    await page.goto("/board")
+    await expect(page.getByText("Showing 8 of 8 jobs, sample jobs included.")).toBeVisible()
+    const done = page.getByRole("region", { name: /^Done/ })
+    await expect(done.getByRole("article")).toHaveCount(5)
+    await expect(
+      page.getByRole("region", { name: /^Needs human/ }).getByRole("article"),
+    ).toHaveCount(1)
+    await expectNoAxeViolations(page)
+  })
+
+  test("filters live in the URL and can be cleared", async ({ page }) => {
+    await page.goto("/board")
+    await page.getByLabel("Risk").selectOption("high")
+    await expect(page).toHaveURL(/risk=high/)
+    await expect(page.getByText(/Showing 2 of 8/)).toBeVisible()
+    await page.getByLabel("Search").fill("github")
+    await expect(page).toHaveURL(/q=github/)
+    await expect(page.getByText(/Showing 1 of 8/)).toBeVisible()
+    await page.getByRole("button", { name: "Clear filters" }).click()
+    await expect(page.getByText(/Showing 8 of 8/)).toBeVisible()
+  })
+
+  test("explains when nothing matches", async ({ page }) => {
+    await page.goto("/board?q=nothing-matches-this")
+    await expect(page.getByRole("heading", { name: "No jobs match these filters" })).toBeVisible()
+  })
+
+  test("scrolls columns inside their own region on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.goto("/board")
+    await expectNoPageOverflow(page)
+    await expectNoAxeViolations(page)
+  })
+})
+
+test.describe("job page", () => {
+  test("shows artifacts by round, the timeline and the cost of every run", async ({ page }) => {
+    await page.goto(`/jobs/${MERGED_JOB}`)
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Persist completed pomodoros per day",
+    )
+    await expect(page.getByRole("heading", { name: "Round 2" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Gate checks" }).first()).toBeVisible()
+    const runs = page.getByRole("region", { name: "Agent runs" })
+    await expect(runs.getByRole("row")).toHaveCount(11)
+    await expect(runs.getByRole("row", { name: /Total/ })).toContainText("$1.15")
+    await page.getByText("Full artifact").first().click()
+    await expect(page.getByText("DECISION: ACCEPT").first()).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test("answers 404 for an unknown job", async ({ page }) => {
+    const response = await page.goto("/jobs/does-not-exist")
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole("heading", { name: "Nothing at this address" })).toBeVisible()
+  })
+})
+
+test.describe("replay", () => {
+  test("plays a recorded job to the end", async ({ page }) => {
+    await page.goto(`/replay/${MERGED_JOB}`)
+    const position = page.getByLabel("Replay position")
+    await expect(position).toHaveValue("0")
+    await page.getByRole("button", { name: "16x" }).click()
+    await page.getByRole("button", { name: "Play" }).click()
+    await expect(page.getByRole("button", { name: "Play again" })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/Step 13 of 13/)).toBeVisible()
+    await expect(page.getByRole("heading", { name: /Artifacts so far/ })).toContainText("(9)")
+    await expectNoAxeViolations(page)
+  })
+
+  test("the slider jumps to any step", async ({ page }) => {
+    await page.goto(`/replay/${MERGED_JOB}`)
+    await page.getByLabel("Replay position").fill("6")
+    await expect(page.getByText(/Step 7 of 13 · Gate → Build/)).toBeVisible()
+  })
+})
+
+test.describe("architecture", () => {
+  test("explains each box and walks through a stage", async ({ page }) => {
+    await page.goto("/architecture")
+    await page.getByRole("button", { name: /transition_job\(\)/ }).click()
+    await expect(page.locator("#architecture-detail")).toContainText("allowed_transitions")
+    await page.getByRole("button", { name: "Next" }).click()
+    await expect(page.getByText("Step 2 of 7")).toBeVisible()
+    await expect(
+      page.getByRole("region", { name: "Decisions" }).getByRole("link", { name: /^ADR-\d{3}/ }),
+    ).toHaveCount(12)
+    await expectNoAxeViolations(page)
+  })
+})
+
+test("pages render with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  for (const path of [
+    "/",
+    "/board",
+    `/jobs/${MERGED_JOB}`,
+    `/replay/${MERGED_JOB}`,
+    "/architecture",
+  ]) {
+    const response = await page.goto(path)
+    expect(response?.status(), path).toBe(200)
+    await expectNoPageOverflow(page)
+  }
+})

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
 const PORT = 3100
+const DB_PORT = 54329
 
 export default defineConfig({
   testDir: "./e2e",
@@ -16,12 +17,31 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  // Tests run against a production build, the way visitors get the site.
-  webServer: {
-    command: `pnpm build && pnpm start --port ${String(PORT)}`,
-    url: `http://localhost:${String(PORT)}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 240_000,
-    env: { SHIPYARD_DESIGN_PAGE: "1", SKIP_ENV_VALIDATION: "1" },
-  },
+  // Tests run against a production build, the way visitors get the site, reading the seed from
+  // an in-memory Postgres so results are deterministic and no real project is touched.
+  webServer: [
+    {
+      command: `pnpm --filter @shipyard/db e2e:db`,
+      port: DB_PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: { E2E_DB_PORT: String(DB_PORT) },
+    },
+    {
+      command: `pnpm build && pnpm start --port ${String(PORT)}`,
+      url: `http://localhost:${String(PORT)}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
+      env: {
+        SHIPYARD_DESIGN_PAGE: "1",
+        DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${String(DB_PORT)}/postgres`,
+        // The in-memory server handles one connection at a time.
+        DATABASE_POOL_MAX: "1",
+        // Realtime points nowhere on purpose: pages must work without it.
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54399",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e",
+        NEXT_PUBLIC_SITE_URL: `http://localhost:${String(PORT)}`,
+      },
+    },
+  ],
 })
