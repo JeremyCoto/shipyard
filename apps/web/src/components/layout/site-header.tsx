@@ -1,7 +1,7 @@
 import Link from "next/link"
-import { NAV_ITEMS } from "@/lib/nav"
 import { CommandPalette } from "./command-palette"
 import { Logo } from "./logo"
+import { NavLinks } from "./nav-links"
 
 export function SiteHeader() {
   return (
@@ -11,23 +11,16 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <nav aria-label="Primary" className="hidden md:block">
-          <ul className="flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="rounded-md px-2.5 py-1.5 text-sm text-text-muted transition-colors hover:bg-raised hover:text-text"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavLinks />
         </nav>
         <div className="ml-auto">
           <CommandPalette />
         </div>
       </div>
+      {/* Small screens get the same links on their own row instead of hiding them. */}
+      <nav aria-label="Primary (compact)" className="border-t px-2 py-1.5 md:hidden">
+        <NavLinks className="justify-center" />
+      </nav>
     </header>
   )
 }

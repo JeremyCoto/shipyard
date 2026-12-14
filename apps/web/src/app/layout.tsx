@@ -7,11 +7,16 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { SkipLink } from "@/components/layout/skip-link"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { env } from "@/server/env"
 import "./globals.css"
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   title: { default: "Shipyard — AI Software Factory", template: "%s · Shipyard" },
   description: "Issues in. Reviewed pull requests out. Humans on the judgment calls.",
+  applicationName: "Shipyard",
+  openGraph: { type: "website", siteName: "Shipyard" },
+  twitter: { card: "summary_large_image" },
 }
 
 export const viewport: Viewport = {

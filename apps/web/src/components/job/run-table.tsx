@@ -1,0 +1,76 @@
+import { ExternalLink } from "lucide-react"
+import { formatDuration, formatUsd } from "@/lib/format"
+import type { RunRow } from "@/lib/job-detail"
+
+const tokens = new Intl.NumberFormat("en-US")
+
+/** Every agent and script run of a job, with the cost each one added. */
+export function RunTable({ runs }: { runs: readonly RunRow[] }) {
+  if (runs.length === 0) return <p className="text-sm text-text-muted">No runs yet.</p>
+  const total = runs.reduce((sum, r) => sum + r.costUsd, 0)
+  return (
+    <div
+      role="region"
+      aria-label="Agent runs"
+      tabIndex={0}
+      className="overflow-x-auto rounded-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <table className="w-full min-w-[44rem] text-left text-sm">
+        <thead className="bg-surface text-2xs text-text-muted">
+          <tr>
+            {["Round", "Role", "Model", "Outcome", "Tokens", "Cost", "Duration", "Run"].map((h) => (
+              <th key={h} scope="col" className="px-3 py-2.5 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {runs.map((run) => (
+            <tr key={run.id} className="bg-raised">
+              <td className="px-3 py-2.5 font-mono tabular-nums">{run.round}</td>
+              <th scope="row" className="px-3 py-2.5 font-medium text-text">
+                {run.role}
+              </th>
+              <td className="px-3 py-2.5 font-mono text-xs text-text-muted">{run.model}</td>
+              <td className="px-3 py-2.5 font-mono text-xs">{run.outcome}</td>
+              <td className="px-3 py-2.5 font-mono tabular-nums">{tokens.format(run.tokens)}</td>
+              <td className="px-3 py-2.5 font-mono tabular-nums">{formatUsd(run.costUsd)}</td>
+              <td className="px-3 py-2.5 font-mono tabular-nums">
+                {run.durationSeconds === null ? "—" : formatDuration(run.durationSeconds)}
+              </td>
+              <td className="px-3 py-2.5">
+                {run.runUrl ? (
+                  <a
+                    href={run.runUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded text-accent hover:underline"
+                  >
+                    Actions <ExternalLink aria-hidden className="size-3" />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <span className="text-text-faint">—</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="bg-surface">
+          <tr>
+            <th
+              scope="row"
+              colSpan={5}
+              className="px-3 py-2.5 text-right text-2xs font-medium text-text-muted"
+            >
+              Total
+            </th>
+            <td className="px-3 py-2.5 font-mono font-medium tabular-nums">{formatUsd(total)}</td>
+            <td colSpan={2} />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  )
+}

@@ -1,0 +1,108 @@
+"use client"
+
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
+import { motion, MotionConfig } from "motion/react"
+import { useEffect, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { ACTORS, BUILD_SEQUENCE } from "@/lib/architecture"
+import { cn } from "@/lib/utils"
+
+const STEP_MS = 2600
+
+/** Section 5.3, one message at a time: who talks to whom while a build runs. */
+export function SequenceWalkthrough() {
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const last = BUILD_SEQUENCE.length - 1
+  const current = BUILD_SEQUENCE[step] ?? BUILD_SEQUENCE[0]
+
+  useEffect(() => {
+    if (!playing || step >= last) return
+    const timer = setTimeout(() => {
+      setStep(step + 1)
+      if (step + 1 >= last) setPlaying(false)
+    }, STEP_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [playing, step, last])
+
+  if (!current) return null
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="flex flex-col gap-4 rounded-2xl border bg-surface p-4">
+        <ul aria-label="Participants" className="grid grid-cols-3 gap-2 md:grid-cols-6">
+          {ACTORS.map((actor) => {
+            const role = actor.id === current.from ? "from" : actor.id === current.to ? "to" : null
+            return (
+              <li
+                key={actor.id}
+                className={cn(
+                  "rounded-lg border px-2 py-2 text-center text-2xs font-medium text-text-muted transition-colors",
+                  role === "from" && "border-accent bg-accent/10 text-text",
+                  role === "to" && "border-success bg-success/10 text-text",
+                )}
+              >
+                {actor.label}
+                {role ? (
+                  <span className="sr-only">{role === "from" ? " (sends)" : " (receives)"}</span>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          aria-live="polite"
+          className="flex flex-col gap-1.5 rounded-xl border bg-raised p-4"
+        >
+          <p className="font-mono text-2xs text-text-muted">
+            Step {step + 1} of {BUILD_SEQUENCE.length} ·{" "}
+            {ACTORS.find((a) => a.id === current.from)?.label} →{" "}
+            {ACTORS.find((a) => a.id === current.to)?.label}
+          </p>
+          <h3 className="text-sm font-semibold text-text">{current.title}</h3>
+          <p className="text-sm text-text-muted">{current.body}</p>
+        </motion.div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={step === 0}
+            onClick={() => {
+              setPlaying(false)
+              setStep((s) => Math.max(0, s - 1))
+            }}
+          >
+            <ChevronLeft aria-hidden />
+            Previous
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              if (step >= last) setStep(0)
+              setPlaying((p) => !p)
+            }}
+          >
+            {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+            {playing ? "Pause" : "Play"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={step >= last}
+            onClick={() => {
+              setPlaying(false)
+              setStep((s) => Math.min(last, s + 1))
+            }}
+          >
+            Next
+            <ChevronRight aria-hidden />
+          </Button>
+        </div>
+      </div>
+    </MotionConfig>
+  )
+}

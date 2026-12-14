@@ -1,0 +1,24 @@
+"use client"
+
+import { ErrorState } from "@/components/states/error-state"
+
+interface PageErrorProps {
+  error: Error & { digest?: string }
+  reset: () => void
+}
+
+// Server-side details stay in the server logs; the digest ties this view to them.
+export default function PageError({ error, reset }: PageErrorProps) {
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 py-24 sm:px-6">
+      <ErrorState
+        title="This page could not load"
+        message="The factory data did not come through. It is usually a brief network or database hiccup."
+        onRetry={reset}
+      />
+      {error.digest ? (
+        <p className="text-center font-mono text-2xs text-text-faint">Reference {error.digest}</p>
+      ) : null}
+    </div>
+  )
+}
