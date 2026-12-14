@@ -1,0 +1,247 @@
+# Using Shipyard
+
+This guide explains what Shipyard does, what you see in the dashboard and how to run,
+test and change the project on your own machine. It assumes no prior knowledge of the
+project. For the reasoning behind the design, read [ARCHITECTURE.md](ARCHITECTURE.md) and the
+[decision records](adr/).
+
+- [1. What Shipyard is](#1-what-shipyard-is)
+- [2. How a job moves through the factory](#2-how-a-job-moves-through-the-factory)
+- [3. A tour of the dashboard](#3-a-tour-of-the-dashboard)
+- [4. Run it on your machine](#4-run-it-on-your-machine)
+- [5. The database](#5-the-database)
+- [6. Quality checks](#6-quality-checks)
+- [7. Where things live](#7-where-things-live)
+- [8. Common tasks](#8-common-tasks)
+- [9. Troubleshooting](#9-troubleshooting)
+- [10. What works today](#10-what-works-today)
+
+---
+
+## 1. What Shipyard is
+
+Shipyard is an **AI software factory**. You add the label `factory` to a GitHub issue, and a
+team of specialised AI agents turns it into a reviewed pull request. People stay in charge of
+the decisions that matter: anything risky or unclear is handed to a human with a concrete
+question.
+
+Two ideas shape everything:
+
+1. **Scripts run the line, agents do the judgment.** Moving a job between stages, running the
+   checks and merging are plain code. Deciding whether an issue is worth building, writing the
+   spec, writing code and reviewing it are agent work.
+2. **Nothing moves without evidence.** Each agent writes exactly one document (an _artifact_)
+   with a header the code can read, such as `DECISION: ACCEPT` or `VERDICT: CHANGES`. A job only
+   advances when the right artifact exists, and the database itself refuses any illegal move.
+
+The project has three parts, called _planes_:
+
+| Plane           | Runs on           | Job                                                                 |
+| --------------- | ----------------- | ------------------------------------------------------------------- |
+| Control plane   | Next.js on Vercel | Receives GitHub events, decides the next step, serves the dashboard |
+| Execution plane | GitHub Actions    | Runs each agent (Claude Code, headless) and the checks              |
+| Data plane      | Supabase Postgres | Stores every job, run, artifact and event; enforces the rules       |
+
+## 2. How a job moves through the factory
+
+```
+Issue labeled "factory"
+  → Intake      decides: accept, ask the author a question, or reject
+  → Spec        writes checkable acceptance criteria
+  → Build       writes code and tests on its own branch; a draft PR opens
+  → Gate        scripts run lint, typecheck, tests and build (no AI here)
+  → Review      code, security, UX and UI reviewers, as the risk requires
+  → Approve     merges only what it would ship itself, or escalates
+  → Merged   or   Needs human
+```
+
+- If the gate fails or a reviewer asks for changes, the job goes back to **Build** for another
+  round. After three rounds it stops and asks a person.
+- **Needs human** means the pull request has a specific question waiting. A person can merge it,
+  reply with `/factory feedback <text>` for another round, or `/factory reject <reason>`.
+
+## 3. A tour of the dashboard
+
+All pages update live. When a job changes in the database, the page refreshes itself within a
+second; the **Live** badge shows the connection state (Live, Connecting, Reconnecting or Offline).
+
+| Page                             | What it shows                                                                                                                                                                     | What you can do                                                                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** `/`                 | The pipeline with how many jobs sit at each stage, the metrics, the five most recent jobs and a short explanation                                                                 | Click a stage to open the board on it; watch a replay                                                                                                                           |
+| **Board** `/board`               | Every job as a card, in a column per stage                                                                                                                                        | Filter by risk, surface (UI, security) or outcome; search by title, `#issue` or author; show or hide sample jobs. Filters are kept in the URL, so you can share a filtered view |
+| **Job** `/jobs/<slug>`           | One job in full: stage, risk, round, cost and duration; every artifact grouped by round; the timeline of events; a table of every agent run with model, tokens, cost and duration | Expand any artifact to read it whole; open the issue, PR or preview                                                                                                             |
+| **Replay** `/replay/<slug>`      | A finished job played back step by step from its recorded data. No AI is called                                                                                                   | Play, pause, restart, choose 1x, 4x or 16x, or drag the slider to any step                                                                                                      |
+| **Architecture** `/architecture` | The three planes as an interactive diagram, one stage traced end to end, and every decision record                                                                                | Hover or tap a box to see its responsibility; step through the sequence                                                                                                         |
+
+**Reading a card.** `#904` is the issue number. The coloured badge is the risk. The small chips
+are the latest gate and reviewer results (green passed, amber asked for changes, red failed, blue
+running, grey not started). The mono numbers are the cost so far and the time since the job
+started. A **Sample** badge marks demonstration data.
+
+**Sample data.** The database ships with eight sample jobs, one for every possible outcome, so
+the dashboard is never empty. They are always marked **Sample**, they never count in the
+metrics, and they are hidden automatically once real jobs exist (the board has a toggle to show
+them again).
+
+**Keyboard.** Press `⌘K` (or `Ctrl+K`) anywhere to open the command palette. The first `Tab`
+reaches a "Skip to content" link. The pipeline can be navigated with the arrow keys.
+
+## 4. Run it on your machine
+
+### What you need
+
+| Tool    | Version           | Check with      |
+| ------- | ----------------- | --------------- |
+| Node.js | 24 (see `.nvmrc`) | `node -v`       |
+| pnpm    | 10                | `pnpm -v`       |
+| Git     | any recent        | `git --version` |
+
+The Supabase CLI is installed with the project; you do not need Docker.
+
+### First run
+
+```bash
+pnpm install                         # install every package of the monorepo
+cp .env.example apps/web/.env.local  # then fill in the values (next section)
+pnpm build                           # build all packages and the web app
+pnpm --filter web start              # serve the production build on http://localhost:3000
+```
+
+For day-to-day work use the development server instead, which reloads on every change:
+
+```bash
+pnpm --filter web dev
+```
+
+### Environment variables
+
+All variables live in `apps/web/.env.local`, which git never tracks. `.env.example` lists
+every one with a comment. They are validated when the server starts: a missing or malformed
+value stops it with a message naming the variable.
+
+To run the dashboard you need four of them, all from your Supabase project:
+
+| Variable                               | Where to find it                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `https://<project-ref>.supabase.co` (the ref is in the dashboard URL)            |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key (`sb_publishable_…`)               |
+| `SUPABASE_SECRET_KEY`                  | Same page → Secret keys (`sb_secret_…`). Server only                             |
+| `DATABASE_URL`                         | **Connect** button → Transaction pooler (port 6543), with your database password |
+
+The browser only ever receives the URL and the publishable key, and reads data as an anonymous
+visitor under row level security. The secret key and the database URL stay on the server.
+
+## 5. The database
+
+The schema is plain SQL in [`supabase/migrations/`](../supabase/migrations), applied in order.
+It creates the tables, the function that refuses illegal stage changes, the public read-only
+views, row level security on every table, the Realtime publication and the scheduled sweeper.
+[`supabase/seed.sql`](../supabase/seed.sql) adds the eight sample jobs.
+
+Commands (run from the repository root). They read the credentials from
+`apps/web/.env.local`, so no secret is ever typed on the command line:
+
+| Command                                             | What it does                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm sb link`                                      | Connects this folder to your Supabase project (once). Needs `SUPABASE_ACCESS_TOKEN`                                                                                                                                                                                                   |
+| `pnpm sb db push --remote --dry-run --include-seed` | Shows what would be applied, without changing anything                                                                                                                                                                                                                                |
+| `pnpm db:push --yes`                                | Applies pending migrations and the seed to the linked project                                                                                                                                                                                                                         |
+| `pnpm --filter @shipyard/db db:reseed-samples`      | Restores the sample jobs to their seeded state (only sample rows are touched)                                                                                                                                                                                                         |
+| `pnpm --filter @shipyard/db test:remote`            | Checks the real project: migrations recorded, pg_cron, pg_net and Vault installed, the sweeper scheduled, Realtime publishing, RLS on, the seed valid, and every RLS and stage-change rule. All writes run inside transactions that are rolled back, so the project is left untouched |
+
+The regular test suite (`pnpm test`) does not need any project: it runs the same migrations in
+an in-memory Postgres (PGlite).
+
+## 6. Quality checks
+
+Every change must pass all of these. CI runs them on every push.
+
+| Command          | Checks                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`      | ESLint with strict type-aware rules, accessibility rules and package boundaries                                                                                                               |
+| `pnpm typecheck` | TypeScript in strict mode across every package                                                                                                                                                |
+| `pnpm test`      | Unit and database tests (the domain package is held at 100% coverage)                                                                                                                         |
+| `pnpm build`     | Production build of every package and the web app                                                                                                                                             |
+| `pnpm e2e`       | Browser tests in Chromium and WebKit, including automated accessibility audits (axe) on every page. They start their own in-memory database with the seed, so they never touch a real project |
+| `pnpm knip`      | No unused files, exports or dependencies                                                                                                                                                      |
+| `pnpm format`    | Formats everything with Prettier                                                                                                                                                              |
+
+## 7. Where things live
+
+```
+apps/web/                 the dashboard and control plane (Next.js)
+  src/app/                one folder per page
+  src/components/         UI pieces, grouped by feature
+  src/lib/                pure logic shared by pages (mapping rows to views, filters, replay)
+  src/server/             server-only code: environment, database access, page data
+  e2e/                    browser tests
+packages/core/            the domain: stages, legal moves, guards, routing, artifact formats
+packages/db/              database client, schema types, repositories, read model, tests
+packages/config/          shared TypeScript, ESLint and Prettier settings
+supabase/                 migrations, seed and CLI config
+docs/                     architecture, decision records, phase reports, this guide
+scripts/supabase.mjs      runs the Supabase CLI with credentials from .env.local
+```
+
+Two rules keep the code honest, and the linter enforces them: `packages/core` depends on
+nothing else in the project, and nothing under `src/server/` can be imported by browser code.
+
+## 8. Common tasks
+
+**Watch a job move live.** Open `/board` in the browser. In the Supabase SQL editor run:
+
+```sql
+select public.transition_job(
+  (select id from public.jobs where issue_number = 908),  -- the sample job in review
+  'approve',
+  'human:you'
+);
+```
+
+The card moves to the **Approve** column and the pipeline updates without a reload. The
+function refuses any move the state machine does not allow: moving a job in `intake` straight to
+`'merging'` raises `illegal transition intake -> merging`.
+
+When you are done, put every sample job back exactly as the seed defines it:
+
+```bash
+pnpm --filter @shipyard/db db:reseed-samples
+```
+
+It touches only rows of sample jobs, runs in one transaction and rolls back on any error.
+
+**Change a sample job.** Edit the builders in `packages/db/scripts/seed/`, then run
+`pnpm --filter @shipyard/db gen:seed`. CI fails if `seed.sql` and the builders disagree.
+
+**Add a migration.** Add a new numbered file in `supabase/migrations/`, run `pnpm test` (it is
+applied to the in-memory database), regenerate the schema types with
+`pnpm --filter @shipyard/db db:introspect`, then apply it with `pnpm db:push --yes`.
+
+**Change a stage rule.** Edit `packages/core/src/transitions.ts`, run
+`pnpm --filter @shipyard/core gen:transitions` to regenerate the SQL table of allowed moves, and
+add a migration with the result. A test fails if the TypeScript and SQL rules ever differ.
+
+## 9. Troubleshooting
+
+| Symptom                                               | Cause and fix                                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The server stops with `Invalid server environment: …` | A variable in `apps/web/.env.local` is missing or malformed. The message names it                                                                             |
+| `password authentication failed`                      | The password in `DATABASE_URL` is wrong. Reset it in Project Settings → Database and paste it without brackets or quotes                                      |
+| The badge stays on **Reconnecting**                   | The browser cannot reach Supabase Realtime. Check `NEXT_PUBLIC_SUPABASE_URL` and the publishable key; the page still works, it just will not update by itself |
+| `pnpm sb link` says the token is empty                | Add `SUPABASE_ACCESS_TOKEN` to `apps/web/.env.local`                                                                                                          |
+| Pages show only **Sample** jobs                       | Expected until the factory processes its first real issue                                                                                                     |
+| A job URL shows "Nothing at this address"             | The slug does not exist; the board lists every job                                                                                                            |
+
+## 10. What works today
+
+The project is built in phases, each closed with a report in [`docs/reports/`](reports/).
+
+| Area                                                                | Status          |
+| ------------------------------------------------------------------- | --------------- |
+| Domain rules, database, security policies, sample data              | Done            |
+| Dashboard: overview, board, job, replay, architecture, live updates | Done            |
+| GitHub App, webhooks, runner API, outbox processing                 | Phase 5         |
+| Agents running in GitHub Actions, starting with intake              | Phase 6         |
+| The full pipeline to merge or needs human                           | Phase 7         |
+| "Try it" demo and operator panel                                    | Phase 8         |
+| Production hardening, then the final README                         | Phases 9 and 10 |
