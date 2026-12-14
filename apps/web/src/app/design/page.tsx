@@ -22,6 +22,7 @@ import { BOARD_COLUMNS, STAGE_HINT } from "@/lib/stages"
 import { isDesignPageEnabled } from "@/server/env"
 import { DESIGN_JOBS, DESIGN_NOW, DESIGN_TIMELINE } from "./fixtures"
 import { ErrorDemo, ToastDemo } from "./interactive-demos"
+import { PALETTE } from "@/lib/palette"
 import { PipelineDemo } from "./pipeline-demo"
 
 export const metadata: Metadata = {
@@ -29,23 +30,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-const SWATCHES = [
-  ["bg", "#0a0d14"],
-  ["surface", "#0f131c"],
-  ["raised", "#151a25"],
-  ["raised-hover", "#1a2030"],
-  ["border", "#222938"],
-  ["border-strong", "#2e3748"],
-  ["text", "#e6eaf2"],
-  ["text-muted", "#8a93a6"],
-  ["text-faint", "#7f879a"],
-  ["accent", "#4c8dff"],
-  ["success", "#3fb950"],
-  ["warning", "#d9a23a"],
-  ["danger", "#f2555a"],
-  ["merged", "#a78bfa"],
-  ["idle", "#3a4254"],
-] as const
+const SWATCHES = Object.entries(PALETTE)
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -63,10 +48,10 @@ export default async function DesignPage() {
   if (!isDesignPageEnabled()) notFound()
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-12 sm:px-6">
+    <div className="flex w-full flex-col gap-14 px-4 py-8 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-2">
         <p className="font-mono text-xs text-text-muted">internal · not indexed</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Midnight Navy design system</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Graphite design system</h1>
         <p className="max-w-2xl text-text-muted">
           Every component and state used by the dashboard, rendered with sample data. Color is
           reserved for state.
@@ -80,7 +65,7 @@ export default async function DesignPage() {
               <span aria-hidden className="h-10 rounded-md border" style={{ background: hex }} />
               <span className="font-mono text-xs text-text">--{name}</span>
               <span className="font-mono text-2xs text-text-muted">
-                {hex} · {contrastRatio(hex, "#0a0d14").toFixed(1)}:1 on bg
+                {hex} · {contrastRatio(hex, PALETTE.bg).toFixed(1)}:1 on bg
               </span>
             </li>
           ))}

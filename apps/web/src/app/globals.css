@@ -2,38 +2,43 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Midnight Navy: a single dark theme. Color is reserved for state. */
+/*
+ * Graphite: a neutral dark theme in the spirit of modern dashboards (Linear, Vercel).
+ * Neutrals carry the layout; color is reserved for state.
+ */
 :root {
   color-scheme: dark;
 
-  --bg: #0a0d14;
-  --surface: #0f131c;
-  --raised: #151a25;
-  --raised-hover: #1a2030;
-  --border-subtle: #222938;
-  --border-strong: #2e3748;
-  --text: #e6eaf2;
-  --text-muted: #8a93a6;
-  --text-faint: #7f879a;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --raised: #171717;
+  --raised-hover: #1f1f1f;
+  --border-subtle: #262626;
+  --border-strong: #333333;
+  --text: #fafafa;
+  --text-muted: #a1a1a1;
+  --text-faint: #8f8f8f;
   --accent: #4c8dff;
   --success: #3fb950;
   --warning: #d9a23a;
   --danger: #f2555a;
   --merged: #a78bfa;
-  --idle: #3a4254;
+  --idle: #404040;
+  /* Primary actions are near-white on dark, like the reference. */
+  --primary-fill: #ededed;
 
   /* shadcn/ui semantic slots mapped onto the palette. */
   --background: var(--bg);
   --foreground: var(--text);
   --card: var(--raised);
   --card-foreground: var(--text);
-  --popover: var(--surface);
+  --popover: var(--raised);
   --popover-foreground: var(--text);
-  --primary: var(--accent);
-  --primary-foreground: var(--bg);
-  --secondary: var(--raised);
+  --primary: var(--primary-fill);
+  --primary-foreground: var(--raised);
+  --secondary: var(--raised-hover);
   --secondary-foreground: var(--text);
-  --muted: var(--surface);
+  --muted: var(--raised-hover);
   --muted-foreground: var(--text-muted);
   --accent-foreground: var(--text);
   --destructive: var(--danger);
@@ -42,9 +47,12 @@
   --ring: var(--accent);
   --radius: 0.625rem;
 
-  --glass-bg: rgb(15 19 28 / 0.72);
-  --glass-border: rgb(230 234 242 / 0.08);
-  --shadow-raised: 0 1px 0 rgb(230 234 242 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --sidebar-width: 16.25rem;
+  --topbar-height: 3.5rem;
+
+  --glass-bg: rgb(17 17 17 / 0.78);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 @theme inline {
@@ -132,7 +140,7 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: rgb(76 141 255 / 0.35);
+    background: rgb(76 141 255 / 0.3);
   }
   @media (prefers-reduced-motion: reduce) {
     *,

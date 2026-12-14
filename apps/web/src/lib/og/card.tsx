@@ -1,15 +1,16 @@
 import type { ReactElement } from "react"
+import { PALETTE } from "@/lib/palette"
 
 // Open Graph images use inline styles: ImageResponse supports only a subset of CSS.
 export const OG_SIZE = { width: 1200, height: 630 }
 
 const COLOR = {
-  bg: "#0a0d14",
-  surface: "#0f131c",
-  border: "#2e3748",
-  text: "#e6eaf2",
-  muted: "#8a93a6",
-  accent: "#4c8dff",
+  bg: PALETTE.bg,
+  surface: PALETTE.raised,
+  border: PALETTE["border-strong"],
+  text: PALETTE.text,
+  muted: PALETTE["text-muted"],
+  accent: PALETTE.accent,
 }
 
 const STAGES = ["Intake", "Spec", "Build", "Gate", "Review", "Approve", "Merge"]

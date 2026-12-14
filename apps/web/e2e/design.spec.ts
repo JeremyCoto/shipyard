@@ -14,7 +14,7 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.goto("/design")
     await expect(
-      page.getByRole("heading", { level: 1, name: "Midnight Navy design system" }),
+      page.getByRole("heading", { level: 1, name: "Graphite design system" }),
     ).toBeVisible()
     await expectNoPageOverflow(page)
     await expectNoAxeViolations(page)

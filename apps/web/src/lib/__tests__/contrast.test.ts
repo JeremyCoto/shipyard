@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { AA_TEXT, AA_UI, contrastRatio, luminance } from "../contrast"
+import { PALETTE } from "../palette"
 import { STATE_TOKENS, SURFACES, TEXT_TOKENS, UI_TOKENS } from "../tokens"
 
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8")
@@ -24,7 +25,7 @@ describe("contrast math", () => {
   })
 })
 
-describe("Midnight Navy tokens meet WCAG 2.2 AA", () => {
+describe("Graphite tokens meet WCAG 2.2 AA", () => {
   const cases = SURFACES.flatMap((surface) => [
     ...[...TEXT_TOKENS, ...STATE_TOKENS].map((fg) => ({ fg, surface, min: AA_TEXT })),
     ...UI_TOKENS.map((fg) => ({ fg, surface, min: AA_UI })),
@@ -36,5 +37,11 @@ describe("Midnight Navy tokens meet WCAG 2.2 AA", () => {
 
   it("keeps button text readable on the accent fill", () => {
     expect(contrastRatio(color("bg"), color("accent"))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
+
+describe("PALETTE mirrors globals.css", () => {
+  it.each(Object.entries(PALETTE))("--%s is %s in both places", (name, hex) => {
+    expect(color(name)).toBe(hex)
   })
 })
