@@ -28,6 +28,9 @@ export function createDatabase(url: string, options: DatabaseOptions = {}): Data
     max: options.max ?? 3,
     idle_timeout: 20,
     connect_timeout: 10,
+    // No custom array types in the schema, so the per-connection type lookup is a wasted round
+    // trip (it also breaks the in-memory e2e server).
+    fetch_types: false,
   })
   const db: Database = drizzle(client, { schema })
   return { db, close: () => client.end({ timeout: 5 }) }
