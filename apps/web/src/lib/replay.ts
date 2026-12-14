@@ -113,3 +113,15 @@ export function visibleCount(artifactTimes: readonly string[], frame: ReplayFram
   const at = Date.parse(frame.at)
   return artifactTimes.filter((t) => Date.parse(t) <= at).length
 }
+
+/**
+ * The replay worth showing first: a merged job that needed more than one round shows the
+ * whole loop, then any merged job, then whatever exists.
+ */
+export function featuredReplay(jobs: readonly JobCardView[]): JobCardView | undefined {
+  return (
+    jobs.find((j) => j.stage === "merged" && j.round > 1) ??
+    jobs.find((j) => j.stage === "merged") ??
+    jobs[0]
+  )
+}

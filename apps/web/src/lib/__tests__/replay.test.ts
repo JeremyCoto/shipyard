@@ -3,6 +3,7 @@ import type { EventSource } from "../job-mapping"
 import {
   buildFrames,
   cardAt,
+  featuredReplay,
   stepDelayMs,
   visibleCount,
   type ReplayFrame,
@@ -184,5 +185,36 @@ describe("visibleCount", () => {
     expect(visibleCount(times, frameAt(frames, 0))).toBe(0)
     expect(visibleCount(times, frameAt(frames, 2))).toBe(1)
     expect(visibleCount(times, frameAt(frames, 11))).toBe(2)
+  })
+})
+
+describe("featuredReplay", () => {
+  const job = (id: string, stage: JobCardView["stage"], round = 1): JobCardView => ({
+    id,
+    slug: id,
+    issueNumber: 1,
+    issueTitle: "",
+    issueUrl: "",
+    issueAuthor: "",
+    stage,
+    risk: null,
+    surfaces: [],
+    round,
+    maxRounds: 3,
+    prUrl: null,
+    previewUrl: null,
+    costUsd: 0,
+    isSample: true,
+    queuedAt: "2026-12-01T00:00:00Z",
+    finishedAt: null,
+    updatedAt: "2026-12-01T00:00:00Z",
+    chips: [],
+  })
+
+  it("prefers a merged job with several rounds, then any merged job, then anything", () => {
+    expect(featuredReplay([job("a", "merged"), job("b", "merged", 2)])?.id).toBe("b")
+    expect(featuredReplay([job("a", "build"), job("b", "merged")])?.id).toBe("b")
+    expect(featuredReplay([job("a", "build")])?.id).toBe("a")
+    expect(featuredReplay([])).toBeUndefined()
   })
 })

@@ -31,7 +31,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <SkipLink />
         <TooltipProvider delayDuration={200}>
           <SiteHeader />
-          <main id="main" tabIndex={-1} className="flex-1 outline-none">
+          {/* At least a screen tall, so the footer never sits in view while content streams in. */}
+          <main id="main" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
             {children}
           </main>
           <SiteFooter />
