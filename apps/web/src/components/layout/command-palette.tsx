@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/command"
 import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
 import { BOARD_COLUMNS } from "@/lib/stages"
+import { isModShortcut } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 
 interface PaletteContext {
@@ -48,7 +49,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+      if (isModShortcut(event, "k")) {
         event.preventDefault()
         setOpen((value) => !value)
       }

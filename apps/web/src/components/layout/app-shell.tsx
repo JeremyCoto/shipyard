@@ -3,6 +3,7 @@
 import { X } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react"
+import { isModShortcut, isRichTextTarget } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 import { CommandPaletteProvider } from "./command-palette"
 import { sidebarCookie } from "./sidebar-state"
@@ -37,7 +38,7 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === "b" && (event.metaKey || event.ctrlKey)) {
+      if (isModShortcut(event, "b") && !isRichTextTarget(event.target)) {
         event.preventDefault()
         toggleSidebar()
       }
