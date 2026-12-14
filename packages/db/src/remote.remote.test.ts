@@ -39,6 +39,21 @@ describe("real project: platform features", () => {
     expect(rows.map((r) => String(r.extname))).toEqual(["pg_cron", "pg_net", "supabase_vault"])
   })
 
+  it("encrypts and decrypts with Vault (rolled back)", async () => {
+    const name = `shipyard_probe_${String(Date.now())}`
+    const [, rows] = await postgresHarness(sql).run([
+      `select vault.create_secret('probe-value', '${name}')`,
+      `select decrypted_secret from vault.decrypted_secrets where name = '${name}'`,
+    ])
+    expect(rows).toEqual([{ decrypted_secret: "probe-value" }])
+  })
+
+  it("exposes the pg_net call the sweeper uses", async () => {
+    const rows =
+      await sql`select to_regprocedure('net.http_post(text, jsonb, jsonb, jsonb, integer)') is not null as ok`
+    expect(rows).toEqual([{ ok: true }])
+  })
+
   it("schedules the sweeper every minute", async () => {
     const rows = await sql`select schedule, active from cron.job where jobname = 'shipyard-sweep'`
     expect(rows).toEqual([{ schedule: "* * * * *", active: true }])
