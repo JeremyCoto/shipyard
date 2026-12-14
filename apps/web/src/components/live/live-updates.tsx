@@ -17,8 +17,6 @@ const REFRESH_DEBOUNCE_MS = 350
 const LIVE_TABLES = ["jobs", "agent_runs", "job_events"] as const
 
 interface LiveUpdatesProps {
-  /** Only listen to one job (job page); otherwise every job. */
-  jobId?: string
   className?: string
 }
 
@@ -34,7 +32,7 @@ const STATUS_TEXT: Record<Status, string> = {
  * page on the server (router.refresh), so what you see always matches the database.
  * Bursts are debounced, duplicates are ignored and a reconnect refetches what was missed.
  */
-export function LiveUpdates({ jobId, className }: LiveUpdatesProps) {
+export function LiveUpdates({ className }: LiveUpdatesProps) {
   const router = useRouter()
   const supabase = getBrowserSupabase()
   const [status, setStatus] = useState<Status>(supabase ? "connecting" : "offline")
@@ -69,21 +67,11 @@ export function LiveUpdates({ jobId, className }: LiveUpdatesProps) {
       }
     }
 
-    let channel = supabase.channel(`shipyard:${jobId ?? "all"}`, {
+    let channel = supabase.channel("shipyard:all", {
       config: { postgres_changes_options: { wait: true } },
     })
     for (const table of LIVE_TABLES) {
-      const column = table === "jobs" ? "id" : "job_id"
-      channel = channel.on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table,
-          ...(jobId ? { filter: `${column}=eq.${jobId}` } : {}),
-        },
-        onChange,
-      )
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, onChange)
     }
     channel.subscribe((state) => {
       if (state === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
@@ -101,7 +89,7 @@ export function LiveUpdates({ jobId, className }: LiveUpdatesProps) {
       clearTimeout(timer)
       void supabase.removeChannel(channel)
     }
-  }, [supabase, jobId, router])
+  }, [supabase, router])
 
   return (
     <>

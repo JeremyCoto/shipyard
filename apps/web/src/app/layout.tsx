@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 import { GeistMono } from "geist/font/mono"
 import { GeistSans } from "geist/font/sans"
-import { SiteFooter } from "@/components/layout/site-footer"
-import { SiteHeader } from "@/components/layout/site-header"
+import { cookies } from "next/headers"
+import { AppShell } from "@/components/layout/app-shell"
+import { AppSidebar } from "@/components/layout/app-sidebar"
+import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/components/layout/sidebar-state"
 import { SkipLink } from "@/components/layout/skip-link"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -20,22 +22,20 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0a0d14",
+  themeColor: "#0a0a0a",
   colorScheme: "dark",
 }
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const collapsed = isSidebarCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value)
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="flex min-h-dvh flex-col">
+      <body>
         <SkipLink />
         <TooltipProvider delayDuration={200}>
-          <SiteHeader />
-          {/* At least a screen tall, so the footer never sits in view while content streams in. */}
-          <main id="main" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
+          <AppShell sidebar={<AppSidebar />} defaultCollapsed={collapsed}>
             {children}
-          </main>
-          <SiteFooter />
+          </AppShell>
         </TooltipProvider>
         <Toaster position="bottom-right" />
       </body>
