@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.LIVE_BASE_URL ?? "http://localhost:3000",
+    baseURL: process.env.LIVE_BASE_URL ?? "http://localhost:3200",
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

@@ -9,7 +9,7 @@ const postgresUrl = z
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3200"),
   /** Supabase pooler, transaction mode (port 6543). Server only. */
   DATABASE_URL: postgresUrl,
   /** Connections per server instance. The pooler multiplexes, so keep it small. */

@@ -12,6 +12,7 @@ export const shipyardPlugin = {
 const IGNORES = [
   "**/dist/**",
   "**/.next/**",
+  "**/.next-e2e/**",
   "**/coverage/**",
   "**/node_modules/**",
   "**/.turbo/**",

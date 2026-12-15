@@ -49,11 +49,12 @@ export default defineConfig({
       env: { E2E_DB_PORT: String(DB_PORT) },
     },
     {
-      command: `pnpm build && pnpm start --port ${String(PORT)}`,
+      command: `pnpm exec next build && pnpm exec next start --port ${String(PORT)}`,
       url: `http://localhost:${String(PORT)}`,
       reuseExistingServer: !process.env.CI,
       timeout: 240_000,
       env: {
+        SHIPYARD_DIST_DIR: ".next-e2e",
         SHIPYARD_DESIGN_PAGE: "1",
         DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${String(DB_PORT)}/postgres`,
         // The in-memory server handles one connection at a time.

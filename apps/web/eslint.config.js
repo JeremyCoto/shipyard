@@ -2,7 +2,15 @@ import nextVitals from "eslint-config-next/core-web-vitals"
 import { typescriptConfig } from "@shipyard/config/eslint"
 
 const config = [
-  { ignores: [".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"] },
+  {
+    ignores: [
+      ".next/**",
+      ".next-e2e/**",
+      "next-env.d.ts",
+      "playwright-report/**",
+      "test-results/**",
+    ],
+  },
   ...nextVitals,
   ...typescriptConfig({ tsconfigRootDir: import.meta.dirname }),
   {
