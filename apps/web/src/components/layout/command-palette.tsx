@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, Columns3, FileText, Search } from "lucide-react"
+import { Search } from "lucide-react"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import {
@@ -12,20 +12,12 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandShortcut,
-} from "@/components/ui/command"
-import { NAV_ITEMS, RESOURCE_LINKS, SOURCE_UNAVAILABLE } from "@/lib/nav"
-import { BOARD_COLUMNS } from "@/lib/stages"
+import { CommandDialog } from "@/components/ui/command"
+import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
 import { isModShortcut } from "@/lib/keyboard"
+import type { SearchEntry } from "@/lib/search"
 import { cn } from "@/lib/utils"
+import { PaletteSearch, warmSearchIndex } from "./palette-search"
 import { SIDEBAR_ROW } from "./sidebar-item"
 
 interface PaletteContext {
@@ -50,6 +42,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Holding ⌘ or Ctrl is the first half of ⌘K: start loading the jobs to search.
+      if (event.key === "Meta" || event.key === "Control") warmSearchIndex()
       if (isModShortcut(event, "k")) {
         event.preventDefault()
         setOpen((value) => !value)
@@ -75,10 +69,15 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     }
   }, [isOpen, router])
 
-  const go = useCallback((action: () => void) => {
-    setOpen(false)
-    action()
-  }, [])
+  const pick = useCallback(
+    (entry: SearchEntry) => {
+      if (entry.disabled === true || entry.href === "") return
+      setOpen(false)
+      if (entry.external === true) window.open(entry.href, "_blank", "noopener,noreferrer")
+      else router.push(entry.href as Route)
+    },
+    [router],
+  )
 
   const value = useMemo<PaletteContext>(
     () => ({
@@ -97,84 +96,9 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         open={isOpen}
         onOpenChange={setOpen}
         title="Command palette"
-        description="Jump to a page, a stage of the board or the docs"
+        description="Find a job by number or title, or jump to a page, a board stage or the docs"
       >
-        <Command>
-          <CommandInput placeholder="Where to?" />
-          <CommandList>
-            <CommandEmpty>No matches.</CommandEmpty>
-            <CommandGroup heading="Pages">
-              {NAV_ITEMS.map((item) => (
-                <CommandItem
-                  key={item.href}
-                  value={`${item.label} ${item.description}`}
-                  onSelect={() => {
-                    go(() => {
-                      router.push(item.href)
-                    })
-                  }}
-                >
-                  <ArrowRight aria-hidden />
-                  {item.label}
-                  <CommandShortcut>{item.description}</CommandShortcut>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandGroup heading="Board stages">
-              {BOARD_COLUMNS.map((column) => (
-                <CommandItem
-                  key={column.id}
-                  value={`stage ${column.label}`}
-                  onSelect={() => {
-                    go(() => {
-                      router.push(`/board?column=${column.id}` as Route)
-                    })
-                  }}
-                >
-                  <Columns3 aria-hidden />
-                  {column.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandGroup heading="Docs">
-              {RESOURCE_LINKS.map((link) =>
-                link.kind === "source" ? (
-                  <CommandItem
-                    key={link.kind}
-                    value={`${link.label} GitHub repository`}
-                    disabled={link.href === null}
-                    onSelect={() => {
-                      const href = link.href
-                      if (href === null) return
-                      go(() => {
-                        window.open(href, "_blank", "noopener,noreferrer")
-                      })
-                    }}
-                  >
-                    <ArrowUpRight aria-hidden />
-                    {link.label}
-                    {link.href === null ? (
-                      <CommandShortcut>{SOURCE_UNAVAILABLE}</CommandShortcut>
-                    ) : null}
-                  </CommandItem>
-                ) : (
-                  <CommandItem
-                    key={link.kind}
-                    value={`${link.label} docs`}
-                    onSelect={() => {
-                      go(() => {
-                        router.push(link.href)
-                      })
-                    }}
-                  >
-                    <FileText aria-hidden />
-                    {link.label}
-                  </CommandItem>
-                ),
-              )}
-            </CommandGroup>
-          </CommandList>
-        </Command>
+        {isOpen ? <PaletteSearch onPick={pick} /> : null}
       </CommandDialog>
     </Context.Provider>
   )
@@ -193,6 +117,8 @@ export function SearchTrigger({ variant, className }: SearchTriggerProps) {
     <button
       type="button"
       onClick={open}
+      onPointerEnter={warmSearchIndex}
+      onFocus={warmSearchIndex}
       data-palette-trigger={variant}
       data-ready={ready ? "true" : undefined}
       aria-keyshortcuts="Meta+K Control+K"
