@@ -62,6 +62,24 @@ function ExternalFact({ href, children }: { href: string; children: ReactNode })
   )
 }
 
+/** One line however long the name: it truncates, and the full name is in the tooltip. */
+function RepositoryLink({ owner, name }: { owner: string; name: string }) {
+  const fullName = `${owner}/${name}`
+  return (
+    <a
+      href={`https://github.com/${fullName}`}
+      target="_blank"
+      rel="noreferrer"
+      title={fullName}
+      className="ml-auto flex max-w-full min-w-0 items-center gap-1 rounded font-mono text-accent hover:underline"
+    >
+      <span className="truncate">{fullName}</span>
+      <ExternalLink aria-hidden className="size-3 shrink-0" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  )
+}
+
 export default async function JobPage({ params }: Params) {
   await connection()
   const { slug } = await params
@@ -102,7 +120,7 @@ export default async function JobPage({ params }: Params) {
         }
       />
 
-      <div className="grid flex-1 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <aside
           aria-labelledby="details"
           className="border-b xl:col-start-2 xl:row-start-1 xl:border-b-0 xl:border-l"
@@ -132,12 +150,11 @@ export default async function JobPage({ params }: Params) {
               <Fact label="Author">
                 <span className="font-mono">{job.issueAuthor}</span>
               </Fact>
-              <Fact label="Repository">
-                <span className="font-mono">
-                  {job.repoOwner}/<wbr />
-                  {job.repoName}
-                </span>
-              </Fact>
+              {job.repoOwner && job.repoName ? (
+                <Fact label="Repository">
+                  <RepositoryLink owner={job.repoOwner} name={job.repoName} />
+                </Fact>
+              ) : null}
               <Fact label="Pull request">
                 {job.prUrl ? (
                   <ExternalFact href={job.prUrl}>
