@@ -1,10 +1,10 @@
 import { ArrowRight } from "lucide-react"
-import type { Metadata } from "next"
-import type { Route } from "next"
+import type { Metadata, Route } from "next"
+import { IntentLink } from "@/components/layout/intent-link"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
+import { Section } from "@/components/layout/section"
 import { ADR_INDEX } from "@/content/adr-index.generated"
-import { IntentLink } from "@/components/layout/intent-link"
 
 export const metadata: Metadata = {
   title: "Decision records",
@@ -17,33 +17,37 @@ export default function DecisionsPage() {
     <PageContainer>
       <PageHeader
         title="Decision records"
-        description="Each record states the problem, the decision, the alternatives that lost and what the choice costs. Records are never rewritten: a changed mind gets a new record."
+        description="The problem, the decision, the alternatives that lost and what the choice costs. Never rewritten."
       />
-      <ol aria-label="Decision records" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {ADR_INDEX.map((adr) => (
-          <li key={adr.slug}>
-            <IntentLink
-              href={`/docs/decisions/${adr.slug}` as Route}
-              className="group flex h-full pressable flex-col gap-3 rounded-xl border bg-surface p-5 shadow-card hover:border-(--hairline-strong) hover:bg-raised"
-            >
-              <span className="flex items-center gap-2 font-mono text-footnote text-text-muted">
-                ADR-{adr.number}
-                <span aria-hidden>·</span>
-                <span className="capitalize">{adr.status}</span>
-              </span>
-              <span className="text-headline text-text">{adr.title}</span>
-              <span className="text-label text-pretty text-text-muted">{adr.summary}</span>
-              <span className="mt-auto flex items-center gap-1 pt-1 text-label font-medium text-text-muted group-hover:text-text">
-                Read the record
+      <Section flush bodyClassName="py-0 lg:py-0">
+        <ol aria-label="Decision records" className="divide-y">
+          {ADR_INDEX.map((adr) => (
+            <li key={adr.slug}>
+              <IntentLink
+                href={`/docs/decisions/${adr.slug}` as Route}
+                className="group flex items-start gap-4 gutter-x py-4 transition-colors hover:bg-white/[0.03]"
+              >
+                <span className="w-16 shrink-0 pt-1 font-mono text-footnote text-text-muted">
+                  ADR-{adr.number}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="text-body font-medium text-text">{adr.title}</span>
+                  <span className="max-w-[80ch] text-label text-pretty text-text-muted">
+                    {adr.summary}
+                  </span>
+                </span>
+                <span className="hidden shrink-0 pt-1 font-mono text-footnote text-text-muted capitalize sm:block">
+                  {adr.status}
+                </span>
                 <ArrowRight
                   aria-hidden
-                  className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  className="mt-1 size-4 shrink-0 text-text-faint transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-text motion-reduce:transition-none"
                 />
-              </span>
-            </IntentLink>
-          </li>
-        ))}
-      </ol>
+              </IntentLink>
+            </li>
+          ))}
+        </ol>
+      </Section>
     </PageContainer>
   )
 }

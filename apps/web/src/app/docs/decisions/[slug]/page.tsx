@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { DocMarkdown } from "@/components/docs/doc-markdown"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
-import { Panel } from "@/components/layout/panel"
+import { Section } from "@/components/layout/section"
 import { Button } from "@/components/ui/button"
 import { ADR_INDEX } from "@/content/adr-index.generated"
 import { ADR_BODY } from "@/content/docs.generated"
@@ -41,7 +41,11 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow={`ADR-${adr.number} · ${adr.status} · ${adr.date}`}
+        eyebrow={
+          <p className="font-mono text-footnote text-text-muted">
+            ADR-{adr.number} · <span className="capitalize">{adr.status}</span> · {adr.date}
+          </p>
+        }
         title={adr.title}
         description={adr.summary}
         actions={
@@ -53,12 +57,12 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
           </Button>
         }
       />
-      <Panel bodyClassName="p-6 sm:p-8 lg:p-10">
-        <article aria-label={`ADR-${adr.number}`} className="mx-auto max-w-3xl">
+      <Section>
+        <article aria-label={`ADR-${adr.number}`} className="max-w-[45rem]">
           <DocMarkdown source={body} />
         </article>
-      </Panel>
-      <nav aria-label="More records" className="grid gap-4 sm:grid-cols-2">
+      </Section>
+      <nav aria-label="More records" className="grid border-t sm:grid-cols-2">
         {prev ? (
           <RecordLink href={`/docs/decisions/${prev.slug}` as Route} direction="prev">
             ADR-{prev.number}: {prev.title}
@@ -88,8 +92,9 @@ function RecordLink({
     <IntentLink
       href={href}
       className={cn(
-        "group flex pressable flex-col gap-1 rounded-xl border bg-surface p-5 shadow-card hover:border-(--hairline-strong) hover:bg-raised",
-        isNext && "items-end text-right sm:col-start-2",
+        "group flex flex-col gap-1 gutter-x py-4 transition-colors hover:bg-white/[0.03]",
+        isNext && "items-end text-right sm:col-start-2 sm:border-l",
+        !isNext && "border-b sm:border-b-0",
       )}
     >
       <span className="flex items-center gap-1 text-footnote text-text-muted">

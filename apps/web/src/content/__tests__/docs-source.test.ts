@@ -60,8 +60,43 @@ describe("parseGuide", () => {
   it("splits the title from the body", () => {
     expect(parseGuide("GUIDE.md", "# Using it\r\n\r\nHello")).toEqual({
       title: "Using it",
+      toc: [],
       body: "Hello",
     })
+  })
+
+  it("lifts the contents list and the rule after it out of the body", () => {
+    const source = [
+      "# Using it",
+      "",
+      "Intro.",
+      "",
+      "- [1. Start](#1-start)",
+      "- [2. Run it](#2-run-it)",
+      "",
+      "---",
+      "",
+      "## 1. Start",
+      "",
+      "- [a link](#1-start) in a later list stays",
+    ].join("\n")
+    expect(parseGuide("GUIDE.md", source)).toEqual({
+      title: "Using it",
+      toc: [
+        { label: "1. Start", anchor: "1-start" },
+        { label: "2. Run it", anchor: "2-run-it" },
+      ],
+      body: "Intro.\n\n## 1. Start\n\n- [a link](#1-start) in a later list stays",
+    })
+  })
+
+  it("lists every numbered section of the real guide", () => {
+    expect(GUIDE.toc.map((entry) => entry.label)).toEqual(
+      GUIDE.body
+        .split("\n")
+        .filter((line) => line.startsWith("## "))
+        .map((line) => line.slice(3)),
+    )
   })
 })
 

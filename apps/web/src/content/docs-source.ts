@@ -6,8 +6,16 @@ export interface SourceFile {
   source: string
 }
 
+export interface TocEntry {
+  label: string
+  /** Heading id on the page, without the "#". */
+  anchor: string
+}
+
 export interface GuideDoc {
   title: string
+  /** The guide's own contents list, drawn by the page in its side rail. */
+  toc: TocEntry[]
   body: string
 }
 
@@ -37,9 +45,37 @@ function splitTitle(name: string, source: string): { title: string; rest: string
   return { title: first.slice(2).trim(), rest: rest.join("\n").trim() }
 }
 
+const TOC_LINE = /^- \[([^\]]+)\]\(#([a-z0-9-]+)\)$/
+
+function tocEntry(line: string): TocEntry | null {
+  const match = TOC_LINE.exec(line)
+  return match?.[1] && match[2] ? { label: match[1], anchor: match[2] } : null
+}
+
+/**
+ * Splits the title and the contents list from the guide. The list is the first run of
+ * "- [Label](#anchor)" lines; it and the rule that follows it leave the body, because the
+ * page shows the contents beside the text instead.
+ */
 export function parseGuide(name: string, source: string): GuideDoc {
   const { title, rest } = splitTitle(name, source)
-  return { title, body: rest }
+  const lines = rest.split("\n")
+  const start = lines.findIndex((line) => tocEntry(line) !== null)
+  if (start === -1) return { title, toc: [], body: rest }
+  const toc: TocEntry[] = []
+  let end = start
+  for (let entry = tocEntry(lines[end] ?? ""); entry; entry = tocEntry(lines[end] ?? "")) {
+    toc.push(entry)
+    end += 1
+  }
+  let after = end
+  while (lines[after]?.trim() === "") after += 1
+  if (lines[after]?.trim() === "---") after += 1
+  const body = [...lines.slice(0, start), ...lines.slice(after)]
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+  return { title, toc, body }
 }
 
 function field(name: string, lines: readonly string[], key: string): string {
