@@ -1,0 +1,105 @@
+import type { Route } from "next"
+import { connection } from "next/server"
+import type { ReactNode } from "react"
+import { IntentLink } from "@/components/layout/intent-link"
+import { StageBadge } from "@/components/job/stage-badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { elapsedSeconds, formatDuration } from "@/lib/format"
+import { summarizeLine } from "@/lib/stages"
+import { cn } from "@/lib/utils"
+import { getJobCards, resolveIncludeSamples } from "@/server/dashboard"
+
+const TITLE_ID = "line-now"
+
+/** The line in three numbers and its last move, beside the overview's statement. */
+export async function LineSummary() {
+  await connection()
+  const includeSamples = await resolveIncludeSamples(undefined)
+  const jobs = await getJobCards(includeSamples)
+  const { inFlight, waiting, merged, latest } = summarizeLine(jobs)
+  const stats = [
+    { label: "In flight", value: inFlight, alert: false },
+    { label: "Needs a person", value: waiting, alert: waiting > 0 },
+    { label: "Merged", value: merged, alert: false },
+  ]
+
+  return (
+    <SummaryFrame note={includeSamples ? "Sample data" : "Live"}>
+      <dl className="grid grid-cols-3 divide-x border-y">
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex flex-col gap-1 py-3 pl-4 first:pl-0">
+            <dt className="text-caption text-text-muted">{stat.label}</dt>
+            <dd
+              className={cn(
+                "font-mono text-headline tabular-nums",
+                stat.alert ? "text-danger" : "text-text",
+              )}
+            >
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="text-caption text-text-muted">Last move</p>
+        {latest ? (
+          <>
+            <IntentLink
+              href={`/jobs/${latest.slug}` as Route}
+              title={latest.issueTitle}
+              className="flex touch-target min-w-0 items-center rounded-sm text-label font-medium text-text hover:underline"
+            >
+              <span className="truncate">
+                <span className="font-mono text-text-muted">#{latest.issueNumber}</span>{" "}
+                {latest.issueTitle}
+              </span>
+            </IntentLink>
+            <p className="flex flex-wrap items-center gap-2 text-footnote text-text-muted">
+              <StageBadge stage={latest.stage} />
+              <span data-volatile className="font-mono tabular-nums">
+                {formatDuration(elapsedSeconds(latest.updatedAt, null, new Date()))} ago
+              </span>
+            </p>
+          </>
+        ) : (
+          <p className="text-label text-text-muted">Nothing has moved yet.</p>
+        )}
+      </div>
+    </SummaryFrame>
+  )
+}
+
+/** Same shape as the summary, so nothing moves when the numbers arrive. */
+export function LineSummarySkeleton() {
+  return (
+    <SummaryFrame note={null}>
+      <div className="grid grid-cols-3 divide-x border-y">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2 py-3 pl-4 first:pl-0">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-6 w-8" />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-5 w-56" />
+        <Skeleton className="h-6 w-32" />
+      </div>
+    </SummaryFrame>
+  )
+}
+
+function SummaryFrame({ note, children }: { note: string | null; children: ReactNode }) {
+  return (
+    <section aria-labelledby={TITLE_ID} className="flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-4">
+        <h2 id={TITLE_ID} className="text-label font-semibold text-text">
+          At a glance
+        </h2>
+        {note ? <p className="font-mono text-caption text-text-muted">{note}</p> : null}
+      </header>
+      {children}
+    </section>
+  )
+}

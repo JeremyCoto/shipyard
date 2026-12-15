@@ -10,6 +10,7 @@ import {
   STAGE_HINT,
   STAGE_LABEL,
   stageTone,
+  summarizeLine,
   waitingOnPerson,
 } from "../stages"
 import type { JobCardView, RoundChip } from "../view-models"
@@ -93,6 +94,30 @@ describe("waitingOnPerson", () => {
       STAGES.filter((s) => s === "needs_info" || s === "needs_human"),
     )
     expect(waitingOnPerson([])).toEqual([])
+  })
+})
+
+describe("summarizeLine", () => {
+  it("splits the line into working, waiting and merged, and finds the last move", () => {
+    const at = (stage: Stage, updatedAt: string) => ({ stage, updatedAt })
+    const summary = summarizeLine([
+      at("build", "2026-12-01T10:00:00Z"),
+      at("queued", "2026-12-01T09:00:00Z"),
+      at("needs_info", "2026-12-01T12:00:00Z"),
+      at("needs_human", "2026-12-01T08:00:00Z"),
+      at("merged", "2026-12-01T11:00:00Z"),
+      at("rejected", "2026-12-01T07:00:00Z"),
+    ])
+    expect(summary).toEqual({
+      inFlight: 2,
+      waiting: 2,
+      merged: 1,
+      latest: at("needs_info", "2026-12-01T12:00:00Z"),
+    })
+  })
+
+  it("has nothing to report on an empty line", () => {
+    expect(summarizeLine([])).toEqual({ inFlight: 0, waiting: 0, merged: 0, latest: null })
   })
 })
 

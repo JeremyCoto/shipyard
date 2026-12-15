@@ -70,6 +70,33 @@ export function waitingOnPerson<T extends { stage: Stage }>(jobs: readonly T[]):
   return jobs.filter((job) => WAITING_STAGES.includes(job.stage))
 }
 
+export interface LineSummary<T> {
+  /** Jobs an agent or script is working on right now. */
+  inFlight: number
+  waiting: number
+  merged: number
+  /** The job that moved last, or null when there are no jobs. */
+  latest: T | null
+}
+
+/** The headline numbers of the line, for the overview. */
+export function summarizeLine<T extends { stage: Stage; updatedAt: string }>(
+  jobs: readonly T[],
+): LineSummary<T> {
+  const waiting = waitingOnPerson(jobs).length
+  const finished = jobs.filter((job) => columnOf(job.stage) === "done")
+  const latest = jobs.reduce<T | null>(
+    (best, job) => (best === null || job.updatedAt > best.updatedAt ? job : best),
+    null,
+  )
+  return {
+    inFlight: jobs.length - waiting - finished.length,
+    waiting,
+    merged: finished.filter((job) => job.stage === "merged").length,
+    latest,
+  }
+}
+
 /**
  * The stage a board card has to spell out because its column does not: Needs info inside
  * Intake, Merging inside Approve, Merged or Rejected inside Done. Null when the column says it.
