@@ -40,3 +40,6 @@ export function loadMigrations(): { name: string; sql: string }[] {
 
 /** Path of the seed file. */
 export const SEED_PATH = fileURLToPath(new URL("../../../../supabase/seed.sql", import.meta.url))
+export const REALTIME_DEMO_PATH = fileURLToPath(
+  new URL("../../../../supabase/snippets/realtime-demo.sql", import.meta.url),
+)
