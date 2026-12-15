@@ -30,7 +30,7 @@ export function SequenceWalkthrough() {
   if (!current) return null
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4 rounded-xl border bg-surface p-4">
+      <div className="flex flex-col gap-4">
         <ul aria-label="Participants" className="grid grid-cols-3 gap-2 md:grid-cols-6">
           {ACTORS.map((actor) => {
             const role = actor.id === current.from ? "from" : actor.id === current.to ? "to" : null
@@ -38,9 +38,11 @@ export function SequenceWalkthrough() {
               <li
                 key={actor.id}
                 className={cn(
-                  "rounded-lg border px-2 py-2 text-center text-caption font-medium text-text-muted transition-colors",
-                  role === "from" && "border-accent bg-accent/10 text-text",
-                  role === "to" && "border-success bg-success/10 text-text",
+                  "rounded-lg border bg-raised px-2 py-3 text-center text-caption font-medium text-text-muted transition-colors",
+                  role === "from" &&
+                    "border-accent bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))] text-text",
+                  role === "to" &&
+                    "border-success bg-[color-mix(in_srgb,var(--success)_12%,var(--raised))] text-text",
                 )}
               >
                 {actor.label}
@@ -56,7 +58,7 @@ export function SequenceWalkthrough() {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           aria-live="polite"
-          className="flex flex-col gap-2 rounded-xl border bg-raised p-4"
+          className="flex flex-col gap-2 rounded-xl border bg-surface p-4"
         >
           <p className="font-mono text-caption text-text-muted">
             Step {step + 1} of {BUILD_SEQUENCE.length} ·{" "}

@@ -1,13 +1,13 @@
+import { ArrowRight } from "lucide-react"
 import type { Metadata } from "next"
 import { SequenceWalkthrough } from "@/components/architecture/sequence-walkthrough"
 import { SystemDiagram } from "@/components/architecture/system-diagram"
-import { ArrowRight } from "lucide-react"
+import { IntentLink } from "@/components/layout/intent-link"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
-import { Panel } from "@/components/layout/panel"
+import { Section } from "@/components/layout/section"
 import { Button } from "@/components/ui/button"
 import { ADRS } from "@/lib/architecture"
-import { IntentLink } from "@/components/layout/intent-link"
 
 export const metadata: Metadata = {
   title: "Architecture",
@@ -20,26 +20,23 @@ export default function ArchitecturePage() {
     <PageContainer>
       <PageHeader
         title="Three planes, one source of truth"
-        description="Vercel cannot run long builds, so agents run in GitHub Actions. Postgres holds every state change and refuses illegal ones. The control plane in between only decides and records."
+        description="Agents run in GitHub Actions, Postgres records every state change and refuses illegal ones, and the control plane in between decides."
       />
-      <Panel
-        title="The system"
-        titleId="system"
-        description="Hover, focus or tap any box to see what it is responsible for."
-      >
-        <SystemDiagram />
-      </Panel>
-      <Panel
+      <SystemDiagram />
+      <Section
         title="One stage, end to end"
         titleId="sequence"
         description="What happens between “spec is done” and “the gate starts”."
+        canvas
       >
         <SequenceWalkthrough />
-      </Panel>
-      <Panel
+      </Section>
+      <Section
         title="Decisions"
         titleId="adrs"
-        description="Each decision is written up with its context, the options considered and the consequences."
+        description="Each one written up with its context, the options considered and the consequences."
+        flush
+        bodyClassName="pt-2 pb-0 lg:pb-0"
         actions={
           <Button asChild variant="ghost" size="sm">
             <IntentLink href="/docs/decisions">
@@ -49,12 +46,15 @@ export default function ArchitecturePage() {
           </Button>
         }
       >
-        <ol className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+        <ol className="grid border-t md:grid-cols-2 md:[&>li:nth-child(odd)]:border-r">
           {ADRS.map((adr) => (
-            <li key={adr.number}>
+            <li
+              key={adr.number}
+              className="border-b last:border-b-0 md:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
+            >
               <IntentLink
                 href={adr.href}
-                className="group flex h-full pressable items-center gap-3 rounded-lg border bg-raised px-4 py-3 text-label hover:border-(--hairline-strong) hover:bg-raised-hover"
+                className="group flex min-h-11 items-center gap-3 gutter-x py-3 text-label transition-colors hover:bg-white/[0.03]"
               >
                 <span className="shrink-0 font-mono text-footnote text-text-muted">
                   ADR-{adr.number}
@@ -68,14 +68,14 @@ export default function ArchitecturePage() {
             </li>
           ))}
         </ol>
-      </Panel>
-      <Panel title="Credits" titleId="credits">
-        <p className="max-w-3xl text-body text-pretty text-text-muted">
+      </Section>
+      <Section title="Credits" titleId="credits">
+        <p className="max-w-[80ch] text-label text-pretty text-text-muted">
           The factory idea comes from Wyder&rsquo;s &ldquo;Software factory&rdquo; dashboard and
           from the ZazenCodes software factory for Claude Code (GPLv3). Shipyard is an independent
           implementation in TypeScript, under the MIT License: no code is copied from either.
         </p>
-      </Panel>
+      </Section>
     </PageContainer>
   )
 }

@@ -5,7 +5,12 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react"
 import { useEffect, useId, useState, type ReactNode } from "react"
 import { JobCard } from "@/components/job/job-card"
 import { Timeline } from "@/components/job/timeline"
+import { Section } from "@/components/layout/section"
 import { PipelineDiagram } from "@/components/pipeline/pipeline-diagram"
+import {
+  PipelineScrollButtons,
+  PipelineScrollProvider,
+} from "@/components/pipeline/pipeline-scroll"
 import { Button } from "@/components/ui/button"
 import { pipelineState } from "@/lib/pipeline"
 import {
@@ -72,9 +77,10 @@ export function ReplayPlayer({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3 rounded-xl border bg-surface p-4">
-          <div className="flex flex-wrap items-center gap-2">
+      <PipelineScrollProvider>
+        {/* The controls stay in reach while the artifacts below pile up. */}
+        <div className="sticky top-(--topbar-height) z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-bg gutter-x py-2">
+          <div className="flex items-center gap-2">
             <Button
               size="sm"
               onClick={() => {
@@ -96,70 +102,86 @@ export function ReplayPlayer({
               <RotateCcw aria-hidden />
               Restart
             </Button>
-            <div
-              role="group"
-              aria-label="Playback speed"
-              className="ml-auto flex gap-1 rounded-lg border bg-raised p-1"
-            >
-              {SPEEDS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={speed === s}
-                  onClick={() => {
-                    setSpeed(s)
-                  }}
-                  className={cn(
-                    "touch-target rounded-md px-3 py-1 font-mono text-footnote text-text-muted transition-colors hover:text-text",
-                    "aria-pressed:bg-accent aria-pressed:text-bg",
-                  )}
-                >
-                  {s}x
-                </button>
-              ))}
-            </div>
           </div>
-          <label htmlFor={sliderId} className="sr-only">
-            Replay position
-          </label>
-          <input
-            id={sliderId}
-            type="range"
-            min={0}
-            max={last}
-            value={index}
-            aria-valuetext={`Step ${String(index + 1)} of ${String(frames.length)}: ${frame.entry.title}`}
-            onChange={(e) => {
-              setPlaying(false)
-              setIndex(Number(e.target.value))
-            }}
-            className="touch-target w-full accent-accent"
-          />
-          <p
-            aria-live="polite"
-            className="flex justify-between gap-4 font-mono text-caption text-text-muted"
+          <div className="order-last flex min-w-0 basis-full flex-col gap-1 md:order-none md:flex-1 md:basis-auto">
+            <label htmlFor={sliderId} className="sr-only">
+              Replay position
+            </label>
+            <input
+              id={sliderId}
+              type="range"
+              min={0}
+              max={last}
+              value={index}
+              aria-valuetext={`Step ${String(index + 1)} of ${String(frames.length)}: ${frame.entry.title}`}
+              onChange={(e) => {
+                setPlaying(false)
+                setIndex(Number(e.target.value))
+              }}
+              className="h-5 touch-target w-full accent-accent"
+            />
+            <p
+              aria-live="polite"
+              className="flex justify-between gap-4 font-mono text-caption text-text-muted"
+            >
+              <span className="truncate">
+                Step {index + 1} of {frames.length} · {frame.entry.title}
+              </span>
+              <span className="shrink-0 tabular-nums">round {frame.round}</span>
+            </p>
+          </div>
+          <div
+            role="group"
+            aria-label="Playback speed"
+            className="ml-auto flex gap-1 rounded-lg border bg-surface p-1 md:ml-0"
           >
-            <span>
-              Step {index + 1} of {frames.length} · {frame.entry.title}
-            </span>
-            <span className="tabular-nums">round {frame.round}</span>
-          </p>
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={speed === s}
+                onClick={() => {
+                  setSpeed(s)
+                }}
+                className={cn(
+                  "touch-target rounded-md px-3 py-1 font-mono text-footnote text-text-muted transition-colors hover:text-text",
+                  "aria-pressed:bg-accent aria-pressed:text-bg",
+                )}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
         </div>
 
-        <PipelineDiagram state={pipelineState([card])} maxRounds={maxRounds} />
+        <Section
+          title="The line"
+          titleId="replay-line"
+          description="Where the job is at this step."
+          actions={<PipelineScrollButtons />}
+          canvas
+        >
+          <PipelineDiagram state={pipelineState([card])} maxRounds={maxRounds} />
+        </Section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <section aria-labelledby="replay-artifacts" className="flex min-w-0 flex-col gap-3">
-            <h2 id="replay-artifacts" className="text-headline font-semibold text-text">
-              Artifacts so far{" "}
-              <span className="font-mono text-label text-text-muted">({shown})</span>
-            </h2>
+        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <Section
+            title={
+              <>
+                Artifacts so far{" "}
+                <span className="font-mono font-normal text-text-muted">({shown})</span>
+              </>
+            }
+            titleId="replay-artifacts"
+            description="Each one appears the moment its agent wrote it."
+            className="border-b lg:border-b-0"
+          >
             {shown === 0 ? (
               <p className="rounded-xl border border-dashed px-4 py-6 text-label text-text-muted">
                 Agents write their first artifact once intake starts.
               </p>
             ) : (
-              <ol className="flex flex-col gap-3">
+              <ol className="flex max-w-4xl flex-col gap-3">
                 <AnimatePresence initial={false}>
                   {artifacts.slice(0, shown).map((a, i) => (
                     <motion.li
@@ -174,19 +196,19 @@ export function ReplayPlayer({
                 </AnimatePresence>
               </ol>
             )}
-          </section>
-          <aside aria-labelledby="replay-card" className="flex flex-col gap-4">
-            <h2 id="replay-card" className="text-headline font-semibold text-text">
-              The card
-            </h2>
-            <motion.div layout>
-              <JobCard job={card} now={new Date(frame.at)} />
-            </motion.div>
-            <h2 className="text-headline font-semibold text-text">Timeline</h2>
-            <Timeline entries={entries} />
-          </aside>
+          </Section>
+          <div className="flex flex-col lg:border-l">
+            <Section title="The card" titleId="replay-card">
+              <motion.div layout>
+                <JobCard job={card} now={new Date(frame.at)} />
+              </motion.div>
+            </Section>
+            <Section title="Timeline" titleId="replay-timeline">
+              <Timeline entries={entries} />
+            </Section>
+          </div>
         </div>
-      </div>
+      </PipelineScrollProvider>
     </MotionConfig>
   )
 }

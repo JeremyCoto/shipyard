@@ -30,7 +30,7 @@ export async function ReplayView({ slug }: { slug: string }) {
             <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
           </>
         }
-        description="A recorded job played back from its events and artifacts. No model is called: this is exactly what happened, with time compressed."
+        description="A recorded job played back from its stored events and artifacts. No model is called."
         actions={
           <Button asChild variant="outline" size="sm">
             <IntentLink href={`/jobs/${base.slug}` as Route}>
