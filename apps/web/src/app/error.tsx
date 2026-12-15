@@ -10,7 +10,7 @@ interface PageErrorProps {
 // Server-side details stay in the server logs; the digest ties this view to them.
 export default function PageError({ error, reset }: PageErrorProps) {
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-24 sm:px-6">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 px-4 py-16 sm:px-6">
       <ErrorState
         title="This page could not load"
         message="The factory data did not come through. It is usually a brief network or database hiccup."
