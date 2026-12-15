@@ -8,13 +8,16 @@ import type { PipelineNodeState } from "@/lib/pipeline"
 import { CHECK_LABEL } from "@/lib/stages"
 import type { StageTone } from "@/lib/view-models"
 
+// Opaque fills: the nodes sit on the dotted canvas, and no texture may show through text.
 const NODE_TONE: Record<StageTone, string> = {
   idle: "border-border-strong bg-raised text-text-muted",
-  running: "border-accent/60 bg-accent/10 text-text shadow-[0_0_20px_-8px_var(--accent)]",
-  pass: "border-success/50 bg-success/10 text-text",
-  changes: "border-warning/50 bg-warning/10 text-text",
-  human: "border-danger/60 bg-danger/10 text-text shadow-[0_0_20px_-10px_var(--danger)]",
-  merged: "border-merged/50 bg-merged/10 text-text",
+  running:
+    "border-accent/60 bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))] text-text shadow-[0_0_20px_-8px_var(--accent)]",
+  pass: "border-success/50 bg-[color-mix(in_srgb,var(--success)_10%,var(--raised))] text-text",
+  changes: "border-warning/50 bg-[color-mix(in_srgb,var(--warning)_10%,var(--raised))] text-text",
+  human:
+    "border-danger/60 bg-[color-mix(in_srgb,var(--danger)_12%,var(--raised))] text-text shadow-[0_0_20px_-10px_var(--danger)]",
+  merged: "border-merged/50 bg-[color-mix(in_srgb,var(--merged)_10%,var(--raised))] text-text",
   rejected: "border-border-strong bg-raised text-text-muted",
 }
 
@@ -80,7 +83,7 @@ export function PipelineNode({
         "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 py-3 text-left transition-[background-color,border-color,box-shadow] duration-300",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
-        selected && "ring-2 ring-accent ring-offset-2 ring-offset-surface",
+        selected && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
         className,
       )}
     >

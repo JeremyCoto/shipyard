@@ -41,7 +41,7 @@ test.describe("board", () => {
   test("lists every job in its column", async ({ page }) => {
     await page.goto("/board")
     await expect(
-      page.getByRole("status").filter({ hasText: "Showing 8 of 8 jobs, sample jobs included." }),
+      page.getByRole("status").filter({ hasText: "Showing 8 of 8 jobs, samples included" }),
     ).toBeVisible()
     const done = page.getByRole("region", { name: /^Done/ })
     await expect(done.getByRole("article")).toHaveCount(5)
@@ -172,6 +172,42 @@ test.describe("layout", () => {
     })
     expect(result.nodes).toBe(8)
     expect(result.spills).toBe(0)
+  })
+
+  test("the pipeline fits at 1440 with no arrows, and arrows never cover a stage", async ({
+    page,
+  }) => {
+    // The board's own pipeline band, not the stage list in the sidebar.
+    const pipeline = page.locator('section[aria-labelledby="pipeline"]')
+    const arrows = pipeline.getByRole("button", { name: /^Scroll the pipeline/ })
+    // Every button in the section that is not a stage must stay clear of every stage.
+    const overlaps = () =>
+      pipeline.evaluate((section) => {
+        // The vertical and horizontal lines are both in the DOM; only one is laid out.
+        const stages = [
+          ...section.querySelectorAll<HTMLElement>("button[aria-describedby]"),
+        ].filter((s) => s.getBoundingClientRect().width > 0)
+        const others = [...section.querySelectorAll<HTMLElement>("button")].filter(
+          (b) => !stages.includes(b) && b.getBoundingClientRect().width > 0,
+        )
+        return others.filter((b) => {
+          const r = b.getBoundingClientRect()
+          return stages.some((s) => {
+            const t = s.getBoundingClientRect()
+            return r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top
+          })
+        }).length
+      })
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/board")
+    await expect(pipeline.locator("button[aria-describedby]:visible")).toHaveCount(8)
+    await expect(arrows).toHaveCount(0)
+
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await expect(arrows).toHaveCount(2)
+    expect(await overlaps()).toBe(0)
+    await expectNoPageOverflow(page)
   })
 
   test("board columns scroll sideways with the arrow buttons", async ({ page }) => {

@@ -12,6 +12,9 @@ import { StageBadge } from "./stage-badge"
 import { VerdictChip } from "./verdict-chip"
 import { IntentLink } from "@/components/layout/intent-link"
 
+// Tags inside a card are one step smaller than on a page, so a narrow column keeps one row.
+const TAG = "h-5 gap-1 px-2 text-caption [&_svg]:size-3"
+
 interface JobCardProps {
   job: JobCardView
   /** Reference time for the elapsed counter, passed in so server and client agree. */
@@ -32,13 +35,13 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
     <article
       data-column={columnOf(job.stage)}
       className={cn(
-        "group relative flex pressable flex-col gap-3 rounded-xl border bg-raised p-4 shadow-card",
+        "group relative flex pressable flex-col gap-2 rounded-xl border bg-raised p-3 shadow-card",
         "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-accent has-[a[data-card-link]:hover]:border-(--hairline-strong) has-[a[data-card-link]:hover]:shadow-panel",
         job.stage === "needs_human" && "border-danger/30",
         className,
       )}
     >
-      <h3 className="line-clamp-2 text-body font-medium text-text">
+      <h3 className="line-clamp-2 text-label font-medium text-text">
         {href ? (
           <IntentLink
             href={href}
@@ -52,12 +55,12 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         )}
       </h3>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {stageBadge ? <StageBadge stage={stageBadge} /> : null}
-        <RiskBadge risk={job.risk} />
-        {job.isSample && <SampleBadge />}
+      <div className="flex flex-wrap items-center gap-1">
+        {stageBadge ? <StageBadge stage={stageBadge} className={TAG} /> : null}
+        <RiskBadge risk={job.risk} className={TAG} />
+        {job.isSample && <SampleBadge className={TAG} />}
         {job.round > 1 && (
-          <span className="font-mono text-footnote text-text-muted tabular-nums">
+          <span className="font-mono text-caption text-text-muted tabular-nums">
             round {job.round}/{job.maxRounds}
           </span>
         )}

@@ -10,6 +10,7 @@ import {
   STAGE_HINT,
   STAGE_LABEL,
   stageTone,
+  waitingOnPerson,
 } from "../stages"
 import type { JobCardView, RoundChip } from "../view-models"
 
@@ -82,6 +83,16 @@ describe("cardStageBadge", () => {
     ] as const) {
       expect(cardStageBadge(stage)).toBeNull()
     }
+  })
+})
+
+describe("waitingOnPerson", () => {
+  it("keeps only the jobs paused for a human answer, in their order", () => {
+    const jobs = STAGES.map((stage, i) => ({ id: String(i), stage }))
+    expect(waitingOnPerson(jobs).map((j) => j.stage)).toEqual(
+      STAGES.filter((s) => s === "needs_info" || s === "needs_human"),
+    )
+    expect(waitingOnPerson([])).toEqual([])
   })
 })
 

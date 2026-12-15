@@ -45,10 +45,29 @@ export const BOARD_COLUMNS = [
 
 export type BoardColumnId = (typeof BOARD_COLUMNS)[number]["id"]
 
+/** What each board column does: one short line under its title, and the full explanation. */
+export const COLUMN_COPY: Record<BoardColumnId, { summary: string; hint: string }> = {
+  intake: { summary: "Worth building? How risky?", hint: STAGE_HINT.intake },
+  spec: { summary: "The issue becomes a checkable spec", hint: STAGE_HINT.spec },
+  build: { summary: "Code and tests on a branch", hint: STAGE_HINT.build },
+  gate: { summary: "Lint, types, tests and build", hint: STAGE_HINT.gate },
+  review: { summary: "Code, security, UX and UI", hint: STAGE_HINT.review },
+  approve: { summary: "Merges only what it would ship", hint: STAGE_HINT.approve },
+  needs_human: { summary: "A person decides", hint: STAGE_HINT.needs_human },
+  done: { summary: "Merged or rejected", hint: "Merged or rejected. The end of the line." },
+}
+
 export function columnOf(stage: Stage): BoardColumnId {
   const column = BOARD_COLUMNS.find((c) => (c.stages as readonly Stage[]).includes(stage))
   // Every stage belongs to a column; the test pins this.
   return column?.id ?? "intake"
+}
+
+const WAITING_STAGES: readonly Stage[] = ["needs_human", "needs_info"]
+
+/** Jobs paused until a person answers: an operator decision or the issue author's reply. */
+export function waitingOnPerson<T extends { stage: Stage }>(jobs: readonly T[]): T[] {
+  return jobs.filter((job) => WAITING_STAGES.includes(job.stage))
 }
 
 /**

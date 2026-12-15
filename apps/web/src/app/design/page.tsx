@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/states/empty-state"
 import { CardListSkeleton, MetricTileSkeleton } from "@/components/states/skeletons"
 import { Button } from "@/components/ui/button"
 import { contrastRatio } from "@/lib/contrast"
-import { BOARD_COLUMNS, STAGE_HINT } from "@/lib/stages"
+import { BOARD_COLUMNS, COLUMN_COPY } from "@/lib/stages"
 import { isDesignPageEnabled } from "@/server/env"
 import { DESIGN_JOBS, DESIGN_NOW, DESIGN_TIMELINE } from "./fixtures"
 import { ErrorDemo, ToastDemo } from "./interactive-demos"
@@ -141,7 +141,8 @@ export default async function DesignPage() {
                 key={column.id}
                 id={column.id}
                 label={column.label}
-                hint={STAGE_HINT[column.stages[0]]}
+                summary={COLUMN_COPY[column.id].summary}
+                hint={COLUMN_COPY[column.id].hint}
                 count={jobs.length}
                 urgent={column.id === "needs_human"}
               >
