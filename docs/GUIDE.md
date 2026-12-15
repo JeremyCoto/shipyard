@@ -76,7 +76,13 @@ Issue labeled "factory"
   itself when you pick a page.
 
 All pages update live. When a job changes in the database, the page refreshes itself within a
-second; the **Live** badge shows the connection state (Live, Connecting, Reconnecting or Offline).
+second. The badge shows the connection: **Connecting** on the first attempt, **Live** once
+changes stream in, **Reconnecting** only after a connection that worked drops, and **Offline**
+when it cannot connect at all.
+
+**New here?** Press **Take the tour** on the Overview: six short stops (the line, At a glance,
+the board, one job, the replay and the architecture) in about a minute. It never opens by
+itself; `Escape` ends it.
 
 **Wide content scrolls sideways, it is never cut.** If the pipeline or the board columns do not
 fit the window, they scroll horizontally. The edge that hides more content fades out, and arrow
@@ -91,6 +97,12 @@ buttons scroll it a page at a time (a trackpad or `Shift` + mouse wheel works to
 | **Architecture** `/architecture`          | The three planes as an interactive diagram, one stage traced end to end, and every decision record                                                                                                          | Hover or tap a box to see its responsibility; step through the sequence                                                                                                         |
 | **Docs** `/docs/usage`, `/docs/decisions` | This guide and the twelve architecture decision records, each with its context, options and consequences                                                                                                    | Read a record; move to the previous or next one                                                                                                                                 |
 
+**Waiting on a person.** Two stages pause a job until someone acts: **Needs human** (the
+approver asks for a decision) and **Needs info** (intake asks the issue's author a question).
+**Waiting on a person** is both together, so its number is the sum, broken down as "1
+decision · 1 missing info". A waiting job's card and its Overview row show what it asks; its
+page opens with the reason, the question and what a person can do.
+
 **Reading a card.** `#904` is the issue number. A card whose stage is shown inside a wider
 column carries a stage badge: in **Intake**, a job waiting on its author says **Needs info**.
 The coloured badge with a shield is the risk. The small chips
@@ -103,8 +115,9 @@ the dashboard is never empty. They are always marked **Sample**, they never coun
 metrics, and they are hidden automatically once real jobs exist (the board has a toggle to show
 them again).
 
-**Keyboard.** Press `⌘K` (or `Ctrl+K`) anywhere to open the command palette and jump to a page,
-a board column or a document. `⌘B` (`Ctrl+B`) shows or hides the sidebar. The first `Tab`
+**Keyboard.** Press `⌘K` (or `Ctrl+K`) anywhere to search: type an issue number (`905`), a
+word from a title (`stats`), a stage or a topic (`outbox`). Results are grouped into Jobs,
+Pages, Stages and Docs, the closest match first; Enter opens it. `⌘B` (`Ctrl+B`) shows or hides the sidebar. The first `Tab`
 reaches a "Skip to content" link. The pipeline can be navigated with the arrow keys.
 
 ## 4. Run it on your machine
@@ -124,14 +137,15 @@ The Supabase CLI is installed with the project; you do not need Docker.
 ```bash
 pnpm install                         # install every package of the monorepo
 cp .env.example apps/web/.env.local  # then fill in the values (next section)
-pnpm build                           # build all packages and the web app
-pnpm --filter web start              # serve the production build on http://localhost:3000
+pnpm demo                            # build, then serve production on http://localhost:3200
 ```
 
-For day-to-day work use the development server instead, which reloads on every change:
+`pnpm demo` is the way to show the project: production pages open instantly, while the
+development server compiles each page the first time it is opened (about 3 s). For day-to-day
+work use the development server, which reloads on every change, on the same port:
 
 ```bash
-pnpm --filter web dev
+pnpm --filter @shipyard/web dev
 ```
 
 ### Environment variables
@@ -246,7 +260,7 @@ add a migration with the result. A test fails if the TypeScript and SQL rules ev
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The server stops with `Invalid server environment: …` | A variable in `apps/web/.env.local` is missing or malformed. The message names it                                                                             |
 | `password authentication failed`                      | The password in `DATABASE_URL` is wrong. Reset it in Project Settings → Database and paste it without brackets or quotes                                      |
-| The badge stays on **Reconnecting**                   | The browser cannot reach Supabase Realtime. Check `NEXT_PUBLIC_SUPABASE_URL` and the publishable key; the page still works, it just will not update by itself |
+| The badge stays on **Connecting** or **Offline**      | The browser cannot reach Supabase Realtime. Check `NEXT_PUBLIC_SUPABASE_URL` and the publishable key; the page still works, it just will not update by itself |
 | `pnpm sb link` says the token is empty                | Add `SUPABASE_ACCESS_TOKEN` to `apps/web/.env.local`                                                                                                          |
 | Pages show only **Sample** jobs                       | Expected until the factory processes its first real issue                                                                                                     |
 | A job URL shows "Nothing at this address"             | The slug does not exist; the board lists every job                                                                                                            |
