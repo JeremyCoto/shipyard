@@ -51,6 +51,8 @@ intención. Lighthouse queda en 100 en las cuatro categorías en las 9 páginas,
       del pipeline y cada tarjeta, y mide en la página el tiempo hasta que el contenido es visible;
       además: cero errores de consola, axe sin violaciones y 0 px de desborde en cada paso.
 - [x] Regresión visual — 60 líneas base (9 páginas + ⌘K × 1440/1024/390 × Chromium/WebKit).
+- [x] SEO — sitemap válido con 33 URLs canónicas, `robots.txt`, título, descripción y Open Graph
+      en cada página, y JSON-LD de Schema.org en el Overview.
 - [x] `docs/USAGE.md` en español con arranque, recorrido por página, prueba de Realtime, guion de
       demo de 3 minutos y estado por fase.
 
@@ -69,41 +71,46 @@ intención. Lighthouse queda en 100 en las cuatro categorías en las 9 páginas,
 - `src/app/docs/**`, `src/components/docs/**`, `src/content/**`, `scripts/gen-docs.mts` — docs
   internos generados en build y verificados por un test de frescura.
 - `supabase/snippets/realtime-demo.sql` + `packages/db/src/realtime-demo.test.ts`.
+- `src/lib/structured-data.ts` + `src/components/seo/json-ld.tsx` — identidad Schema.org del sitio.
+- `src/app/sitemap.ts` — sitemap con todas las URLs canónicas.
 - `e2e/{visual,navigation,touch}.spec.ts` y el fixture de `helpers.ts`.
 - `docs/GUIDE.md` (guía pública en inglés), `docs/USAGE.md` (español), README con créditos.
 
 ## Calidad
 
-| Check                       | Resultado                                                         |
-| --------------------------- | ----------------------------------------------------------------- |
-| format · lint · typecheck   | ✅ 0 errores, 0 warnings                                          |
-| unit                        | ✅ 585 (core 265 · db 137 · web 172 · config 11)                  |
-| DB real (`test:remote`)     | ✅ 59/59 contra el proyecto Supabase                              |
-| build · knip                | ✅                                                                |
-| e2e (Chromium, WebKit, Pixel 7, iPhone 14) | ✅ 134/134 en 3 corridas seguidas, 0 saltadas, 0 intermitentes; más la prueba del sitemap (2/2) |
-| Lighthouse (9 páginas × 3)  | ✅ 100 / 100 / 100 / 100 en las 27 corridas                       |
+| Check                                      | Resultado                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| format · lint · typecheck                  | ✅ 0 errores, 0 warnings                                               |
+| unit                                       | ✅ 588 (core 265 · db 137 · web 175 · config 11)                       |
+| generados (transiciones, seed, docs)       | ✅ al día con su fuente                                                |
+| DB real (`test:remote`)                    | ✅ 59/59 contra el proyecto Supabase                                   |
+| build · knip · `pnpm install --frozen-lockfile` | ✅                                                                |
+| e2e (Chromium, WebKit, Pixel 7, iPhone 14) | ✅ 138/138 en 3 corridas seguidas desde cero, 0 saltadas, 0 intermitentes |
+| Lighthouse (9 páginas × 3)                 | ✅ 100 / 100 / 100 / 100 en las 27 corridas                            |
+| Sitemap                                    | ✅ XML válido según sitemaps.org: 33 URLs canónicas, absolutas, sin duplicados, todas 200 |
 
-Recorrido de navegación (clic → contenido visible, con la página precargada por intención):
+Recorrido de navegación (clic → contenido visible, con la página precargada por intención;
+dos corridas aisladas, sin otras pruebas cargando el servidor):
 
-| Recorrido                         | Chromium (mediana · máx.) | WebKit (mediana · máx.) |
-| --------------------------------- | ------------------------- | ----------------------- |
-| Cada ítem del sidebar (6)         | 47 · 118 ms               | 28 · 69 ms              |
-| Cada etapa del pipeline (8)       | 47 · 110 ms               | 41 · 47 ms              |
-| Cada tarjeta del board (8)        | < 200 ms (aserción)       | < 200 ms (aserción)     |
+| Recorrido                     | Chromium (mediana · máx.) | WebKit (mediana · máx.) |
+| ----------------------------- | ------------------------- | ----------------------- |
+| Cada ítem del sidebar (6)     | 35 · 131 ms               | 25 · 29 ms              |
+| Cada etapa del pipeline (8)   | 31 · 48 ms                | 22 · 33 ms              |
+| Cada tarjeta del board (8)    | 30 · 47 ms                | 28 · 32 ms              |
 
 Lighthouse (build de producción local, Supabase real):
 
-| Página                                   | LCP (ms, 3 corridas) | CLS | TBT (ms) |
-| ---------------------------------------- | -------------------- | --- | -------- |
-| `/`                                      | 905 · 906 · 904      | 0   | 0–5      |
-| `/board`                                 | 907 · 905 · 904      | 0   | 3–6      |
-| `/jobs/907-sign-in-with-github`          | 801 · 784 · 783      | 0   | 0        |
-| `/replay`                                | 761 · 784 · 763      | 0   | 0–8      |
-| `/replay/903-persist-completed-pomodoros-per` | 782 · 759 · 758 | 0   | 0–8      |
-| `/architecture`                          | 904 · 903 · 903      | 0   | 0        |
-| `/docs/usage`                            | 903 · 904 · 905      | 0   | 0        |
-| `/docs/decisions`                        | 754 · 754 · 754      | 0   | 0        |
-| `/docs/decisions/004-transactional-outbox` | 755 · 753 · 755    | 0   | 0        |
+| Página                                        | LCP (ms, 3 corridas) | CLS | TBT (ms) |
+| --------------------------------------------- | -------------------- | --- | -------- |
+| `/`                                           | 905 · 904 · 904      | 0   | 0        |
+| `/board`                                      | 904 · 903 · 906      | 0   | 0–2      |
+| `/jobs/907-sign-in-with-github`               | 784 · 760 · 762      | 0   | 0        |
+| `/replay`                                     | 757 · 779 · 757      | 0   | 6–14     |
+| `/replay/903-persist-completed-pomodoros-per` | 778 · 757 · 777      | 0   | 0–7      |
+| `/architecture`                               | 904 · 903 · 904      | 0   | 0        |
+| `/docs/usage`                                 | 904 · 903 · 905      | 0   | 0        |
+| `/docs/decisions`                             | 753 · 753 · 754      | 0   | 0        |
+| `/docs/decisions/004-transactional-outbox`    | 753 · 753 · 752      | 0   | 0        |
 
 ## Decisiones tomadas
 
@@ -149,6 +156,12 @@ Lighthouse (build de producción local, Supabase real):
 - **Identidad Schema.org**: el Overview incluye JSON-LD (`WebSite` + `SoftwareApplication`, autor
   y licencia MIT; el repositorio solo cuando sea público), renderizado como indica la guía de
   JSON-LD de Next.js con `<` escapado. Lo cubren tests unitarios y una aserción e2e.
+- **Sobrecarga del equipo y dos apagones**: macOS llevaba 118 días encendido y su carga llegó a 360
+  (procesos del sistema, 8.5 GB de swap). Con esa carga, la base de pruebas tardaba más de un minuto
+  en aplicar migraciones y seed. Ninguna medición se dio por buena en esas condiciones: tras el
+  reinicio se verificó la integridad (`git fsck`, 139 PNG válidos, `pnpm install --frozen-lockfile`)
+  y se repitió toda la batería desde cero. El arnés ahora da 180 s de arranque a la base en
+  memoria (unos 20 s en un equipo libre); es un margen de arranque, no el presupuesto de una prueba.
 - Contraste intermitente de badges rojos en axe: tintes al 6 % y una prueba que impide repetirlo.
 - Prueba de navegación inflada por el sondeo de Playwright: ahora se mide dentro de la página.
 - Lighthouse bimodal por `loading.tsx` y metadata en streaming: resuelto con la decisión de arriba.
