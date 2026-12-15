@@ -124,6 +124,11 @@
   --text-title--line-height: 2.25rem;
   --text-title--letter-spacing: -0.022em;
   --text-title--font-weight: 600;
+  /* Page titles: compact, so the data starts above the fold. */
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.02em;
+  --text-heading--font-weight: 600;
   --text-title-2: 1.375rem;
   --text-title-2--line-height: 1.75rem;
   --text-title-2--letter-spacing: -0.017em;
@@ -176,6 +181,25 @@
   box-shadow: var(--glass-highlight);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* The page gutter: every band, row and toolbar starts its content on this line. */
+@utility gutter-x {
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* A faint dot grid behind diagrams: the canvas the live system sits on. */
+@utility canvas-dots {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgb(255 255 255 / 0.075) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: center;
 }
 
 /* Press feedback for controls and cards: a small give, never at rest. */

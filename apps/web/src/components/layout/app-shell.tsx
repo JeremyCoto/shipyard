@@ -104,7 +104,7 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
           <main
             id="main"
             tabIndex={-1}
-            className="min-h-[calc(100dvh-var(--topbar-height))] flex-1 outline-none"
+            className="flex min-h-[calc(100dvh-var(--topbar-height))] flex-1 flex-col outline-none"
           >
             {children}
           </main>

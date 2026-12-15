@@ -1,7 +1,10 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** Full-width page body with the shell's gutters. */
+/**
+ * The page body: full-width bands stacked top to bottom, each one separated by a hairline.
+ * It grows to fill the main area, so pages like the board can stretch to the bottom edge.
+ */
 export function PageContainer({
   children,
   className,
@@ -9,11 +12,5 @@ export function PageContainer({
   children: ReactNode
   className?: string
 }) {
-  return (
-    <div
-      className={cn("flex w-full flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-10", className)}
-    >
-      {children}
-    </div>
-  )
+  return <div className={cn("flex w-full flex-1 flex-col", className)}>{children}</div>
 }

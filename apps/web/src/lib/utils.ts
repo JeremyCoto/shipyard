@@ -13,6 +13,7 @@ export const cn = createCn({
             "display-lg",
             "display",
             "title",
+            "heading",
             "title-2",
             "headline",
             "body",
