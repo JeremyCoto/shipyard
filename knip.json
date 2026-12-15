@@ -5,7 +5,12 @@
       "entry": ["*.config.js", "scripts/*.mjs"]
     },
     "apps/web": {
-      "entry": ["src/app/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}", "e2e/**/*.spec.ts"],
+      "entry": [
+        "src/app/**/*.{ts,tsx}",
+        "src/**/*.test.{ts,tsx}",
+        "e2e/**/*.spec.ts",
+        "e2e-live/**/*.spec.ts"
+      ],
       "ignore": ["src/components/ui/**"]
     },
     "packages/config": {

@@ -14,6 +14,7 @@
     "test": "vitest run --passWithNoTests",
     "test:coverage": "vitest run --coverage --passWithNoTests",
     "e2e": "playwright test",
+    "e2e:live": "playwright test -c playwright.live.config.ts",
     "gen:docs": "tsx scripts/gen-docs.mts",
     "check:docs": "tsx scripts/gen-docs.mts --check"
   },
@@ -53,10 +54,11 @@
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-config-next": "16.5.1",
+    "postgres": "4.3.0",
     "shadcn": "4.24.1",
     "tailwindcss": "4.3.5",
-    "typescript": "catalog:",
     "tsx": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

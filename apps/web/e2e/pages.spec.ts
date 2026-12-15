@@ -120,7 +120,67 @@ test.describe("replay", () => {
   })
 })
 
+test.describe("polish", () => {
+  test("the overview summary sits beside the statement and links the last move", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/")
+    const glance = page.getByRole("region", { name: "At a glance" })
+    await expect(glance.getByText("Needs a person")).toBeVisible()
+    await expect(glance.locator("dd")).toHaveText(["1", "2", "4"])
+    await expect(glance.getByRole("link", { name: /#908/ })).toHaveAttribute("href", /\/jobs\/908-/)
+    // The buttons sit under the text, not floating at the far edge.
+    const statement = await page.getByRole("heading", { level: 1 }).boundingBox()
+    const replay = await page.getByRole("link", { name: "Watch a replay" }).first().boundingBox()
+    expect(Math.abs((replay?.x ?? 0) - (statement?.x ?? 0))).toBeLessThan(1)
+  })
+
+  test("the repository fits one line, with its full name on hover", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/jobs/${MERGED_JOB}`)
+    const repo = page.getByRole("link", { name: /JeremyCoto\/shipyard-playground/ })
+    await expect(repo).toHaveAttribute("title", "JeremyCoto/shipyard-playground")
+    await expect(repo).toHaveAttribute("href", "https://github.com/JeremyCoto/shipyard-playground")
+    expect((await repo.boundingBox())?.height).toBeLessThanOrEqual(24)
+  })
+
+  test("the replay shows the whole timeline up front and lights it as it plays", async ({
+    page,
+  }) => {
+    await page.goto(`/replay/${MERGED_JOB}`)
+    const timeline = page.getByRole("region", { name: "Timeline" }).getByRole("listitem")
+    await expect(timeline).toHaveCount(13)
+    await expect(timeline.filter({ hasText: "Still to come" })).toHaveCount(12)
+    await expect(page.getByText(/^Still to come:/).first()).toBeAttached()
+    await page.getByRole("slider", { name: "Replay position" }).fill("6")
+    await expect(timeline.filter({ hasText: "Still to come" })).toHaveCount(6)
+    await expectNoAxeViolations(page)
+  })
+})
+
 test.describe("architecture", () => {
+  test("draws a connector for every link and lights the active node's", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/architecture")
+    await expect(page.locator("[data-edge]")).toHaveCount(8)
+    await page.getByRole("button", { name: /^Outbox/ }).hover()
+    await expect(page.locator("#architecture-detail")).toContainText("idempotency")
+    await expect(page.locator("[data-edge][data-on]")).toHaveCount(2)
+    await expect(page.getByRole("button", { name: /^Scroll the system diagram/ })).toHaveCount(0)
+    await expectNoPageOverflow(page)
+  })
+
+  test("stacks on a phone and lists the connections instead", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/architecture")
+    await expect(page.getByRole("list", { name: "Connections" }).getByRole("listitem")).toHaveCount(
+      8,
+    )
+    await expect(page.locator("[data-edge]")).toHaveCount(0)
+    await expectNoPageOverflow(page)
+  })
+
   test("explains each box and walks through a stage", async ({ page }) => {
     await page.goto("/architecture")
     await page.getByRole("button", { name: /transition_job\(\)/ }).click()
