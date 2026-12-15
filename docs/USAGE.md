@@ -92,10 +92,16 @@ Todas las páginas comparten el mismo marco:
 
 - **Qué haces:** lee el título, haz clic en una etapa del diagrama (por ejemplo **Needs
   human**) y prueba **Watch a replay**.
-- **Qué debes ver:** el diagrama del pipeline con un número en cada etapa. Debajo, en
-  **Results from real jobs**, el estado vacío "No real jobs yet" con la lista de lo que medirá
-  cada métrica. Después, los jobs recientes (todos con el badge **Sample**) y **How it works**
-  en cuatro pasos.
+- **Qué debes ver:** la página está hecha de franjas a todo el ancho separadas por líneas finas,
+  sin tarjetas grandes:
+  - arriba, el título en una línea con los botones **Watch a replay** y **Open the live board**;
+  - **The line right now**: el diagrama del pipeline sobre un fondo de puntos, con un número en
+    cada etapa;
+  - **Results from real jobs**: el estado vacío "No real jobs yet" y, en una sola fila, lo que
+    medirá cada métrica;
+  - abajo, dos columnas: a la izquierda **Recent jobs** como lista de filas (todos con el badge
+    **Sample**); a la derecha **Needs a person** (los jobs que esperan a alguien) y **How it
+    works** en cuatro pasos.
 - **Qué significa:** las métricas solo cuentan jobs reales, nunca las muestras. Por eso, hasta
   que la fábrica procese su primer issue real (Fase 6), no hay números que mostrar. Mostrarlos
   con datos de ejemplo sería engañar.
@@ -103,25 +109,34 @@ Todas las páginas comparten el mismo marco:
 ### Board — `/board`
 
 - **Qué haces:** haz clic en una etapa del pipeline para filtrar y otra vez para quitar el
-  filtro. Prueba los filtros **Risk**, **Surface** y **Outcome**, busca `#905` y usa las
-  flechas para desplazar las columnas.
-- **Qué debes ver:** una columna por etapa con sus tarjetas. **#905** aparece en **Intake** con
-  el badge **Needs info**: está esperando la respuesta del autor. **Needs human** se marca en
-  rojo cuando tiene un job. La URL cambia con cada filtro.
+  filtro. Prueba los filtros **Risk**, **Surface** y **Outcome** de la barra de herramientas,
+  busca `#905` y pasa el cursor por el nombre de una columna para leer qué hace esa etapa.
+- **Qué debes ver:**
+  - el pipeline como una franja a todo el ancho; en pantallas de 1440 px cabe entero y no hay
+    flechas. Si la ventana es más angosta, aparecen las flechas ‹ › junto al título
+    **Pipeline**, nunca encima de una etapa;
+  - debajo, una sola fila con la búsqueda, los filtros, **Show sample jobs** y el texto
+    "Showing 8 of 8 jobs";
+  - las 8 columnas separadas por líneas finas. Las que están vacías se pliegan en una franja
+    angosta con el nombre en vertical, para dejar espacio a las que tienen trabajo;
+  - **#905** en **Intake** con el badge **Needs info**: está esperando la respuesta del autor.
+    **Needs human** se resalta en rojo cuando tiene un job. La URL cambia con cada filtro.
 - **Qué significa:** el board es el estado real de la base de datos. Como los filtros viven en
-  la URL, puedes compartir una vista filtrada. Las columnas muy largas se desplazan dentro de sí
-  mismas, así la página no se estira.
+  la URL, puedes compartir una vista filtrada. Si las columnas no caben, se desplazan de lado
+  dentro de su propia zona (con las flechas de la barra) y la página nunca se corta.
 
 ### Job — `/jobs/<slug>` (por ejemplo `/jobs/907-sign-in-with-github`)
 
 - **Qué haces:** abre una tarjeta del board. Expande **Full artifact** en cualquier documento y
   revisa la tabla **Agent runs**.
 - **Qué debes ver:**
-  - arriba, la etapa, el riesgo y el badge Sample, y los datos del job: ronda, costo, duración,
-    superficies, autor y repositorio;
-  - debajo, cada artefacto con su resumen primero, agrupado por ronda;
-  - la línea de tiempo con cada cambio de etapa;
-  - la tabla con el modelo, los tokens, el costo y la duración de cada agente.
+  - arriba, en una línea, la etapa, el riesgo, el badge Sample y el título del issue;
+  - al centro, **Timeline**: una sola línea de tiempo por ronda donde cada cambio de etapa va
+    seguido del artefacto que lo justificó, con su resumen primero;
+  - a la derecha, **Details**, una columna fija mientras bajas: ronda, costo, tokens, duración,
+    superficies, autor, repositorio y pull request (en el celular aparece arriba);
+  - al final, **Agent runs**: la tabla con el modelo, los tokens, el costo y la duración de cada
+    agente.
 - **Qué significa:** cada decisión queda documentada y es auditable. **#907** escaló a un
   humano porque toca autenticación, que es justo lo que el approver tiene prohibido aprobar
   solo.
@@ -130,8 +145,10 @@ Todas las páginas comparten el mismo marco:
 
 - **Qué haces:** pulsa **Play**, cambia la velocidad (1x, 4x, 16x) y arrastra la barra a
   cualquier paso.
-- **Qué debes ver:** el pipeline, la tarjeta y la línea de tiempo avanzando paso a paso, y los
-  artefactos apareciendo cuando el agente los escribió.
+- **Qué debes ver:** una barra de controles fija arriba (Play, Restart, la barra de pasos y la
+  velocidad); debajo, el pipeline sobre el fondo de puntos y, en dos columnas, los artefactos
+  apareciendo cuando el agente los escribió (izquierda) junto a la tarjeta y la línea de tiempo
+  avanzando paso a paso (derecha).
 - **Qué significa:** es la reproducción de un job grabado, sin llamar a ningún modelo ni gastar
   API. `/replay` abre el job más instructivo; `/replay/<slug>` abre cualquier otro.
 
@@ -139,18 +156,22 @@ Todas las páginas comparten el mismo marco:
 
 - **Qué haces:** pasa el cursor (o toca) cada caja del diagrama y recorre **One stage, end to
   end** con **Next** o **Play**.
-- **Qué debes ver:** los tres planos (GitHub, control plane y data plane), con la
-  responsabilidad de cada caja. Debajo, la secuencia de una etapa en 7 pasos, las 12 decisiones
-  de arquitectura y los créditos.
+- **Qué debes ver:** los tres planos (GitHub, control plane y data plane) a todo el ancho sobre
+  el fondo de puntos. Debajo, **What it does** en dos columnas: la responsabilidad de la caja
+  elegida a la izquierda y la leyenda de los planos a la derecha. Luego la secuencia de una
+  etapa en 7 pasos, las 12 decisiones como lista con divisores y los créditos.
 - **Qué significa:** es la explicación técnica para un ingeniero. Cada decisión enlaza a su
   registro completo dentro de la app.
 
 ### Docs — `/docs/usage` y `/docs/decisions`
 
-- **Qué haces:** abre **Decision records** en el sidebar, entra a un registro y usa
-  **Previous** / **Next**.
-- **Qué debes ver:** la guía en inglés y cada ADR con contexto, decisión, alternativas y
-  consecuencias.
+- **Qué haces:** abre **Usage guide** en el sidebar y salta entre secciones con el índice de la
+  izquierda; luego abre **Decision records**, entra a un registro y usa **Previous** / **Next**
+  al final.
+- **Qué debes ver:** un índice fijo a la izquierda con las secciones de la guía y los 12 ADR (la
+  sección que estás leyendo se marca sola mientras bajas) y el texto a un ancho cómodo de
+  lectura. En el celular el índice se abre con **Contents**. Cada ADR tiene contexto, decisión,
+  alternativas y consecuencias.
 - **Qué significa:** las decisiones no se reescriben; si cambia el criterio, se escribe un
   registro nuevo.
 
