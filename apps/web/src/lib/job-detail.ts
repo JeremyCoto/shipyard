@@ -1,5 +1,6 @@
 import { isArtifactKind, type ArtifactKind } from "@shipyard/core"
 import { toIso, toNumber } from "./job-mapping"
+import type { TimelineEntry } from "./view-models"
 
 // Shapes the job page needs beyond the card: artifacts by round and the agent run table.
 
@@ -53,12 +54,45 @@ export function toArtifactViews(rows: readonly ArtifactSource[]): ArtifactView[]
   )
 }
 
-/** Artifacts grouped by round, in round order. */
-export function groupByRound<T extends { round: number }>(
-  items: readonly T[],
-): { round: number; items: T[] }[] {
-  const rounds = [...new Set(items.map((i) => i.round))].sort((a, b) => a - b)
-  return rounds.map((round) => ({ round, items: items.filter((i) => i.round === round) }))
+type StoryItem =
+  { kind: "event"; entry: TimelineEntry } | { kind: "artifact"; artifact: ArtifactView }
+
+export interface StoryRound {
+  round: number
+  items: StoryItem[]
+}
+
+/**
+ * One timeline for the job page: stage changes and the artifacts behind them, in time order and
+ * grouped by round. An artifact comes before an event written at the same instant, because the
+ * artifact is what caused it. A round starts with its first artifact, so the move back to the
+ * builder closes the round that failed.
+ */
+export function buildStory(
+  events: readonly TimelineEntry[],
+  artifacts: readonly ArtifactView[],
+): StoryRound[] {
+  const items = [
+    ...artifacts.map((artifact) => ({
+      at: Date.parse(artifact.at),
+      rank: 0,
+      item: { kind: "artifact", artifact } as const,
+    })),
+    ...events.map((entry) => ({
+      at: Date.parse(entry.at),
+      rank: 1,
+      item: { kind: "event", entry } as const,
+    })),
+  ].sort((a, b) => a.at - b.at || a.rank - b.rank)
+
+  const rounds: StoryRound[] = []
+  for (const { item } of items) {
+    const current = rounds.at(-1)
+    const round = item.kind === "artifact" ? item.artifact.round : (current?.round ?? 1)
+    if (!current || round > current.round) rounds.push({ round, items: [item] })
+    else current.items.push(item)
+  }
+  return rounds
 }
 
 export interface RunSourceRow {

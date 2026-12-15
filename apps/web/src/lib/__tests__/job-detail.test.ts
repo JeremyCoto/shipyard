@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
   artifactHeadline,
-  groupByRound,
+  buildStory,
   toArtifactViews,
   toRunRows,
+  type ArtifactView,
   type RunSourceRow,
 } from "../job-detail"
+import type { TimelineEntry } from "../view-models"
 
 describe("artifactHeadline", () => {
   it("picks the first meaningful header value", () => {
@@ -19,7 +21,7 @@ describe("artifactHeadline", () => {
   })
 })
 
-describe("toArtifactViews and groupByRound", () => {
+describe("toArtifactViews", () => {
   it("keeps known kinds and groups them by round", () => {
     const views = toArtifactViews([
       {
@@ -53,15 +55,6 @@ describe("toArtifactViews and groupByRound", () => {
     expect(views.map((v) => [v.id, v.headline, v.summary.length])).toEqual([
       ["a", "ACCEPT", 1],
       ["b", null, 0],
-    ])
-    expect(
-      groupByRound([{ round: 2 }, { round: 1 }, { round: 2 }]).map((g) => [
-        g.round,
-        g.items.length,
-      ]),
-    ).toEqual([
-      [1, 1],
-      [2, 2],
     ])
   })
 })
@@ -112,5 +105,55 @@ describe("toRunRows", () => {
     })
     expect(retry?.role).toBe("UX review (attempt 2)")
     expect(odd).toMatchObject({ role: "mystery", model: "—" })
+  })
+})
+
+describe("buildStory", () => {
+  const artifact = (id: string, round: number, at: string): ArtifactView => ({
+    id,
+    round,
+    kind: "build",
+    content: "",
+    summary: [],
+    headline: null,
+    at,
+  })
+  const event = (id: string, at: string): TimelineEntry => ({
+    id,
+    at,
+    actor: "system",
+    title: id,
+    tone: "idle",
+  })
+  const ids = (rounds: ReturnType<typeof buildStory>) =>
+    rounds.map((r) => ({
+      round: r.round,
+      items: r.items.map((i) => (i.kind === "artifact" ? i.artifact.id : i.entry.id)),
+    }))
+
+  it("interleaves events and artifacts by time, the artifact first on a tie", () => {
+    const story = buildStory(
+      [event("queued", "2026-01-01T10:00:00Z"), event("to-spec", "2026-01-01T10:02:00Z")],
+      [artifact("intake", 1, "2026-01-01T10:02:00Z")],
+    )
+    expect(ids(story)).toEqual([{ round: 1, items: ["queued", "intake", "to-spec"] }])
+  })
+
+  it("opens a round with its first artifact; the move back stays in the round that failed", () => {
+    const story = buildStory(
+      [event("gate-to-build", "2026-01-01T10:16:00Z"), event("merged", "2026-01-01T10:40:00Z")],
+      [
+        artifact("checks-1", 1, "2026-01-01T10:15:00Z"),
+        artifact("build-2", 2, "2026-01-01T10:20:00Z"),
+      ],
+    )
+    expect(ids(story)).toEqual([
+      { round: 1, items: ["checks-1", "gate-to-build"] },
+      { round: 2, items: ["build-2", "merged"] },
+    ])
+  })
+
+  it("is empty for a job with no history", () => {
+    expect(buildStory([], [])).toEqual([])
   })
 })

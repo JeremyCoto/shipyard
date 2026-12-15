@@ -13,13 +13,13 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
       role="region"
       aria-label="Agent runs"
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <table className="w-full min-w-[44rem] text-left text-label">
-        <thead className="bg-surface text-caption text-text-muted">
+        <thead className="border-y text-caption text-text-muted">
           <tr>
             {["Round", "Role", "Model", "Outcome", "Tokens", "Cost", "Duration", "Run"].map((h) => (
-              <th key={h} scope="col" className="px-3 py-3 font-medium">
+              <th key={h} scope="col" className="px-3 py-3 font-medium first:pl-0 last:pr-0">
                 {h}
               </th>
             ))}
@@ -27,8 +27,8 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
         </thead>
         <tbody className="divide-y">
           {runs.map((run) => (
-            <tr key={run.id} className="bg-raised">
-              <td className="px-3 py-3 font-mono tabular-nums">{run.round}</td>
+            <tr key={run.id} className="transition-colors hover:bg-white/[0.02]">
+              <td className="py-3 pr-3 font-mono tabular-nums">{run.round}</td>
               <th scope="row" className="px-3 py-3 font-medium text-text">
                 {run.role}
               </th>
@@ -39,7 +39,7 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
               <td className="px-3 py-3 font-mono tabular-nums">
                 {run.durationSeconds === null ? "—" : formatDuration(run.durationSeconds)}
               </td>
-              <td className="px-3 py-3">
+              <td className="py-3 pl-3">
                 {run.runUrl ? (
                   <a
                     href={run.runUrl}
@@ -57,7 +57,7 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
             </tr>
           ))}
         </tbody>
-        <tfoot className="bg-surface">
+        <tfoot className="border-t">
           <tr>
             <th
               scope="row"

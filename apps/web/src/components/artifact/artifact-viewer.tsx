@@ -24,17 +24,27 @@ interface ArtifactViewerProps {
   content: string
   /** Parsed header fields worth showing at a glance, such as DECISION or VERDICT. */
   headline?: string
+  /** Heading level of the artifact title, to fit the outline of the page around it. */
+  level?: 3 | 4
 }
 
 /** Summary first; the full artifact stays one click away. */
-export function ArtifactViewer({ kind, round, summary, content, headline }: ArtifactViewerProps) {
+export function ArtifactViewer({
+  kind,
+  round,
+  summary,
+  content,
+  headline,
+  level = 3,
+}: ArtifactViewerProps) {
+  const Heading = level === 3 ? "h3" : "h4"
   return (
-    <article className="rounded-xl border bg-raised">
+    <article className="rounded-xl border bg-surface">
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h3 className="text-label font-semibold text-text">{ARTIFACT_LABEL[kind]}</h3>
+        <Heading className="text-label font-semibold text-text">{ARTIFACT_LABEL[kind]}</Heading>
         <span className="font-mono text-caption text-text-muted">round {round}</span>
         {headline && (
-          <span className="ml-auto rounded bg-surface px-2 py-1 font-mono text-caption text-text">
+          <span className="ml-auto rounded-md border bg-raised px-2 py-1 font-mono text-caption text-text">
             {headline}
           </span>
         )}
