@@ -19,7 +19,7 @@ export default function UsageGuidePage() {
       />
       <Section>
         <article aria-label={GUIDE.title} className="max-w-[45rem]">
-          <DocMarkdown source={GUIDE.body} />
+          <DocMarkdown source={GUIDE.body} base="docs" />
         </article>
       </Section>
     </PageContainer>

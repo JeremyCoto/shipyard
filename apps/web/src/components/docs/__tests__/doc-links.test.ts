@@ -27,9 +27,20 @@ describe("resolveDocLink", () => {
     })
   })
 
-  it("renders other repository paths and unsafe links as text", () => {
-    expect(resolveDocLink("../supabase/seed.sql")).toEqual({ kind: "text" })
-    expect(resolveDocLink("reports/")).toEqual({ kind: "text" })
+  it("turns other repository files into paths from the repository root", () => {
+    expect(resolveDocLink("../supabase/seed.sql")).toEqual({
+      kind: "source",
+      path: "supabase/seed.sql",
+    })
+    expect(resolveDocLink("reports/")).toEqual({ kind: "source", path: "docs/reports" })
+    expect(resolveDocLink("../../SECURITY.md", "docs/adr")).toEqual({
+      kind: "source",
+      path: "SECURITY.md",
+    })
+  })
+
+  it("renders unsafe links and paths outside the repository as text", () => {
+    expect(resolveDocLink("../../../etc/passwd")).toEqual({ kind: "text" })
     expect(resolveDocLink("http://example.com")).toEqual({ kind: "text" })
     expect(resolveDocLink("javascript:alert(1)")).toEqual({ kind: "text" })
     expect(resolveDocLink(undefined)).toEqual({ kind: "text" })

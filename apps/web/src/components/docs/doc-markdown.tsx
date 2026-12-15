@@ -4,14 +4,15 @@ import { MarkdownAsync, type Components } from "react-markdown"
 import rehypeSanitize from "rehype-sanitize"
 import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
-import { resolveDocLink } from "./doc-links"
+import { resolveDocLink, type DocBase } from "./doc-links"
 import { IntentLink } from "@/components/layout/intent-link"
+import { SOURCE_UNAVAILABLE, SOURCE_URL } from "@/lib/nav"
 
 const LINK = "text-accent underline-offset-2 hover:underline"
 
-const components: Components = {
+const docComponents = (base: DocBase): Components => ({
   a: ({ href, children }) => {
-    const link = resolveDocLink(href)
+    const link = resolveDocLink(href, base)
     switch (link.kind) {
       case "internal":
         return (
@@ -31,6 +32,25 @@ const components: Components = {
             {children}
           </a>
         )
+      case "source":
+        return SOURCE_URL ? (
+          <a
+            href={`${SOURCE_URL}/tree/main/${link.path}`}
+            target="_blank"
+            rel="noreferrer"
+            className={LINK}
+          >
+            {children}
+          </a>
+        ) : (
+          <span
+            title={SOURCE_UNAVAILABLE}
+            className="cursor-help text-text-muted underline decoration-dotted underline-offset-2"
+          >
+            {children}
+            <span className="sr-only"> ({SOURCE_UNAVAILABLE.toLowerCase()})</span>
+          </span>
+        )
       case "text":
         return <span>{children}</span>
     }
@@ -41,13 +61,18 @@ const components: Components = {
       <table>{children}</table>
     </div>
   ),
+})
+
+const COMPONENTS: Record<DocBase, Components> = {
+  docs: docComponents("docs"),
+  "docs/adr": docComponents("docs/adr"),
 }
 
 /**
  * Renders the project's own docs. Same pipeline as agent artifacts (sanitize first, then
  * highlight), plus heading ids so a table of contents can link into the page.
  */
-export function DocMarkdown({ source }: { source: string }) {
+export function DocMarkdown({ source, base }: { source: string; base: DocBase }) {
   return (
     <div className="artifact-md doc-md">
       <MarkdownAsync
@@ -64,7 +89,7 @@ export function DocMarkdown({ source }: { source: string }) {
             },
           ],
         ]}
-        components={components}
+        components={COMPONENTS[base]}
       >
         {source}
       </MarkdownAsync>
