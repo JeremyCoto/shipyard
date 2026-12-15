@@ -20,6 +20,9 @@ export const ADRS: readonly Adr[] = ADR_INDEX.map((doc) => ({
 
 export type PlaneId = "github" | "control" | "data"
 
+/** Number of node columns in a band of the diagram. */
+export const DIAGRAM_COLUMNS = 6
+
 export interface ArchitectureBox {
   id: string
   plane: PlaneId
@@ -27,12 +30,32 @@ export interface ArchitectureBox {
   detail: string
   responsibility: string
   adr?: string
+  /** Where the node sits in its band: first column (1-based) and how many it spans. */
+  column: { start: number; span: number }
 }
 
-export const PLANES: readonly { id: PlaneId; title: string; subtitle: string }[] = [
-  { id: "github", title: "GitHub", subtitle: "Execution plane and source of truth for code" },
-  { id: "control", title: "Control plane", subtitle: "Next.js on Vercel" },
-  { id: "data", title: "Data plane", subtitle: "Supabase Postgres" },
+export interface Plane {
+  id: PlaneId
+  title: string
+  subtitle: string
+  /** What runs there, short enough for the band label. */
+  short: string
+}
+
+export const PLANES: readonly Plane[] = [
+  {
+    id: "github",
+    title: "GitHub",
+    subtitle: "Execution plane and source of truth for code",
+    short: "Execution plane",
+  },
+  {
+    id: "control",
+    title: "Control plane",
+    subtitle: "Next.js on Vercel",
+    short: "Next.js on Vercel",
+  },
+  { id: "data", title: "Data plane", subtitle: "Supabase Postgres", short: "Supabase Postgres" },
 ]
 
 /** The box the diagram opens on: where every GitHub event enters. */
@@ -47,6 +70,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Where work is requested and shipped. main is protected: a PR and the shipyard/gate check are required.",
     adr: "008",
+
+    column: { start: 1, span: 2 },
   },
   {
     id: "app",
@@ -56,6 +81,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Sends signed webhooks to the control plane and gives it a short-lived token to comment, label, open PRs and merge.",
     adr: "007",
+
+    column: { start: 3, span: 1 },
   },
   {
     id: "actions",
@@ -65,42 +92,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Runs each agent (Claude Code headless) or the gate script in a full environment, then reports back with its OIDC identity.",
     adr: "002",
-  },
-  {
-    id: "webhooks",
-    plane: "control",
-    title: "Webhook endpoint",
-    detail: "Verify HMAC → dedupe → transition",
-    responsibility:
-      "Checks the signature on the raw body, ignores redeliveries by delivery id and answers in under two seconds; side effects go to the outbox.",
-    adr: "005",
-  },
-  {
-    id: "runner-api",
-    plane: "control",
-    title: "Runner API",
-    detail: "Context and artifact submit",
-    responsibility:
-      "Gives a run its context and accepts its artifact. Every call carries a GitHub OIDC token checked for issuer, audience, repository, workflow and run.",
-    adr: "006",
-  },
-  {
-    id: "core",
-    plane: "control",
-    title: "@shipyard/core",
-    detail: "State machine, guards, routing",
-    responsibility:
-      "Pure domain logic with 100% test coverage. Decides every legal move, the evidence each move needs and which reviewers and models run.",
-    adr: "003",
-  },
-  {
-    id: "sweep",
-    plane: "control",
-    title: "Sweeper",
-    detail: "Outbox, timeouts, queue",
-    responsibility:
-      "Every minute: delivers pending side effects, fails runs past their timeout and starts queued jobs when capacity and budget allow.",
-    adr: "004",
+
+    column: { start: 4, span: 3 },
   },
   {
     id: "dashboard",
@@ -110,6 +103,52 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Reads only public views on the server. In the browser, Realtime changes trigger a server refresh, so the page always matches the database.",
     adr: "009",
+
+    column: { start: 1, span: 1 },
+  },
+  {
+    id: "core",
+    plane: "control",
+    title: "@shipyard/core",
+    detail: "State machine, guards, routing",
+    responsibility:
+      "Pure domain logic with 100% test coverage. Decides every legal move, the evidence each move needs and which reviewers and models run.",
+    adr: "003",
+
+    column: { start: 2, span: 1 },
+  },
+  {
+    id: "webhooks",
+    plane: "control",
+    title: "Webhook endpoint",
+    detail: "Verify HMAC → dedupe → transition",
+    responsibility:
+      "Checks the signature on the raw body, ignores redeliveries by delivery id and answers in under two seconds; side effects go to the outbox.",
+    adr: "005",
+
+    column: { start: 3, span: 1 },
+  },
+  {
+    id: "runner-api",
+    plane: "control",
+    title: "Runner API",
+    detail: "Context and artifact submit",
+    responsibility:
+      "Gives a run its context and accepts its artifact. Every call carries a GitHub OIDC token checked for issuer, audience, repository, workflow and run.",
+    adr: "006",
+
+    column: { start: 4, span: 1 },
+  },
+  {
+    id: "sweep",
+    plane: "control",
+    title: "Sweeper",
+    detail: "Outbox, timeouts, queue",
+    responsibility:
+      "Every minute: delivers pending side effects, fails runs past their timeout and starts queued jobs when capacity and budget allow.",
+    adr: "004",
+
+    column: { start: 5, span: 2 },
   },
   {
     id: "tables",
@@ -118,6 +157,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     detail: "jobs, agent_runs, artifacts, events",
     responsibility:
       "Transactional state. job_events is append-only (a trigger blocks edits) and every table has row level security.",
+
+    column: { start: 1, span: 1 },
   },
   {
     id: "rpc",
@@ -127,6 +168,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Locks the job row and refuses any move missing from allowed_transitions, a table generated from @shipyard/core and checked in CI.",
     adr: "003",
+
+    column: { start: 2, span: 1 },
   },
   {
     id: "outbox",
@@ -136,6 +179,8 @@ export const BOXES: readonly ArchitectureBox[] = [
     responsibility:
       "Dispatches, comments, labels and merges are rows written in the same transaction as the stage change, with idempotency keys. Nothing is lost or doubled.",
     adr: "004",
+
+    column: { start: 3, span: 3 },
   },
   {
     id: "cron",
@@ -144,14 +189,27 @@ export const BOXES: readonly ArchitectureBox[] = [
     detail: "Calls the sweeper",
     responsibility:
       "Calls the sweeper every minute with a secret kept in Vault, so recovery does not depend on traffic.",
+
+    column: { start: 6, span: 1 },
   },
 ]
 
-export const FLOWS: readonly { from: PlaneId; to: PlaneId; label: string }[] = [
-  { from: "github", to: "control", label: "signed webhooks · OIDC-authenticated runner calls" },
-  { from: "control", to: "github", label: "workflow_dispatch · comments · PRs · check runs" },
-  { from: "control", to: "data", label: "transactions (Drizzle + postgres.js)" },
-  { from: "data", to: "control", label: "Realtime changes · pg_cron sweep" },
+export interface ArchitectureEdge {
+  from: string
+  to: string
+  label: string
+}
+
+/** Who talks to whom. Each edge joins neighbouring planes, so the diagram draws it straight. */
+export const EDGES: readonly ArchitectureEdge[] = [
+  { from: "app", to: "webhooks", label: "signed webhooks" },
+  { from: "actions", to: "runner-api", label: "OIDC runner calls" },
+  { from: "sweep", to: "actions", label: "workflow_dispatch" },
+  { from: "core", to: "rpc", label: "allowed transitions" },
+  { from: "webhooks", to: "outbox", label: "effects, same tx" },
+  { from: "outbox", to: "sweep", label: "pending effects" },
+  { from: "cron", to: "sweep", label: "pg_cron sweep" },
+  { from: "tables", to: "dashboard", label: "Realtime changes" },
 ]
 
 export type Actor = "control" | "outbox" | "actions" | "agent" | "postgres" | "dashboard"
