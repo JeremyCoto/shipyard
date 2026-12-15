@@ -1,7 +1,7 @@
 "use client"
 
-import { Pause, Play, RotateCcw } from "lucide-react"
-import { AnimatePresence, motion, MotionConfig } from "motion/react"
+import { FileText, Pause, Play, RotateCcw } from "lucide-react"
+import { motion, MotionConfig } from "motion/react"
 import { useEffect, useId, useState, type ReactNode } from "react"
 import { JobCard } from "@/components/job/job-card"
 import { Timeline } from "@/components/job/timeline"
@@ -32,7 +32,7 @@ interface ReplayPlayerProps {
   routedReviewers: unknown
   maxRounds: number
   /** Server-rendered artifacts, in the order they were written. */
-  artifacts: readonly { at: string; node: ReactNode }[]
+  artifacts: readonly { at: string; label: string; round: number; node: ReactNode }[]
 }
 
 /** Plays a recorded job back step by step. Nothing calls a model: it is all stored data. */
@@ -73,7 +73,7 @@ export function ReplayPlayer({
     artifacts.map((a) => a.at),
     frame,
   )
-  const entries = frames.slice(0, index + 1).map((f) => f.entry)
+  const entries = frames.map((f) => f.entry)
 
   return (
     <MotionConfig reducedMotion="user">
@@ -173,29 +173,34 @@ export function ReplayPlayer({
               </>
             }
             titleId="replay-artifacts"
-            description="Each one appears the moment its agent wrote it."
+            description="The whole list is known; each one fills in the moment its agent wrote it."
             className="border-b lg:border-b-0"
           >
-            {shown === 0 ? (
-              <p className="rounded-xl border border-dashed px-4 py-6 text-label text-text-muted">
-                Agents write their first artifact once intake starts.
-              </p>
-            ) : (
-              <ol className="flex max-w-4xl flex-col gap-3">
-                <AnimatePresence initial={false}>
-                  {artifacts.slice(0, shown).map((a, i) => (
-                    <motion.li
-                      key={i}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                    >
-                      {a.node}
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-              </ol>
-            )}
+            {/* Everything the job will write is listed from the start; each one fills in when
+                its agent writes it. */}
+            <ol className="flex max-w-4xl flex-col gap-3">
+              {artifacts.map((a, i) =>
+                i < shown ? (
+                  <motion.li
+                    key={`written-${String(i)}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                  >
+                    {a.node}
+                  </motion.li>
+                ) : (
+                  <li
+                    key={`pending-${String(i)}`}
+                    className="flex min-h-11 items-center gap-3 rounded-xl border border-dashed px-4 py-2 text-label text-text-faint"
+                  >
+                    <FileText aria-hidden className="size-4 shrink-0" />
+                    <span className="sr-only">Still to come: </span>
+                    <span className="font-medium">{a.label}</span>
+                    <span className="font-mono text-caption">round {a.round}</span>
+                  </li>
+                ),
+              )}
+            </ol>
           </Section>
           <div className="flex flex-col lg:border-l">
             <Section title="The card" titleId="replay-card">
@@ -204,7 +209,7 @@ export function ReplayPlayer({
               </motion.div>
             </Section>
             <Section title="Timeline" titleId="replay-timeline">
-              <Timeline entries={entries} />
+              <Timeline entries={entries} reached={index + 1} />
             </Section>
           </div>
         </div>

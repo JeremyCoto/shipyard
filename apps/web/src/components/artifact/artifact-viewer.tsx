@@ -2,7 +2,7 @@ import type { ArtifactKind } from "@shipyard/core"
 import { ChevronRight } from "lucide-react"
 import { ArtifactMarkdown } from "./markdown"
 
-const ARTIFACT_LABEL: Record<ArtifactKind, string> = {
+export const ARTIFACT_LABEL: Record<ArtifactKind, string> = {
   intake: "Intake decision",
   spec: "Spec",
   build: "Build report",

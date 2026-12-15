@@ -2,7 +2,7 @@ import { isStage } from "@shipyard/core"
 import type { Route } from "next"
 import { notFound } from "next/navigation"
 import { ArrowRight } from "lucide-react"
-import { ArtifactViewer } from "@/components/artifact/artifact-viewer"
+import { ARTIFACT_LABEL, ArtifactViewer } from "@/components/artifact/artifact-viewer"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
@@ -48,6 +48,8 @@ export async function ReplayView({ slug }: { slug: string }) {
         maxRounds={job.maxRounds ?? 3}
         artifacts={artifacts.map((a) => ({
           at: a.at,
+          label: ARTIFACT_LABEL[a.kind],
+          round: a.round,
           node: (
             <ArtifactViewer
               kind={a.kind}
