@@ -1,0 +1,70 @@
+import { UserRound } from "lucide-react"
+import { elapsedSeconds, formatDuration } from "@/lib/format"
+import { WAITING_LABEL, WAITING_OPTIONS, type WaitingAsk } from "@/lib/waiting"
+import { InlineCode } from "./inline-code"
+
+const TITLE_ID = "waiting-on-a-person"
+
+/**
+ * The first thing a paused job's page shows: why the factory stopped, the one question it asks
+ * and what the person can do about it.
+ */
+interface WaitingPanelProps {
+  ask: WaitingAsk
+  /** When the job stopped, and the time to measure the wait against. */
+  since: string
+  now: Date
+}
+
+export function WaitingPanel({ ask, since, now }: WaitingPanelProps) {
+  return (
+    <section
+      aria-labelledby={TITLE_ID}
+      data-tour="waiting"
+      className="border-b border-danger/20 bg-danger/6 gutter-x py-6"
+    >
+      <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-3">
+          <header className="flex flex-wrap items-center gap-2">
+            <span className="flex size-6 items-center justify-center rounded-md bg-danger/6 text-danger">
+              <UserRound aria-hidden className="size-4" />
+            </span>
+            <h2 id={TITLE_ID} className="text-label font-semibold text-danger">
+              Waiting on a person
+            </h2>
+            <span className="inline-flex h-6 items-center rounded-md border border-danger/30 px-2 text-caption text-text-muted">
+              {WAITING_LABEL[ask.kind]}
+            </span>
+            <span data-volatile className="font-mono text-caption text-text-muted tabular-nums">
+              for {formatDuration(elapsedSeconds(since, null, now))}
+            </span>
+          </header>
+          {ask.question ? (
+            <p className="text-headline text-pretty text-text">
+              <InlineCode text={ask.question} />
+            </p>
+          ) : null}
+          <p className="max-w-[72ch] text-label text-pretty text-text-muted">
+            <span className="font-medium text-text">Why: </span>
+            <InlineCode text={ask.reason} />
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-caption font-medium tracking-wide text-text-muted uppercase">
+            What a person can do
+          </h3>
+          <ul className="divide-y divide-danger/15 border-y border-danger/15">
+            {WAITING_OPTIONS[ask.kind].map((option) => (
+              <li key={option.label} className="flex flex-col gap-1 py-2">
+                <span className="text-label font-medium text-text">{option.label}</span>
+                <span className="text-footnote text-text-muted">
+                  <InlineCode text={option.how} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -1,7 +1,9 @@
 import "server-only"
 import { readModel } from "@shipyard/db"
 import { cache } from "react"
+import { isStage } from "@shipyard/core"
 import { toJobCardViews, toNumber } from "@/lib/job-mapping"
+import { waitingAsk, type WaitingAsk } from "@/lib/waiting"
 import type { JobCardView } from "@/lib/view-models"
 import { getDb } from "./db"
 
@@ -61,11 +63,27 @@ export const getJobCards = cache(
       includeSamples,
       ...(limit === undefined ? {} : { limit }),
     })
-    const runs = await readModel.listRunSummaries(
-      db,
-      rows.flatMap((r) => (r.id ? [r.id] : [])),
-    )
-    return toJobCardViews(rows, runs)
+    const waitingRows = rows.filter((r) => r.stage === "needs_human" || r.stage === "needs_info")
+    const [runs, askSources] = await Promise.all([
+      readModel.listRunSummaries(
+        db,
+        rows.flatMap((r) => (r.id ? [r.id] : [])),
+      ),
+      readModel.listAskSources(
+        db,
+        waitingRows.flatMap((r) => (r.id ? [r.id] : [])),
+      ),
+    ])
+    const asks = new Map<string, WaitingAsk>()
+    for (const row of waitingRows) {
+      if (!row.id || !isStage(row.stage)) continue
+      const ask = waitingAsk(
+        row.stage,
+        askSources.filter((source) => source.jobId === row.id),
+      )
+      if (ask) asks.set(row.id, ask)
+    }
+    return toJobCardViews(rows, runs, asks)
   },
 )
 

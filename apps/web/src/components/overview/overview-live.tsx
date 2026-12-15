@@ -48,6 +48,7 @@ export async function OverviewLive() {
         <Section
           title="The line right now"
           titleId="pipeline"
+          tourId="pipeline"
           description="Pick a stage to open the board on it."
           actions={<PipelineScrollButtons />}
           canvas
@@ -120,9 +121,9 @@ export async function OverviewLive() {
         </Section>
         <div className="flex flex-col lg:border-l">
           <Section
-            title="Needs a person"
+            title="Waiting on a person"
             titleId="waiting"
-            description="Jobs paused for a human answer."
+            description="Paused until someone decides or answers."
             flush
             bodyClassName={STRIP_BODY}
           >
@@ -130,7 +131,7 @@ export async function OverviewLive() {
               <ul className="divide-y border-t">
                 {waiting.map((job) => (
                   <li key={job.id}>
-                    <JobRow job={job} now={now} />
+                    <JobRow job={job} now={now} showAsk />
                   </li>
                 ))}
               </ul>

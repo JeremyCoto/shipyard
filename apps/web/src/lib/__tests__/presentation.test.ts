@@ -111,13 +111,22 @@ describe("summarizeLine", () => {
     expect(summary).toEqual({
       inFlight: 2,
       waiting: 2,
+      waitingDecision: 1,
+      waitingInfo: 1,
       merged: 1,
       latest: at("needs_info", "2026-12-01T12:00:00Z"),
     })
   })
 
   it("has nothing to report on an empty line", () => {
-    expect(summarizeLine([])).toEqual({ inFlight: 0, waiting: 0, merged: 0, latest: null })
+    expect(summarizeLine([])).toEqual({
+      inFlight: 0,
+      waiting: 0,
+      waitingDecision: 0,
+      waitingInfo: 0,
+      merged: 0,
+      latest: null,
+    })
   })
 })
 

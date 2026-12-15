@@ -8,6 +8,7 @@ import {
 } from "@shipyard/core"
 import { STAGE_LABEL, stageTone } from "./stages"
 import type { ChipVerdict, JobCardView, RoundChip, StageTone, TimelineEntry } from "./view-models"
+import type { WaitingAsk } from "./waiting"
 
 // Turns database rows into the view models the components render. Pure and shared by every
 // page, so the board, the job page and the replay always agree on what a job looks like.
@@ -27,6 +28,7 @@ export interface JobCardSource {
   round: number | null
   maxRounds: number | null
   prUrl: string | null
+  prNumber?: number | null
   previewUrl: string | null
   routedReviewers: unknown
   costUsd: string | null
@@ -129,7 +131,11 @@ export function roundChips(
 }
 
 /** A card view, or null for a row that is not a valid job (never expected from the view). */
-export function toJobCardView(row: JobCardSource, runs: readonly RunSource[]): JobCardView | null {
+export function toJobCardView(
+  row: JobCardSource,
+  runs: readonly RunSource[],
+  waiting?: WaitingAsk,
+): JobCardView | null {
   const { id, slug, stage, issueNumber, queuedAt, updatedAt } = row
   if (!id || !slug || !isStage(stage) || issueNumber === null || !queuedAt || !updatedAt)
     return null
@@ -147,6 +153,7 @@ export function toJobCardView(row: JobCardSource, runs: readonly RunSource[]): J
     round,
     maxRounds: row.maxRounds ?? 3,
     prUrl: row.prUrl,
+    ...(typeof row.prNumber === "number" ? { prNumber: row.prNumber } : {}),
     previewUrl: row.previewUrl,
     costUsd: toNumber(row.costUsd),
     isSample: row.isSample ?? false,
@@ -157,15 +164,17 @@ export function toJobCardView(row: JobCardSource, runs: readonly RunSource[]): J
       { round, stage, routedReviewers: row.routedReviewers },
       runs.filter((r) => r.jobId === id),
     ),
+    ...(waiting ? { waiting } : {}),
   }
 }
 
 export function toJobCardViews(
   rows: readonly JobCardSource[],
   runs: readonly RunSource[],
+  asks: ReadonlyMap<string, WaitingAsk> = new Map(),
 ): JobCardView[] {
   return rows.flatMap((row) => {
-    const view = toJobCardView(row, runs)
+    const view = toJobCardView(row, runs, row.id ? asks.get(row.id) : undefined)
     return view ? [view] : []
   })
 }

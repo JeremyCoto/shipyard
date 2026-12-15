@@ -18,7 +18,7 @@ const SEARCH_DEBOUNCE_MS = 250
 
 const OUTCOME_LABEL: Record<(typeof OUTCOMES)[number], string> = {
   active: "In progress",
-  needs_human: "Needs a person",
+  needs_human: "Waiting on a person",
   merged: "Merged",
   rejected: "Rejected",
 }

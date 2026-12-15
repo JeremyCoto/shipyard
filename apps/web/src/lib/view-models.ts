@@ -1,4 +1,5 @@
 import type { ReviewerKind, RiskLevel, Stage, Surface } from "@shipyard/core"
+import type { WaitingAsk } from "./waiting"
 
 /** The verdict a chip shows for one check in the current round. */
 export type ChipVerdict = "pass" | "fail" | "changes" | "running" | "pending"
@@ -22,6 +23,8 @@ export interface JobCardView {
   round: number
   maxRounds: number
   prUrl: string | null
+  /** Set once the pull request is open. */
+  prNumber?: number
   previewUrl: string | null
   costUsd: number
   isSample: boolean
@@ -29,6 +32,8 @@ export interface JobCardView {
   finishedAt: string | null
   updatedAt: string
   chips: readonly RoundChip[]
+  /** Why the job waits on a person and what it asks; only for jobs that wait. */
+  waiting?: WaitingAsk
 }
 
 export interface TimelineEntry {

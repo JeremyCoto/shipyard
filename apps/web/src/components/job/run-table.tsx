@@ -8,6 +8,9 @@ const tokens = new Intl.NumberFormat("en-US")
 export function RunTable({ runs }: { runs: readonly RunRow[] }) {
   if (runs.length === 0) return <p className="text-label text-text-muted">No runs yet.</p>
   const total = runs.reduce((sum, r) => sum + r.costUsd, 0)
+  // Sample jobs never ran in Actions; the column appears once a run has a link to show.
+  const hasRunLinks = runs.some((r) => r.runUrl)
+  const headings = ["Round", "Role", "Model", "Outcome", "Tokens", "Cost", "Duration"]
   return (
     <div
       role="region"
@@ -15,10 +18,10 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
       tabIndex={0}
       className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
-      <table className="w-full min-w-[44rem] text-left text-label">
+      <table className="w-full min-w-[40rem] text-left text-label">
         <thead className="border-y text-caption text-text-muted">
           <tr>
-            {["Round", "Role", "Model", "Outcome", "Tokens", "Cost", "Duration", "Run"].map((h) => (
+            {(hasRunLinks ? [...headings, "Run"] : headings).map((h) => (
               <th key={h} scope="col" className="px-3 py-3 font-medium first:pl-0 last:pr-0">
                 {h}
               </th>
@@ -39,21 +42,23 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
               <td className="px-3 py-3 font-mono tabular-nums">
                 {run.durationSeconds === null ? "—" : formatDuration(run.durationSeconds)}
               </td>
-              <td className="py-3 pl-3">
-                {run.runUrl ? (
-                  <a
-                    href={run.runUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded text-accent hover:underline"
-                  >
-                    Actions <ExternalLink aria-hidden className="size-3" />
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                ) : (
-                  <span className="text-text-faint">—</span>
-                )}
-              </td>
+              {hasRunLinks ? (
+                <td className="py-3 pl-3">
+                  {run.runUrl ? (
+                    <a
+                      href={run.runUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded text-accent hover:underline"
+                    >
+                      Actions <ExternalLink aria-hidden className="size-3" />
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    <span className="text-text-faint">—</span>
+                  )}
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>
@@ -67,7 +72,7 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
               Total
             </th>
             <td className="px-3 py-3 font-mono font-medium tabular-nums">{formatUsd(total)}</td>
-            <td colSpan={2} />
+            <td colSpan={hasRunLinks ? 2 : 1} />
           </tr>
         </tfoot>
       </table>

@@ -11,27 +11,39 @@ import { getJobCards, resolveIncludeSamples } from "@/server/dashboard"
 
 const TITLE_ID = "line-now"
 
+const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? "" : "s"}`
+
 /** The line in three numbers and its last move, beside the overview's statement. */
 export async function LineSummary() {
   await connection()
   const includeSamples = await resolveIncludeSamples(undefined)
   const jobs = await getJobCards(includeSamples)
-  const { inFlight, waiting, merged, latest } = summarizeLine(jobs)
+  const { inFlight, waiting, waitingDecision, waitingInfo, merged, latest } = summarizeLine(jobs)
   const stats = [
-    { label: "In flight", value: inFlight, alert: false },
-    { label: "Needs a person", value: waiting, alert: waiting > 0 },
-    { label: "Merged", value: merged, alert: false },
+    { label: "In flight", value: inFlight, alert: false, detail: "Agents or checks at work" },
+    {
+      label: "Waiting on a person",
+      value: waiting,
+      alert: waiting > 0,
+      detail: `${plural(waitingDecision, "decision")} · ${String(waitingInfo)} missing info`,
+    },
+    { label: "Merged", value: merged, alert: false, detail: "Shipped to main" },
   ]
 
   return (
     <SummaryFrame note={includeSamples ? "Sample data" : "Live"}>
-      <dl className="grid grid-cols-3 divide-x border-y">
+      <dl className="divide-y border-y">
         {stats.map((stat) => (
-          <div key={stat.label} className="flex flex-col gap-1 py-3 pl-4 first:pl-0">
-            <dt className="text-caption text-text-muted">{stat.label}</dt>
+          <div
+            key={stat.label}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2"
+          >
+            <dt className="text-label text-text">{stat.label}</dt>
+            <dd className="col-start-1 row-start-2 text-caption text-text-muted">{stat.detail}</dd>
             <dd
+              data-stat-value
               className={cn(
-                "font-mono text-headline tabular-nums",
+                "col-start-2 row-span-2 row-start-1 font-mono text-headline tabular-nums",
                 stat.alert ? "text-danger" : "text-text",
               )}
             >
@@ -70,20 +82,32 @@ export async function LineSummary() {
 }
 
 /** Same shape as the summary, so nothing moves when the numbers arrive. */
+/** Each bar sits in a box of its text's line height, so the real rows replace it without a shift. */
 export function LineSummarySkeleton() {
   return (
     <SummaryFrame note={null}>
-      <div className="grid grid-cols-3 divide-x border-y">
+      <div className="divide-y border-y">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col gap-2 py-3 pl-4 first:pl-0">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-6 w-8" />
+          <div key={i} className="flex items-center justify-between gap-4 py-2">
+            <div className="flex flex-col">
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-4 w-32" />
+              </div>
+              <div className="flex h-4 items-center">
+                <Skeleton className="h-3 w-40" />
+              </div>
+            </div>
+            <Skeleton className="h-6 w-6" />
           </div>
         ))}
       </div>
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-5 w-56" />
+        <div className="flex h-4 items-center">
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="flex h-5 touch-target items-center">
+          <Skeleton className="h-4 w-56" />
+        </div>
         <Skeleton className="h-6 w-32" />
       </div>
     </SummaryFrame>
@@ -92,7 +116,7 @@ export function LineSummarySkeleton() {
 
 function SummaryFrame({ note, children }: { note: string | null; children: ReactNode }) {
   return (
-    <section aria-labelledby={TITLE_ID} className="flex flex-col gap-4">
+    <section aria-labelledby={TITLE_ID} data-tour="glance" className="flex flex-col gap-4">
       <header className="flex items-center justify-between gap-4">
         <h2 id={TITLE_ID} className="text-label font-semibold text-text">
           At a glance

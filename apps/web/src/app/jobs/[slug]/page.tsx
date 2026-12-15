@@ -9,6 +9,7 @@ import { RiskBadge } from "@/components/job/risk-badge"
 import { RunTable } from "@/components/job/run-table"
 import { SampleBadge } from "@/components/job/sample-badge"
 import { StageBadge } from "@/components/job/stage-badge"
+import { WaitingPanel } from "@/components/job/waiting-panel"
 import { IntentLink } from "@/components/layout/intent-link"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
 import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
+import { waitingAsk } from "@/lib/waiting"
 import { getJobDetail } from "@/server/dashboard"
 
 interface Params {
@@ -80,6 +82,36 @@ function RepositoryLink({ owner, name }: { owner: string; name: string }) {
   )
 }
 
+interface PullRequestProps {
+  number: number | null
+  url: string | null
+  merged: boolean
+  isSample: boolean
+}
+
+/** The job's pull request. A sample's exists only in this demo, so it is not a link. */
+function PullRequest({ number, url, merged, isSample }: PullRequestProps) {
+  if (number === null) return <span className="text-text-muted">Not opened yet</span>
+  const label = (
+    <>
+      <GitPullRequest aria-hidden className="size-4" />
+      <span className="font-mono tabular-nums">#{number}</span>
+      <span className="text-text-muted">{merged ? "merged" : "open"}</span>
+    </>
+  )
+  if (isSample || !url) {
+    return (
+      <span
+        title="Sample job: this pull request exists only in the demo data"
+        className="inline-flex items-center gap-1"
+      >
+        {label}
+      </span>
+    )
+  }
+  return <ExternalFact href={url}>{label}</ExternalFact>
+}
+
 export default async function JobPage({ params }: Params) {
   await connection()
   const { slug } = await params
@@ -94,6 +126,10 @@ export default async function JobPage({ params }: Params) {
   const runs = toRunRows(detail.runs)
   const surfaces = toSurfaces(job.surfaces)
   const totalTokens = runs.reduce((sum, run) => sum + run.tokens, 0)
+  const ask = waitingAsk(
+    stage,
+    detail.artifacts.map((a) => ({ kind: a.kind, content: a.contentMd })),
+  )
 
   return (
     <PageContainer>
@@ -119,6 +155,9 @@ export default async function JobPage({ params }: Params) {
           </Button>
         }
       />
+      {ask && job.updatedAt ? (
+        <WaitingPanel ask={ask} since={toIso(job.updatedAt)} now={now} />
+      ) : null}
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <aside
@@ -156,14 +195,12 @@ export default async function JobPage({ params }: Params) {
                 </Fact>
               ) : null}
               <Fact label="Pull request">
-                {job.prUrl ? (
-                  <ExternalFact href={job.prUrl}>
-                    <GitPullRequest aria-hidden className="size-3.5" />
-                    {job.prNumber ? `#${String(job.prNumber)}` : "Open"}
-                  </ExternalFact>
-                ) : (
-                  <span className="text-text-muted">Not opened</span>
-                )}
+                <PullRequest
+                  number={job.prNumber}
+                  url={job.prUrl}
+                  merged={stage === "merged"}
+                  isSample={job.isSample === true}
+                />
               </Fact>
               {job.previewUrl ? (
                 <Fact label="Preview">
@@ -186,6 +223,7 @@ export default async function JobPage({ params }: Params) {
           <Section
             title="Timeline"
             titleId="timeline"
+            tourId="job"
             description="Every stage change, with the artifact behind it. Summaries first; expand for the rest."
           >
             <div className="max-w-4xl">

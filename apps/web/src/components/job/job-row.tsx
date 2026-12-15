@@ -7,14 +7,17 @@ import { CostPill } from "./cost-pill"
 import { RiskBadge } from "./risk-badge"
 import { SampleBadge } from "./sample-badge"
 import { StageBadge } from "./stage-badge"
+import { WaitingAskLine } from "./waiting-ask-line"
 
 interface JobRowProps {
   job: JobCardView
   now: Date
+  /** Show what a paused job asks, under its title. */
+  showAsk?: boolean
 }
 
 /** One job as a list row: dense enough to scan, the whole row opens the job. */
-export function JobRow({ job, now }: JobRowProps) {
+export function JobRow({ job, now, showAsk = false }: JobRowProps) {
   const elapsed = formatDuration(elapsedSeconds(job.queuedAt, job.finishedAt, now))
   return (
     // The row lays out by its own width, not the viewport's: beside the sidebar on a tablet it
@@ -47,6 +50,7 @@ export function JobRow({ job, now }: JobRowProps) {
           />
         </div>
       </div>
+      {showAsk && job.waiting ? <WaitingAskLine ask={job.waiting} className="mt-2" /> : null}
     </article>
   )
 }

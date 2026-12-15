@@ -27,7 +27,8 @@ export const STAGE_HINT: Record<Stage, string> = {
   review: "Specialist reviewers check code, security, UX and UI in parallel.",
   approve: "A final agent approves only what it would merge itself, or escalates.",
   merging: "The branch is updated, the gate runs again and the PR is merged.",
-  needs_human: "A person has to decide. The PR has a concrete question for them.",
+  needs_human:
+    "The approver escalated with one concrete question; a person merges, asks for changes or rejects.",
   merged: "The pull request is merged.",
   rejected: "The factory or a person decided not to build this.",
 }
@@ -46,15 +47,37 @@ export const BOARD_COLUMNS = [
 export type BoardColumnId = (typeof BOARD_COLUMNS)[number]["id"]
 
 /** What each board column does: one short line under its title, and the full explanation. */
+// The hint continues the summary rather than repeating it: assistive tech reads both.
 export const COLUMN_COPY: Record<BoardColumnId, { summary: string; hint: string }> = {
-  intake: { summary: "Worth building? How risky?", hint: STAGE_HINT.intake },
-  spec: { summary: "The issue becomes a checkable spec", hint: STAGE_HINT.spec },
-  build: { summary: "Code and tests on a branch", hint: STAGE_HINT.build },
-  gate: { summary: "Lint, types, tests and build", hint: STAGE_HINT.gate },
-  review: { summary: "Code, security, UX and UI", hint: STAGE_HINT.review },
-  approve: { summary: "Merges only what it would ship", hint: STAGE_HINT.approve },
-  needs_human: { summary: "A person decides", hint: STAGE_HINT.needs_human },
-  done: { summary: "Merged or rejected", hint: "Merged or rejected. The end of the line." },
+  intake: {
+    summary: "Worth building, and how risky",
+    hint: "An agent accepts the issue, asks its author a question or rejects it.",
+  },
+  spec: {
+    summary: "The issue becomes a checkable spec",
+    hint: "Each acceptance criterion is written so a reviewer can verify it.",
+  },
+  build: {
+    summary: "Code and tests on a branch",
+    hint: "An agent writes the change and opens a draft pull request.",
+  },
+  gate: {
+    summary: "Lint, types, tests and build",
+    hint: "Scripts only, no agent judgment; a failure sends the job back to build.",
+  },
+  review: {
+    summary: "Code, security, UX and UI",
+    hint: "Specialist reviewers run in parallel; a change request starts a new round.",
+  },
+  approve: {
+    summary: "Merges only what it would ship",
+    hint: "The approver merges, or escalates to a person with one concrete question.",
+  },
+  needs_human: {
+    summary: "Waiting on a decision",
+    hint: "A person merges the pull request, asks for changes or rejects it.",
+  },
+  done: { summary: "Merged or rejected", hint: "The end of the line." },
 }
 
 export function columnOf(stage: Stage): BoardColumnId {
@@ -65,15 +88,23 @@ export function columnOf(stage: Stage): BoardColumnId {
 
 const WAITING_STAGES: readonly Stage[] = ["needs_human", "needs_info"]
 
+/** Whether a job is paused until a person answers. */
+export function isWaiting(stage: Stage): boolean {
+  return WAITING_STAGES.includes(stage)
+}
+
 /** Jobs paused until a person answers: an operator decision or the issue author's reply. */
 export function waitingOnPerson<T extends { stage: Stage }>(jobs: readonly T[]): T[] {
-  return jobs.filter((job) => WAITING_STAGES.includes(job.stage))
+  return jobs.filter((job) => isWaiting(job.stage))
 }
 
 export interface LineSummary<T> {
   /** Jobs an agent or script is working on right now. */
   inFlight: number
+  /** Jobs waiting on a person: decisions (Needs human) plus answers (Needs info). */
   waiting: number
+  waitingDecision: number
+  waitingInfo: number
   merged: number
   /** The job that moved last, or null when there are no jobs. */
   latest: T | null
@@ -84,6 +115,7 @@ export function summarizeLine<T extends { stage: Stage; updatedAt: string }>(
   jobs: readonly T[],
 ): LineSummary<T> {
   const waiting = waitingOnPerson(jobs).length
+  const waitingDecision = jobs.filter((job) => job.stage === "needs_human").length
   const finished = jobs.filter((job) => columnOf(job.stage) === "done")
   const latest = jobs.reduce<T | null>(
     (best, job) => (best === null || job.updatedAt > best.updatedAt ? job : best),
@@ -92,6 +124,8 @@ export function summarizeLine<T extends { stage: Stage; updatedAt: string }>(
   return {
     inFlight: jobs.length - waiting - finished.length,
     waiting,
+    waitingDecision,
+    waitingInfo: waiting - waitingDecision,
     merged: finished.filter((job) => job.stage === "merged").length,
     latest,
   }

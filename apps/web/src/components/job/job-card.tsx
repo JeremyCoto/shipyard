@@ -2,7 +2,7 @@ import { ExternalLink, GitPullRequest } from "lucide-react"
 import type { Route } from "next"
 import { cn } from "@/lib/utils"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
-import { cardStageBadge, columnOf } from "@/lib/stages"
+import { cardStageBadge, columnOf, isWaiting } from "@/lib/stages"
 import type { JobCardView } from "@/lib/view-models"
 import { AuthorAvatar } from "./author-avatar"
 import { CostPill } from "./cost-pill"
@@ -10,6 +10,7 @@ import { RiskBadge } from "./risk-badge"
 import { SampleBadge } from "./sample-badge"
 import { StageBadge } from "./stage-badge"
 import { VerdictChip } from "./verdict-chip"
+import { WaitingAskLine } from "./waiting-ask-line"
 import { IntentLink } from "@/components/layout/intent-link"
 
 // Tags inside a card are one step smaller than on a page, so a narrow column keeps one row.
@@ -66,6 +67,8 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         )}
       </div>
 
+      {job.waiting && isWaiting(job.stage) ? <WaitingAskLine ask={job.waiting} /> : null}
+
       {job.chips.length > 0 && (
         <ul aria-label="Checks this round" className="flex flex-wrap gap-1">
           {job.chips.map((chip) => (
@@ -84,7 +87,16 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
           {elapsed}
         </span>
         <span className="ml-auto flex items-center">
-          {job.prUrl && (
+          {job.isSample && job.prNumber !== undefined ? (
+            <span
+              title="Sample job: this pull request exists only in the demo data"
+              className="flex h-7 items-center gap-1 px-1 font-mono text-caption tabular-nums"
+            >
+              <GitPullRequest aria-hidden className="size-4" />
+              <span className="sr-only">Pull request </span>#{job.prNumber}
+            </span>
+          ) : null}
+          {job.prUrl && !job.isSample && (
             <a
               href={job.prUrl}
               target="_blank"
