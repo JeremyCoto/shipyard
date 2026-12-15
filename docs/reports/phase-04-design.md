@@ -88,6 +88,7 @@ intención. Lighthouse queda en 100 en las cuatro categorías en las 9 páginas,
 | e2e (Chromium, WebKit, Pixel 7, iPhone 14) | ✅ 138/138 en 3 corridas seguidas desde cero, 0 saltadas, 0 intermitentes |
 | Lighthouse (9 páginas × 3)                 | ✅ 100 / 100 / 100 / 100 en las 27 corridas                            |
 | Sitemap                                    | ✅ XML válido según sitemaps.org: 33 URLs canónicas, absolutas, sin duplicados, todas 200 |
+| JSON-LD                                    | ✅ válido contra el vocabulario oficial de schema.org, con y sin repositorio público |
 
 Recorrido de navegación (clic → contenido visible, con la página precargada por intención;
 dos corridas aisladas, sin otras pruebas cargando el servidor):
@@ -154,8 +155,11 @@ Lighthouse (build de producción local, Supabase real):
   200, que `/replay` no aparezca y que `robots.txt` apunte al sitemap. Todas las páginas tienen
   `<title>`, `meta description` y Open Graph propios.
 - **Identidad Schema.org**: el Overview incluye JSON-LD (`WebSite` + `SoftwareApplication`, autor
-  y licencia MIT; el repositorio solo cuando sea público), renderizado como indica la guía de
-  JSON-LD de Next.js con `<` escapado. Lo cubren tests unitarios y una aserción e2e.
+  y licencia MIT), renderizado como indica la guía de JSON-LD de Next.js con `<` escapado. Al
+  validarlo contra el vocabulario oficial de schema.org (cada tipo y cada propiedad, en su
+  dominio) apareció que `codeRepository` no es válido en `SoftwareApplication`: el repositorio,
+  cuando sea público, va en un nodo `SoftwareSourceCode` enlazado con `isBasedOn`. Ambas
+  variantes (privado y público) validan sin errores. Lo cubren tests unitarios y una aserción e2e.
 - **Sobrecarga del equipo y dos apagones**: macOS llevaba 118 días encendido y su carga llegó a 360
   (procesos del sistema, 8.5 GB de swap). Con esa carga, la base de pruebas tardaba más de un minuto
   en aplicar migraciones y seed. Ninguna medición se dio por buena en esas condiciones: tras el
