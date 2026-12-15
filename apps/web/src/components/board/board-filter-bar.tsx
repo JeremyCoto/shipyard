@@ -1,10 +1,18 @@
 "use client"
 
 import { RISK_LEVELS, SURFACES } from "@shipyard/core"
-import { Search, X } from "lucide-react"
+import { ChevronDown, Search, X } from "lucide-react"
 import type { Route } from "next"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 import { Button } from "@/components/ui/button"
 import {
   hasActiveFilters,
@@ -29,11 +37,17 @@ interface BoardFilterBarProps {
   showingSamples: boolean
 }
 
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+interface FieldProps {
+  label: string
+  className?: string
+  children: (id: string) => ReactNode
+}
+
+function Field({ label, className, children }: FieldProps) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-2xs font-medium text-text-muted">
+    <div className={cn("flex flex-col gap-2", className)}>
+      <label htmlFor={id} className="text-footnote font-medium text-text-muted">
         {label}
       </label>
       {children(id)}
@@ -42,7 +56,23 @@ function Field({ label, children }: { label: string; children: (id: string) => R
 }
 
 const SELECT =
-  "h-9 rounded-md border bg-raised px-2.5 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  "touch-target h-9 rounded-lg border border-(--hairline-strong) bg-white/[0.03] px-3 text-label text-text transition-colors hover:bg-white/[0.06]"
+
+/**
+ * A native select drawn by us: WebKit ignores the height of a select that keeps its native
+ * appearance, which would leave it under the 44 px touch target and unlike every other engine.
+ */
+function Select({ className, ...props }: ComponentProps<"select">) {
+  return (
+    <span className="relative inline-flex">
+      <select {...props} className={cn(SELECT, "appearance-none pr-9", className)} />
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-faint"
+      />
+    </span>
+  )
+}
 
 export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps) {
   const router = useRouter()
@@ -84,16 +114,16 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
         apply({ ...filters, query: query.trim() })
       }}
       className={cn(
-        "flex flex-wrap items-end gap-3 rounded-xl border bg-surface p-3 shadow-raised sm:p-4",
+        "flex flex-wrap items-end gap-4 rounded-2xl border bg-surface p-4 shadow-panel sm:p-5",
         pending && "opacity-80",
       )}
     >
-      <Field label="Search">
+      <Field label="Search" className="w-full sm:w-auto">
         {(id) => (
           <div className="relative">
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-faint"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-faint"
             />
             <input
               id={id}
@@ -104,16 +134,15 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
               }}
               placeholder="Title, #issue or author"
               maxLength={100}
-              className={cn(SELECT, "w-56 pl-8 placeholder:text-text-faint")}
+              className={cn(SELECT, "w-full pl-9 placeholder:text-text-faint sm:w-64")}
             />
           </div>
         )}
       </Field>
       <Field label="Risk">
         {(id) => (
-          <select
+          <Select
             id={id}
-            className={SELECT}
             value={filters.risk ?? ""}
             onChange={(e) => {
               apply({ ...filters, risk: RISK_LEVELS.find((r) => r === e.target.value) ?? null })
@@ -126,14 +155,13 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
                 {r.slice(1)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Surface">
         {(id) => (
-          <select
+          <Select
             id={id}
-            className={SELECT}
             value={filters.surface ?? ""}
             onChange={(e) => {
               apply({ ...filters, surface: SURFACES.find((s) => s === e.target.value) ?? null })
@@ -142,14 +170,13 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
             <option value="">Any</option>
             <option value="ui">UI</option>
             <option value="security">Security</option>
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Outcome">
         {(id) => (
-          <select
+          <Select
             id={id}
-            className={SELECT}
             value={filters.outcome ?? ""}
             onChange={(e) => {
               apply({ ...filters, outcome: OUTCOMES.find((o) => o === e.target.value) ?? null })
@@ -161,10 +188,10 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
                 {OUTCOME_LABEL[o]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
-      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-1 text-sm text-text-muted">
+      <label className="flex h-9 touch-target cursor-pointer items-center gap-2 rounded-lg px-2 text-label text-text-muted transition-colors hover:text-text">
         <input
           type="checkbox"
           checked={showingSamples}
@@ -179,8 +206,6 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-9"
           onClick={() => {
             setQuery("")
             clearTimeout(searchTimer.current)

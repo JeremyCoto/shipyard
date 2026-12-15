@@ -11,7 +11,7 @@ export function AuthorAvatar({ login, className }: { login: string; className?: 
     <span
       title={`@${login}`}
       className={cn(
-        "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-raised-hover font-mono text-[0.5625rem] font-semibold text-text-muted ring-1 ring-border-strong",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-raised-hover font-mono text-caption font-semibold text-text-muted ring-1 ring-(--hairline-strong)",
         className,
       )}
     >

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { breadcrumbsFor, isActivePath, NAV_ITEMS, RESOURCE_LINKS } from "../nav"
+import { breadcrumbsFor, isActivePath, NAV_ITEMS, parseSourceUrl, RESOURCE_LINKS } from "../nav"
 
 describe("isActivePath", () => {
   it("matches the overview only on the root", () => {
@@ -37,9 +37,55 @@ describe("breadcrumbsFor", () => {
   })
 })
 
+describe("docs breadcrumbs", () => {
+  it("names the guide and the decision index", () => {
+    expect(breadcrumbsFor("/docs/usage")).toEqual([{ label: "Usage guide" }])
+    expect(breadcrumbsFor("/docs/decisions")).toEqual([{ label: "Decision records" }])
+  })
+
+  it("adds the record as a mono crumb", () => {
+    expect(breadcrumbsFor("/docs/decisions/004-transactional-outbox")).toEqual([
+      { label: "Decision records", href: "/docs/decisions" },
+      { label: "004-transactional-outbox", mono: true },
+    ])
+  })
+
+  it("rejects unknown doc sections", () => {
+    expect(breadcrumbsFor("/docs")).toEqual([{ label: "Not found" }])
+    expect(breadcrumbsFor("/docs/nope")).toEqual([{ label: "Not found" }])
+  })
+})
+
+describe("source link", () => {
+  it("accepts only the project's own repository", () => {
+    expect(parseSourceUrl("https://github.com/JeremyCoto/shipyard")).toBe(
+      "https://github.com/JeremyCoto/shipyard",
+    )
+    expect(parseSourceUrl(" https://github.com/JeremyCoto/shipyard/ ")).toBe(
+      "https://github.com/JeremyCoto/shipyard",
+    )
+    expect(parseSourceUrl("https://github.com/someone/else")).toBeNull()
+    expect(parseSourceUrl("http://github.com/JeremyCoto/shipyard")).toBeNull()
+    expect(parseSourceUrl("")).toBeNull()
+    expect(parseSourceUrl(undefined)).toBeNull()
+  })
+})
+
 describe("navigation data", () => {
   it("has unique destinations", () => {
     const hrefs = [...NAV_ITEMS.map((i) => i.href), ...RESOURCE_LINKS.map((l) => l.href)]
     expect(new Set(hrefs).size).toBe(hrefs.length)
+  })
+
+  it("keeps docs inside the app and never links to another repository", () => {
+    for (const link of RESOURCE_LINKS) {
+      if (link.kind === "source") {
+        expect(link.href === null || link.href.startsWith("https://github.com/JeremyCoto/")).toBe(
+          true,
+        )
+      } else {
+        expect(link.href.startsWith("/docs/")).toBe(true)
+      }
+    }
   })
 })

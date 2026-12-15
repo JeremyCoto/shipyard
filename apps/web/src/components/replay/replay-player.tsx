@@ -99,7 +99,7 @@ export function ReplayPlayer({
             <div
               role="group"
               aria-label="Playback speed"
-              className="ml-auto flex gap-1 rounded-lg border bg-raised p-0.5"
+              className="ml-auto flex gap-1 rounded-lg border bg-raised p-1"
             >
               {SPEEDS.map((s) => (
                 <button
@@ -110,7 +110,7 @@ export function ReplayPlayer({
                     setSpeed(s)
                   }}
                   className={cn(
-                    "rounded-md px-2.5 py-1 font-mono text-xs text-text-muted transition-colors hover:text-text",
+                    "touch-target rounded-md px-3 py-1 font-mono text-footnote text-text-muted transition-colors hover:text-text",
                     "aria-pressed:bg-accent aria-pressed:text-bg",
                   )}
                 >
@@ -133,11 +133,11 @@ export function ReplayPlayer({
               setPlaying(false)
               setIndex(Number(e.target.value))
             }}
-            className="w-full accent-accent"
+            className="touch-target w-full accent-accent"
           />
           <p
             aria-live="polite"
-            className="flex justify-between gap-4 font-mono text-2xs text-text-muted"
+            className="flex justify-between gap-4 font-mono text-caption text-text-muted"
           >
             <span>
               Step {index + 1} of {frames.length} · {frame.entry.title}
@@ -150,11 +150,12 @@ export function ReplayPlayer({
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section aria-labelledby="replay-artifacts" className="flex min-w-0 flex-col gap-3">
-            <h2 id="replay-artifacts" className="text-lg font-semibold text-text">
-              Artifacts so far <span className="font-mono text-sm text-text-muted">({shown})</span>
+            <h2 id="replay-artifacts" className="text-headline font-semibold text-text">
+              Artifacts so far{" "}
+              <span className="font-mono text-label text-text-muted">({shown})</span>
             </h2>
             {shown === 0 ? (
-              <p className="rounded-xl border border-dashed px-4 py-6 text-sm text-text-muted">
+              <p className="rounded-xl border border-dashed px-4 py-6 text-label text-text-muted">
                 Agents write their first artifact once intake starts.
               </p>
             ) : (
@@ -175,13 +176,13 @@ export function ReplayPlayer({
             )}
           </section>
           <aside aria-labelledby="replay-card" className="flex flex-col gap-4">
-            <h2 id="replay-card" className="text-lg font-semibold text-text">
+            <h2 id="replay-card" className="text-headline font-semibold text-text">
               The card
             </h2>
             <motion.div layout>
               <JobCard job={card} now={new Date(frame.at)} />
             </motion.div>
-            <h2 className="text-lg font-semibold text-text">Timeline</h2>
+            <h2 className="text-headline font-semibold text-text">Timeline</h2>
             <Timeline entries={entries} />
           </aside>
         </div>

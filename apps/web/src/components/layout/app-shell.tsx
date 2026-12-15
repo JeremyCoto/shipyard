@@ -62,11 +62,11 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
           aria-label="Sidebar"
           inert={collapsed}
           className={cn(
-            "sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-surface transition-[width] duration-300 ease-in-out motion-reduce:transition-none md:block",
-            collapsed ? "w-0" : "w-(--sidebar-width) border-r",
+            "sticky top-0 z-20 hidden h-dvh shrink-0 overflow-hidden glass transition-[width] duration-300 motion-reduce:transition-none md:block",
+            collapsed ? "w-0 border-r-0" : "w-(--sidebar-width) border-r",
           )}
         >
-          <div className="h-full w-(--sidebar-width) p-3">{sidebar}</div>
+          <div className="h-full w-(--sidebar-width) p-4">{sidebar}</div>
         </aside>
 
         <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -74,7 +74,7 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
             <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm md:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
             <DialogPrimitive.Content
               onClickCapture={closeOnLink}
-              className="fixed inset-y-0 left-0 z-50 w-(--sidebar-width) max-w-[85vw] border-r bg-surface p-3 outline-none md:hidden data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left"
+              className="fixed inset-y-0 left-0 z-50 w-(--sidebar-width) max-w-[85vw] border-r glass p-4 shadow-overlay outline-none md:hidden data-open:animate-in data-open:duration-300 data-open:ease-(--ease-spring) data-open:slide-in-from-left data-closed:animate-out data-closed:duration-200 data-closed:slide-out-to-left"
             >
               <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">
@@ -82,7 +82,7 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
               </DialogPrimitive.Description>
               <DialogPrimitive.Close
                 aria-label="Close navigation"
-                className="absolute top-5 right-4 z-10 rounded-md p-1.5 text-text-muted transition-colors hover:bg-white/5 hover:text-text"
+                className="absolute top-6 right-4 z-10 flex size-9 touch-target pressable items-center justify-center rounded-lg text-text-muted hover:bg-white/[0.06] hover:text-text"
               >
                 <X aria-hidden className="size-4" />
               </DialogPrimitive.Close>

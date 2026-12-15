@@ -16,12 +16,12 @@ export function MetricTile({ label, value, format, hint, series, className }: Me
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-surface p-4 shadow-raised",
+        "flex flex-col gap-2 rounded-2xl border bg-surface p-5 shadow-panel",
         className,
       )}
     >
-      <p className="text-xs font-medium text-text-muted">{label}</p>
-      <p className="font-mono text-2xl font-semibold tracking-tight text-text">
+      <p className="text-footnote font-medium text-text-muted">{label}</p>
+      <p className="font-mono text-title text-text tabular-nums">
         {value === null ? (
           <>
             <span aria-hidden>—</span>
@@ -32,7 +32,7 @@ export function MetricTile({ label, value, format, hint, series, className }: Me
         )}
       </p>
       {series && <Sparkline values={series} label={`${label} trend: ${series.join(", ")}`} />}
-      <p className="text-2xs text-text-muted">{hint}</p>
+      <p className="text-footnote text-text-muted">{hint}</p>
     </div>
   )
 }

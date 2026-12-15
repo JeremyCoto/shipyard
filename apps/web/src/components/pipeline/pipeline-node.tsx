@@ -44,6 +44,8 @@ interface PipelineNodeProps {
   state: PipelineNodeState
   selected: boolean
   onSelect?: () => void
+  /** Called when the visitor points at or focuses the node, before any click. */
+  onIntent?: () => void
   reviewers?: Record<ReviewerKind, StageTone>
   className?: string
 }
@@ -54,6 +56,7 @@ export function PipelineNode({
   state,
   selected,
   onSelect,
+  onIntent,
   reviewers,
   className,
 }: PipelineNodeProps) {
@@ -71,8 +74,10 @@ export function PipelineNode({
       aria-describedby={descriptionId}
       title={hint}
       onClick={onSelect}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
       className={cn(
-        "relative flex w-full flex-col gap-1.5 rounded-lg border px-2.5 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 py-3 text-left transition-[background-color,border-color,box-shadow] duration-300",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
         selected && "ring-2 ring-accent ring-offset-2 ring-offset-surface",
@@ -86,13 +91,13 @@ export function PipelineNode({
           )}
           <span className={cn("relative size-2 rounded-full", DOT_TONE[state.tone])} />
         </span>
-        <span className="text-xs font-semibold whitespace-nowrap">{label}</span>
+        <span className="text-footnote font-semibold whitespace-nowrap">{label}</span>
         <motion.span
           key={state.count}
           initial={reduce ? false : { scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className="ml-auto shrink-0 rounded-full bg-bg/60 px-1.5 font-mono text-2xs text-text-muted tabular-nums"
+          className="ml-auto shrink-0 rounded-full bg-bg/60 px-2 font-mono text-caption text-text-muted tabular-nums"
         >
           {state.count}
           <span className="sr-only">
@@ -109,7 +114,7 @@ export function PipelineNode({
           {REVIEWER_KINDS.map((kind) => (
             <span
               key={kind}
-              className="inline-flex items-center gap-1 rounded bg-bg/50 px-1 font-mono text-[0.625rem] text-text-muted"
+              className="inline-flex items-center gap-1 rounded bg-bg/50 px-1 font-mono text-caption text-text-muted"
             >
               <span className={cn("size-1.5 rounded-full", DOT_TONE[reviewers[kind]])} />
               {CHECK_LABEL[kind].toLowerCase()}

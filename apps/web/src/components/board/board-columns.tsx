@@ -42,10 +42,10 @@ export function BoardColumns({ groups, now, summary }: BoardColumnsProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4">
           {summary}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <ScrollButton
               label="Scroll columns left"
               disabled={!edges.left}
@@ -73,7 +73,7 @@ export function BoardColumns({ groups, now, summary }: BoardColumnsProps) {
             aria-label="Board columns"
             tabIndex={0}
             style={{ maskImage: mask, WebkitMaskImage: mask }}
-            className="-mx-4 flex snap-x scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8"
+            className="-mx-4 flex snap-x scroll-px-4 items-stretch gap-4 overflow-x-auto px-4 pb-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
           >
             {BOARD_COLUMNS.map((column) => {
               const jobs = groups[column.id]
@@ -87,9 +87,9 @@ export function BoardColumns({ groups, now, summary }: BoardColumnsProps) {
                   urgent={column.id === "needs_human"}
                 >
                   {jobs.length === 0 ? (
-                    <p className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-2xs text-text-faint">
-                      <Inbox aria-hidden className="size-3.5" />
-                      No jobs here
+                    <p className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center text-footnote text-text-faint">
+                      <Inbox aria-hidden className="size-5" />
+                      Nothing here right now
                     </p>
                   ) : (
                     <ul className="flex flex-col gap-2">
@@ -130,7 +130,7 @@ function ScrollButton({ label, disabled, onClick, children }: ScrollButtonProps)
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex size-8 items-center justify-center rounded-md border bg-surface text-text-muted transition-colors",
+        "flex size-8 touch-target pressable items-center justify-center rounded-lg border bg-surface text-text-muted",
         "hover:bg-raised hover:text-text disabled:pointer-events-none disabled:opacity-40",
       )}
     >

@@ -1,20 +1,15 @@
-import { REPO_URL } from "@/lib/nav"
+import { SourceLink } from "./source-link"
 
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="flex flex-col gap-2 px-4 py-6 text-xs text-text-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
-        <p>Shipyard — an AI software factory. Built by Jeremy Coto.</p>
-        <p className="sm:ml-auto">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="underline-offset-2 hover:text-text hover:underline"
-          >
+      <div className="flex flex-col gap-2 px-4 py-8 text-footnote text-text-muted sm:flex-row sm:items-center sm:px-6 lg:px-10">
+        <p className="text-pretty">Shipyard — an AI software factory. Built by Jeremy Coto.</p>
+        <p className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:ml-auto">
+          <SourceLink className="inline-flex touch-target items-center underline-offset-2 hover:text-text hover:underline">
             Source on GitHub
-          </a>
-          <span aria-hidden> · </span>
+          </SourceLink>
+          <span aria-hidden>·</span>
           MIT License
         </p>
       </div>

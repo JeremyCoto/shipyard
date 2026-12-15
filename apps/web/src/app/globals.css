@@ -42,7 +42,7 @@
   --muted-foreground: var(--text-muted);
   --accent-foreground: var(--text);
   --destructive: var(--danger);
-  --border: var(--border-subtle);
+  --border: var(--hairline);
   --input: var(--border-strong);
   --ring: var(--accent);
   --radius: 0.625rem;
@@ -50,9 +50,23 @@
   --sidebar-width: 16.25rem;
   --topbar-height: 3.5rem;
 
-  --glass-bg: rgb(17 17 17 / 0.78);
+  /* Hairlines: white at low opacity reads as a 1px edge on every surface level. */
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-strong: rgb(255 255 255 / 0.12);
+  --highlight: rgb(255 255 255 / 0.04);
+
+  /* Depth, from page to panel to card to overlays. Soft and short, never hard. */
+  --shadow-panel:
+    inset 0 1px 0 var(--highlight), 0 1px 2px rgb(0 0 0 / 0.24), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+  --shadow-card: inset 0 1px 0 var(--highlight), 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-overlay:
+    inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 64px -16px rgb(0 0 0 / 0.7),
+    0 2px 8px rgb(0 0 0 / 0.3);
+
+  /* Liquid glass: only for chrome that floats over content. */
+  --glass-bg: rgb(17 17 17 / 0.72);
   --glass-border: rgb(255 255 255 / 0.08);
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.35);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
 @theme inline {
@@ -93,17 +107,56 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
 
-  /* Modular type scale (1.2). */
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
+  /*
+   * Type scale. One role per size: display (hero), title (page), title-2 (page on phones and
+   * secondary pages), headline (section), body (reading), label (controls), footnote and
+   * caption (metadata). Headings are 600 with slightly negative tracking.
+   */
+  --text-display: 3rem;
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 600;
+  --text-display-lg: 3.5rem;
+  --text-display-lg--line-height: 1.05;
+  --text-display-lg--letter-spacing: -0.04em;
+  --text-display-lg--font-weight: 600;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-title--letter-spacing: -0.022em;
+  --text-title--font-weight: 600;
+  --text-title-2: 1.375rem;
+  --text-title-2--line-height: 1.75rem;
+  --text-title-2--letter-spacing: -0.017em;
+  --text-title-2--font-weight: 600;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.5rem;
+  --text-headline--letter-spacing: -0.01em;
+  --text-headline--font-weight: 600;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
+  --text-footnote: 0.75rem;
+  --text-footnote--line-height: 1rem;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1rem;
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  /* Three surface levels: controls 10px, cards 14px, panels 20px. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
 
-  --shadow-raised: var(--shadow-raised);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-card: var(--shadow-card);
+  --shadow-overlay: var(--shadow-overlay);
+
+  /* Motion: short and springy, close to the system curve on Apple platforms. */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: var(--ease-spring);
 
   --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
   @keyframes pulse-soft {
@@ -120,8 +173,32 @@
 @utility glass {
   background-color: var(--glass-bg);
   border-color: var(--glass-border);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--glass-highlight);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* Press feedback for controls and cards: a small give, never at rest. */
+@utility pressable {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-spring);
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+/* Comfortable touch targets: at least 44px on coarse pointers, compact with a mouse. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 @layer base {
@@ -133,8 +210,13 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply min-h-dvh;
+    @apply min-h-dvh text-label;
   }
+  /* One stroke weight for every icon. */
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+  /* One focus ring everywhere: it follows the element's radius and sits just outside it. */
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -155,19 +237,32 @@
 }
 
 /* Rendered artifact Markdown: compact, readable, no typography plugin needed. */
+/* Long-form docs: headings land below the sticky top bar when linked to. */
+.doc-md {
+  & :is(h1, h2, h3) {
+    scroll-margin-top: calc(var(--topbar-height) + 1.5rem);
+  }
+  & h2 {
+    @apply mt-10 border-t pt-8 text-headline first:mt-0 first:border-t-0 first:pt-0;
+  }
+  & h3 {
+    @apply mt-6 text-body font-semibold;
+  }
+}
+
 .artifact-md {
-  @apply text-sm leading-relaxed text-text;
+  @apply text-body text-text;
   & > * + * {
     @apply mt-3;
   }
   & h1 {
-    @apply text-base font-semibold;
+    @apply text-headline;
   }
   & h2 {
-    @apply text-sm font-semibold text-text;
+    @apply text-body font-semibold text-text;
   }
   & h3 {
-    @apply text-sm font-medium;
+    @apply text-body font-medium;
   }
   & ul {
     @apply list-disc pl-5 marker:text-text-muted;
@@ -179,19 +274,26 @@
     @apply mt-1;
   }
   & :not(pre) > code {
-    @apply rounded bg-surface px-1 py-0.5 font-mono text-[0.8125rem];
+    @apply rounded-sm bg-surface px-1 font-mono text-label;
   }
   & pre {
-    @apply overflow-x-auto rounded-lg border p-3 font-mono text-xs leading-relaxed;
+    @apply overflow-x-auto rounded-lg border bg-bg/40 p-3 font-mono text-footnote leading-5;
   }
   & table {
-    @apply w-full border-collapse text-xs;
+    @apply w-full border-collapse text-footnote;
   }
   & th,
   & td {
-    @apply border px-2 py-1 text-left;
+    @apply border px-3 py-2 text-left align-top;
+  }
+  /* Code in a cell follows the cell's size, so rows keep one baseline. */
+  & :is(th, td) code {
+    font-size: inherit;
+  }
+  & a {
+    @apply text-accent underline-offset-2 hover:underline;
   }
   & input[type="checkbox"] {
-    @apply mr-1.5 align-middle accent-accent;
+    @apply mr-2 align-middle accent-accent;
   }
 }

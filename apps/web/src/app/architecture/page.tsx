@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
 import { SequenceWalkthrough } from "@/components/architecture/sequence-walkthrough"
 import { SystemDiagram } from "@/components/architecture/system-diagram"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
 import { Panel } from "@/components/layout/panel"
+import { Button } from "@/components/ui/button"
 import { ADRS } from "@/lib/architecture"
-import { repoFileUrl } from "@/lib/nav"
+import { IntentLink } from "@/components/layout/intent-link"
 
 export const metadata: Metadata = {
   title: "Architecture",
@@ -39,27 +40,41 @@ export default function ArchitecturePage() {
         title="Decisions"
         titleId="adrs"
         description="Each decision is written up with its context, the options considered and the consequences."
+        actions={
+          <Button asChild variant="ghost" size="sm">
+            <IntentLink href="/docs/decisions">
+              All records
+              <ArrowRight aria-hidden />
+            </IntentLink>
+          </Button>
+        }
       >
         <ol className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {ADRS.map((adr) => (
             <li key={adr.number}>
-              <a
-                href={repoFileUrl(`docs/adr/${adr.file}`)}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex h-full items-baseline gap-3 rounded-lg border bg-raised px-4 py-3 text-sm transition-colors hover:bg-raised-hover"
+              <IntentLink
+                href={adr.href}
+                className="group flex h-full pressable items-center gap-3 rounded-lg border bg-raised px-4 py-3 text-label hover:border-(--hairline-strong) hover:bg-raised-hover"
               >
-                <span className="font-mono text-2xs text-text-muted">ADR-{adr.number}</span>
+                <span className="shrink-0 font-mono text-footnote text-text-muted">
+                  ADR-{adr.number}
+                </span>
                 <span className="text-text">{adr.title}</span>
-                <ArrowUpRight
+                <ArrowRight
                   aria-hidden
-                  className="ml-auto size-3.5 shrink-0 self-center text-text-faint transition-colors group-hover:text-text"
+                  className="ml-auto size-4 shrink-0 text-text-faint transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-text motion-reduce:transition-none"
                 />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              </IntentLink>
             </li>
           ))}
         </ol>
+      </Panel>
+      <Panel title="Credits" titleId="credits">
+        <p className="max-w-3xl text-body text-pretty text-text-muted">
+          The factory idea comes from Wyder&rsquo;s &ldquo;Software factory&rdquo; dashboard and
+          from the ZazenCodes software factory for Claude Code (GPLv3). Shipyard is an independent
+          implementation in TypeScript, under the MIT License: no code is copied from either.
+        </p>
       </Panel>
     </PageContainer>
   )

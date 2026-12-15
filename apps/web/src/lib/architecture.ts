@@ -1,66 +1,22 @@
-// Content for /architecture. Mirrors docs/ARCHITECTURE.md (sections 5.1 and 5.3) and docs/adr;
-// a test keeps the ADR list in step with the files.
+// Content for /architecture. Mirrors docs/ARCHITECTURE.md (sections 5.1 and 5.3); the ADR list
+// comes from docs/adr through the generated index.
+import type { Route } from "next"
+import { ADR_INDEX } from "@/content/adr-index.generated"
 
 export interface Adr {
   number: string
   title: string
   file: string
+  /** The in-app page for the record. */
+  href: Route
 }
 
-export const ADRS: readonly Adr[] = [
-  {
-    number: "001",
-    title: "Separate control, execution and data planes",
-    file: "001-separate-control-execution-data-planes.md",
-  },
-  {
-    number: "002",
-    title: "Agents run as Claude Code headless inside GitHub Actions",
-    file: "002-claude-code-headless-in-github-actions.md",
-  },
-  {
-    number: "003",
-    title: "State machine as source of truth, enforced in two layers",
-    file: "003-state-machine-enforced-in-two-layers.md",
-  },
-  {
-    number: "004",
-    title: "Transactional outbox for every side effect",
-    file: "004-transactional-outbox.md",
-  },
-  { number: "005", title: "Signed, idempotent webhooks", file: "005-idempotent-webhooks.md" },
-  {
-    number: "006",
-    title: "OIDC workload identity for runners",
-    file: "006-oidc-workload-identity.md",
-  },
-  {
-    number: "007",
-    title: "The control plane opens PRs with the App identity",
-    file: "007-control-plane-opens-pull-requests.md",
-  },
-  {
-    number: "008",
-    title: "The gate is a required check run",
-    file: "008-gate-as-required-check-run.md",
-  },
-  {
-    number: "009",
-    title: "Drizzle + postgres.js for writes; supabase-js for Auth and Realtime",
-    file: "009-drizzle-for-writes-supabase-js-for-auth-realtime.md",
-  },
-  {
-    number: "010",
-    title: "Risk-based routing to control cost",
-    file: "010-risk-based-model-routing.md",
-  },
-  { number: "011", title: "Prompt-injection defense", file: "011-prompt-injection-defense.md" },
-  {
-    number: "012",
-    title: "Daily budget, concurrency cap and kill switch",
-    file: "012-budget-and-kill-switch.md",
-  },
-]
+export const ADRS: readonly Adr[] = ADR_INDEX.map((doc) => ({
+  number: doc.number,
+  title: doc.title,
+  file: `${doc.slug}.md`,
+  href: `/docs/decisions/${doc.slug}` as Route,
+}))
 
 export type PlaneId = "github" | "control" | "data"
 

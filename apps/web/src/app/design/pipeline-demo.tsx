@@ -15,7 +15,7 @@ export function PipelineDemo({ jobs }: { jobs: readonly JobCardView[] }) {
         selected={selected}
         onSelect={setSelected}
       />
-      <p aria-live="polite" className="font-mono text-2xs text-text-muted">
+      <p aria-live="polite" className="font-mono text-caption text-text-muted">
         filter: {selected ?? "none"}
       </p>
     </div>

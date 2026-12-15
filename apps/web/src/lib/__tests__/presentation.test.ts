@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest"
 import { elapsedSeconds, formatDuration, formatPercent, formatUsd, shortSha } from "../format"
 import { METRIC_FORMATTERS } from "../metric-format"
 import { nodeOf, pipelineState } from "../pipeline"
-import { BOARD_COLUMNS, columnOf, STAGE_HINT, STAGE_LABEL, stageTone } from "../stages"
+import {
+  BOARD_COLUMNS,
+  cardStageBadge,
+  columnOf,
+  STAGE_HINT,
+  STAGE_LABEL,
+  stageTone,
+} from "../stages"
 import type { JobCardView, RoundChip } from "../view-models"
 
 function job(stage: Stage, chips: RoundChip[] = []): JobCardView {
@@ -51,6 +58,30 @@ describe("stages", () => {
     expect(stageTone("needs_human")).toBe("human")
     expect(stageTone("merged")).toBe("merged")
     expect(stageTone("rejected")).toBe("rejected")
+  })
+})
+
+describe("cardStageBadge", () => {
+  it("spells out the stages a column groups with others", () => {
+    expect(cardStageBadge("needs_info")).toBe("needs_info")
+    expect(cardStageBadge("queued")).toBe("queued")
+    expect(cardStageBadge("merging")).toBe("merging")
+    expect(cardStageBadge("merged")).toBe("merged")
+    expect(cardStageBadge("rejected")).toBe("rejected")
+  })
+
+  it("stays quiet when the column already names the stage", () => {
+    for (const stage of [
+      "intake",
+      "spec",
+      "build",
+      "gate",
+      "review",
+      "approve",
+      "needs_human",
+    ] as const) {
+      expect(cardStageBadge(stage)).toBeNull()
+    }
   })
 })
 

@@ -38,7 +38,7 @@ export function SequenceWalkthrough() {
               <li
                 key={actor.id}
                 className={cn(
-                  "rounded-lg border px-2 py-2 text-center text-2xs font-medium text-text-muted transition-colors",
+                  "rounded-lg border px-2 py-2 text-center text-caption font-medium text-text-muted transition-colors",
                   role === "from" && "border-accent bg-accent/10 text-text",
                   role === "to" && "border-success bg-success/10 text-text",
                 )}
@@ -56,15 +56,15 @@ export function SequenceWalkthrough() {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           aria-live="polite"
-          className="flex flex-col gap-1.5 rounded-xl border bg-raised p-4"
+          className="flex flex-col gap-2 rounded-xl border bg-raised p-4"
         >
-          <p className="font-mono text-2xs text-text-muted">
+          <p className="font-mono text-caption text-text-muted">
             Step {step + 1} of {BUILD_SEQUENCE.length} ·{" "}
             {ACTORS.find((a) => a.id === current.from)?.label} →{" "}
             {ACTORS.find((a) => a.id === current.to)?.label}
           </p>
-          <h3 className="text-sm font-semibold text-text">{current.title}</h3>
-          <p className="text-sm text-text-muted">{current.body}</p>
+          <h3 className="text-label font-semibold text-text">{current.title}</h3>
+          <p className="text-label text-text-muted">{current.body}</p>
         </motion.div>
         <div className="flex flex-wrap items-center gap-2">
           <Button

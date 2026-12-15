@@ -5,9 +5,9 @@ export function SampleBadge() {
   return (
     <span
       title="Sample data seeded for the demo. Not counted in metrics."
-      className="inline-flex h-5 items-center gap-1 rounded border border-dashed border-border-strong px-1.5 text-2xs font-medium text-text-muted"
+      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed border-border-strong px-2 text-footnote font-medium text-text-muted"
     >
-      <FlaskConical aria-hidden className="size-3" />
+      <FlaskConical aria-hidden className="size-3.5" />
       Sample
     </span>
   )

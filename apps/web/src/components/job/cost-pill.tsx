@@ -5,7 +5,7 @@ export function CostPill({ usd, className }: { usd: number; className?: string }
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center rounded bg-surface px-1.5 font-mono text-2xs text-text-muted tabular-nums",
+        "inline-flex h-6 shrink-0 items-center rounded-full bg-white/[0.04] px-2 font-mono text-footnote text-text-muted tabular-nums",
         className,
       )}
     >

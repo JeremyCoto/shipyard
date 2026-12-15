@@ -1,15 +1,16 @@
 import { ExternalLink, GitPullRequest } from "lucide-react"
 import type { Route } from "next"
-import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
-import { columnOf } from "@/lib/stages"
+import { cardStageBadge, columnOf } from "@/lib/stages"
 import type { JobCardView } from "@/lib/view-models"
 import { AuthorAvatar } from "./author-avatar"
 import { CostPill } from "./cost-pill"
 import { RiskBadge } from "./risk-badge"
 import { SampleBadge } from "./sample-badge"
+import { StageBadge } from "./stage-badge"
 import { VerdictChip } from "./verdict-chip"
+import { IntentLink } from "@/components/layout/intent-link"
 
 interface JobCardProps {
   job: JobCardView
@@ -21,6 +22,7 @@ interface JobCardProps {
 
 export function JobCard({ job, now, href, className }: JobCardProps) {
   const elapsed = formatDuration(elapsedSeconds(job.queuedAt, job.finishedAt, now))
+  const stageBadge = cardStageBadge(job.stage)
   const title = (
     <>
       <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
@@ -30,31 +32,32 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
     <article
       data-column={columnOf(job.stage)}
       className={cn(
-        "group relative flex flex-col gap-3 rounded-xl border bg-raised p-3.5 shadow-raised transition-colors",
-        "has-[a[data-card-link]:focus-visible]:ring-2 has-[a[data-card-link]:focus-visible]:ring-ring has-[a[data-card-link]:hover]:bg-raised-hover",
-        job.stage === "needs_human" && "border-danger/40",
+        "group relative flex pressable flex-col gap-3 rounded-xl border bg-raised p-4 shadow-card",
+        "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-accent has-[a[data-card-link]:hover]:border-(--hairline-strong) has-[a[data-card-link]:hover]:shadow-panel",
+        job.stage === "needs_human" && "border-danger/30",
         className,
       )}
     >
-      <h3 className="line-clamp-2 text-sm leading-snug font-medium text-text">
+      <h3 className="line-clamp-2 text-body font-medium text-text">
         {href ? (
-          <Link
+          <IntentLink
             href={href}
             data-card-link
             className="outline-none after:absolute after:inset-0 after:rounded-xl"
           >
             {title}
-          </Link>
+          </IntentLink>
         ) : (
           title
         )}
       </h3>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {stageBadge ? <StageBadge stage={stageBadge} /> : null}
         <RiskBadge risk={job.risk} />
         {job.isSample && <SampleBadge />}
         {job.round > 1 && (
-          <span className="font-mono text-2xs text-text-muted">
+          <span className="font-mono text-footnote text-text-muted tabular-nums">
             round {job.round}/{job.maxRounds}
           </span>
         )}
@@ -70,23 +73,23 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         </ul>
       )}
 
-      <div className="flex items-center gap-2 text-2xs text-text-muted">
+      <div className="flex items-center gap-2 text-footnote text-text-muted">
         <AuthorAvatar login={job.issueAuthor} />
         <CostPill usd={job.costUsd} />
-        <span className="font-mono tabular-nums">
+        <span data-volatile className="font-mono tabular-nums">
           <span className="sr-only">Elapsed </span>
           {elapsed}
         </span>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex items-center">
           {job.prUrl && (
             <a
               href={job.prUrl}
               target="_blank"
               rel="noreferrer"
               aria-label={`Pull request for issue ${String(job.issueNumber)}`}
-              className="relative z-10 rounded p-1 hover:bg-surface hover:text-text"
+              className="relative z-10 flex size-7 touch-target items-center justify-center rounded-md transition-colors hover:bg-white/[0.06] hover:text-text"
             >
-              <GitPullRequest aria-hidden className="size-3.5" />
+              <GitPullRequest aria-hidden className="size-4" />
             </a>
           )}
           {job.previewUrl && (
@@ -95,9 +98,9 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
               target="_blank"
               rel="noreferrer"
               aria-label={`Preview deploy for issue ${String(job.issueNumber)}`}
-              className="relative z-10 rounded p-1 hover:bg-surface hover:text-text"
+              className="relative z-10 flex size-7 touch-target items-center justify-center rounded-md transition-colors hover:bg-white/[0.06] hover:text-text"
             >
-              <ExternalLink aria-hidden className="size-3.5" />
+              <ExternalLink aria-hidden className="size-4" />
             </a>
           )}
         </span>

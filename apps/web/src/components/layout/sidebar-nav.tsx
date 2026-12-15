@@ -20,7 +20,7 @@ export function SidebarNav() {
   }
   return (
     <nav aria-label="Primary">
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col gap-1">
         {NAV_ITEMS.map((item) => (
           <li key={item.href}>
             <SidebarItem

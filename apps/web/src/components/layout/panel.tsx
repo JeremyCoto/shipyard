@@ -29,22 +29,27 @@ export function Panel({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("rounded-xl border bg-surface shadow-raised", className)}
+      className={cn("rounded-2xl border bg-surface shadow-panel", className)}
     >
       {hasHeader ? (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5">
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 flex-col gap-1">
             {title ? (
-              <h2 id={titleId} className="text-sm font-semibold text-text">
+              <h2 id={titleId} className="text-headline text-text">
                 {title}
               </h2>
             ) : null}
-            {description ? <p className="text-xs text-text-muted">{description}</p> : null}
+            {description ? (
+              <p className="text-label text-pretty text-text-muted">{description}</p>
+            ) : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {/* ml-auto keeps actions on the right edge even when they wrap below the title. */}
+          {actions ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
+          ) : null}
         </header>
       ) : null}
-      <div className={cn(!flush && "p-4 sm:p-5", bodyClassName)}>{children}</div>
+      <div className={cn(!flush && "p-5 sm:p-6", bodyClassName)}>{children}</div>
     </section>
   )
 }

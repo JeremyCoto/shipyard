@@ -17,18 +17,21 @@ export function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {
           <span
             aria-hidden
             className={cn(
-              "absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full border-2 bg-bg",
+              "absolute top-1 -left-[calc(1.25rem+0.375rem+0.5px)] size-3 rounded-full border-2 bg-bg",
               TONE_CLASS[entry.tone],
             )}
           />
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <p className="text-sm font-medium text-text">{entry.title}</p>
-            <time dateTime={entry.at} className="font-mono text-2xs text-text-muted tabular-nums">
+            <p className="text-label font-medium text-text">{entry.title}</p>
+            <time
+              dateTime={entry.at}
+              className="font-mono text-caption text-text-muted tabular-nums"
+            >
               {time.format(new Date(entry.at))} UTC
             </time>
-            <span className="font-mono text-2xs text-text-muted">{entry.actor}</span>
+            <span className="font-mono text-caption text-text-muted">{entry.actor}</span>
           </div>
-          {entry.detail && <p className="mt-0.5 text-xs text-text-muted">{entry.detail}</p>}
+          {entry.detail && <p className="mt-1 text-footnote text-text-muted">{entry.detail}</p>}
         </li>
       ))}
     </ol>

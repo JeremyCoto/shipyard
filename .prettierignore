@@ -9,3 +9,5 @@ supabase/migrations/**
 packages/db/src/schema/generated/**
 factory-kit/factory/runner.mjs
 docs/reports/**
+apps/web/src/content/docs.generated.ts
+apps/web/src/content/adr-index.generated.ts

@@ -1,44 +1,35 @@
-import { ArrowUpRight, BookOpen, FileText, FolderGit2, type LucideIcon } from "lucide-react"
-import Link from "next/link"
 import { Suspense } from "react"
-import { RESOURCE_LINKS, type ExternalLink } from "@/lib/nav"
 import { SearchTrigger } from "./command-palette"
 import { LogoMark } from "./logo"
-import { SIDEBAR_ROW, SidebarSection } from "./sidebar-item"
+import { SidebarSection } from "./sidebar-item"
 import { SidebarNav } from "./sidebar-nav"
+import { SidebarResources } from "./sidebar-resources"
 import { SidebarStages, SidebarStagesSkeleton } from "./sidebar-stages"
-
-const RESOURCE_ICON: Record<ExternalLink["kind"], LucideIcon> = {
-  guide: BookOpen,
-  decisions: FileText,
-  source: FolderGit2,
-}
+import { IntentLink } from "./intent-link"
 
 /** Sidebar contents. Rendered in the desktop rail and in the mobile drawer. */
 export function AppSidebar() {
   return (
     <div className="flex h-full flex-col">
-      <Link
+      <IntentLink
         href="/"
-        className="mb-4 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/5"
+        className="mb-4 flex h-12 pressable items-center gap-3 rounded-xl px-2 hover:bg-white/[0.05]"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-primary text-primary-foreground shadow-sm">
-          <LogoMark className="size-[18px]" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card">
+          <LogoMark className="size-5" />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="mb-1 truncate text-[13px] leading-none font-medium text-text">
-            Shipyard
-          </span>
-          <span className="text-[11px] leading-none text-text-muted">AI software factory</span>
+          <span className="truncate text-label font-semibold text-text">Shipyard</span>
+          <span className="text-caption text-text-muted">AI software factory</span>
         </span>
-      </Link>
+      </IntentLink>
 
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         <SearchTrigger variant="row" />
         <SidebarNav />
       </div>
 
-      <div className="mt-6 flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-6 overflow-y-auto [&::-webkit-scrollbar]:hidden">
+      <div className="mt-8 flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-8 overflow-y-auto [&::-webkit-scrollbar]:hidden">
         <SidebarSection title="Pipeline">
           <Suspense fallback={<SidebarStagesSkeleton />}>
             <SidebarStages />
@@ -46,31 +37,9 @@ export function AppSidebar() {
         </SidebarSection>
       </div>
 
-      <div className="mt-auto flex flex-col gap-0.5 border-t pt-4">
+      <div className="mt-auto flex flex-col gap-1 border-t pt-4">
         <SidebarSection title="Resources">
-          <ul className="flex flex-col gap-0.5">
-            {RESOURCE_LINKS.map((link) => {
-              const Icon = RESOURCE_ICON[link.kind]
-              return (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`${SIDEBAR_ROW} text-text-muted hover:bg-white/5 hover:text-text`}
-                  >
-                    <Icon aria-hidden className="size-4 shrink-0" />
-                    <span className="truncate">{link.label}</span>
-                    <ArrowUpRight
-                      aria-hidden
-                      className="ml-auto size-3.5 text-text-faint transition-colors group-hover:text-text"
-                    />
-                    <span className="sr-only"> (opens GitHub)</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
+          <SidebarResources />
         </SidebarSection>
       </div>
     </div>

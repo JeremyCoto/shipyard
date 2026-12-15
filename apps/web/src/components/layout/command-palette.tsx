@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, Columns3, Search } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Columns3, FileText, Search } from "lucide-react"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import {
@@ -22,10 +22,11 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command"
-import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
+import { NAV_ITEMS, RESOURCE_LINKS, SOURCE_UNAVAILABLE } from "@/lib/nav"
 import { BOARD_COLUMNS } from "@/lib/stages"
 import { isModShortcut } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
+import { SIDEBAR_ROW } from "./sidebar-item"
 
 interface PaletteContext {
   open: () => void
@@ -65,6 +66,15 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Opening the palette is intent: warm every page it can jump to.
+  useEffect(() => {
+    if (!isOpen) return
+    for (const item of NAV_ITEMS) router.prefetch(item.href, { kind: "full" })
+    for (const link of RESOURCE_LINKS) {
+      if (link.kind !== "source") router.prefetch(link.href, { kind: "full" })
+    }
+  }, [isOpen, router])
+
   const go = useCallback((action: () => void) => {
     setOpen(false)
     action()
@@ -88,7 +98,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         onOpenChange={setOpen}
         title="Command palette"
         description="Jump to a page, a stage of the board or the docs"
-        className="border bg-raised"
       >
         <Command>
           <CommandInput placeholder="Where to?" />
@@ -128,20 +137,41 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               ))}
             </CommandGroup>
             <CommandGroup heading="Docs">
-              {RESOURCE_LINKS.map((link) => (
-                <CommandItem
-                  key={link.href}
-                  value={`${link.label} GitHub`}
-                  onSelect={() => {
-                    go(() => {
-                      window.open(link.href, "_blank", "noopener,noreferrer")
-                    })
-                  }}
-                >
-                  <ArrowUpRight aria-hidden />
-                  {link.label}
-                </CommandItem>
-              ))}
+              {RESOURCE_LINKS.map((link) =>
+                link.kind === "source" ? (
+                  <CommandItem
+                    key={link.kind}
+                    value={`${link.label} GitHub repository`}
+                    disabled={link.href === null}
+                    onSelect={() => {
+                      const href = link.href
+                      if (href === null) return
+                      go(() => {
+                        window.open(href, "_blank", "noopener,noreferrer")
+                      })
+                    }}
+                  >
+                    <ArrowUpRight aria-hidden />
+                    {link.label}
+                    {link.href === null ? (
+                      <CommandShortcut>{SOURCE_UNAVAILABLE}</CommandShortcut>
+                    ) : null}
+                  </CommandItem>
+                ) : (
+                  <CommandItem
+                    key={link.kind}
+                    value={`${link.label} docs`}
+                    onSelect={() => {
+                      go(() => {
+                        router.push(link.href)
+                      })
+                    }}
+                  >
+                    <FileText aria-hidden />
+                    {link.label}
+                  </CommandItem>
+                ),
+              )}
             </CommandGroup>
           </CommandList>
         </Command>
@@ -167,18 +197,17 @@ export function SearchTrigger({ variant, className }: SearchTriggerProps) {
       data-ready={ready ? "true" : undefined}
       aria-keyshortcuts="Meta+K Control+K"
       className={cn(
-        "group flex items-center gap-2.5 text-text-muted transition-colors hover:text-text",
         isRow
-          ? "w-full rounded-md px-2.5 py-[7px] text-[13px] hover:bg-white/5"
-          : "h-8 w-56 rounded-md border bg-white/[0.03] px-2.5 text-xs hover:bg-white/[0.06]",
+          ? cn(SIDEBAR_ROW, "text-text-muted hover:bg-white/[0.05] hover:text-text")
+          : "group flex h-9 w-60 pressable items-center gap-2 rounded-lg border border-(--hairline-strong) bg-white/[0.03] px-3 text-label text-text-muted hover:bg-white/[0.06] hover:text-text",
         className,
       )}
     >
-      <Search aria-hidden className={isRow ? "size-4" : "size-3.5"} />
+      <Search aria-hidden className="size-4" />
       <span>Search</span>
       <kbd
         className={cn(
-          "ml-auto h-5 items-center rounded-[4px] border bg-bg/50 px-1.5 font-mono text-[10px] text-text-faint",
+          "ml-auto h-5 items-center rounded-sm border border-(--hairline-strong) bg-bg/50 px-1 font-mono text-caption text-text-faint",
           isRow ? "hidden group-hover:inline-flex group-focus-visible:inline-flex" : "inline-flex",
         )}
       >

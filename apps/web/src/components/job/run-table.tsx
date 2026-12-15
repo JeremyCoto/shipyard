@@ -6,7 +6,7 @@ const tokens = new Intl.NumberFormat("en-US")
 
 /** Every agent and script run of a job, with the cost each one added. */
 export function RunTable({ runs }: { runs: readonly RunRow[] }) {
-  if (runs.length === 0) return <p className="text-sm text-text-muted">No runs yet.</p>
+  if (runs.length === 0) return <p className="text-label text-text-muted">No runs yet.</p>
   const total = runs.reduce((sum, r) => sum + r.costUsd, 0)
   return (
     <div
@@ -15,11 +15,11 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
       tabIndex={0}
       className="overflow-x-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <table className="w-full min-w-[44rem] text-left text-sm">
-        <thead className="bg-surface text-2xs text-text-muted">
+      <table className="w-full min-w-[44rem] text-left text-label">
+        <thead className="bg-surface text-caption text-text-muted">
           <tr>
             {["Round", "Role", "Model", "Outcome", "Tokens", "Cost", "Duration", "Run"].map((h) => (
-              <th key={h} scope="col" className="px-3 py-2.5 font-medium">
+              <th key={h} scope="col" className="px-3 py-3 font-medium">
                 {h}
               </th>
             ))}
@@ -28,18 +28,18 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
         <tbody className="divide-y">
           {runs.map((run) => (
             <tr key={run.id} className="bg-raised">
-              <td className="px-3 py-2.5 font-mono tabular-nums">{run.round}</td>
-              <th scope="row" className="px-3 py-2.5 font-medium text-text">
+              <td className="px-3 py-3 font-mono tabular-nums">{run.round}</td>
+              <th scope="row" className="px-3 py-3 font-medium text-text">
                 {run.role}
               </th>
-              <td className="px-3 py-2.5 font-mono text-xs text-text-muted">{run.model}</td>
-              <td className="px-3 py-2.5 font-mono text-xs">{run.outcome}</td>
-              <td className="px-3 py-2.5 font-mono tabular-nums">{tokens.format(run.tokens)}</td>
-              <td className="px-3 py-2.5 font-mono tabular-nums">{formatUsd(run.costUsd)}</td>
-              <td className="px-3 py-2.5 font-mono tabular-nums">
+              <td className="px-3 py-3 font-mono text-footnote text-text-muted">{run.model}</td>
+              <td className="px-3 py-3 font-mono text-footnote">{run.outcome}</td>
+              <td className="px-3 py-3 font-mono tabular-nums">{tokens.format(run.tokens)}</td>
+              <td className="px-3 py-3 font-mono tabular-nums">{formatUsd(run.costUsd)}</td>
+              <td className="px-3 py-3 font-mono tabular-nums">
                 {run.durationSeconds === null ? "—" : formatDuration(run.durationSeconds)}
               </td>
-              <td className="px-3 py-2.5">
+              <td className="px-3 py-3">
                 {run.runUrl ? (
                   <a
                     href={run.runUrl}
@@ -62,11 +62,11 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
             <th
               scope="row"
               colSpan={5}
-              className="px-3 py-2.5 text-right text-2xs font-medium text-text-muted"
+              className="px-3 py-3 text-right text-caption font-medium text-text-muted"
             >
               Total
             </th>
-            <td className="px-3 py-2.5 font-mono font-medium tabular-nums">{formatUsd(total)}</td>
+            <td className="px-3 py-3 font-mono font-medium tabular-nums">{formatUsd(total)}</td>
             <td colSpan={2} />
           </tr>
         </tfoot>

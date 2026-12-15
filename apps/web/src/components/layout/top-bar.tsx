@@ -1,13 +1,13 @@
 "use client"
 
-import { Menu, PanelLeft } from "lucide-react"
-import Link from "next/link"
+import { ChevronRight, Menu, PanelLeft } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
 import { LiveUpdates } from "@/components/live/live-updates"
 import { breadcrumbsFor } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 import { SearchTrigger } from "./command-palette"
+import { IntentLink } from "./intent-link"
 
 interface TopBarProps {
   sidebarId: string
@@ -17,12 +17,12 @@ interface TopBarProps {
 }
 
 const ICON_BUTTON =
-  "rounded-md p-1.5 text-text-muted transition-colors hover:bg-white/5 hover:text-text"
+  "pressable touch-target size-9 items-center justify-center rounded-lg text-text-muted hover:bg-white/[0.06] hover:text-text"
 
 export function TopBar({ sidebarId, collapsed, onToggleSidebar, onOpenDrawer }: TopBarProps) {
   const crumbs = breadcrumbsFor(usePathname())
   return (
-    <header className="sticky top-0 z-30 flex h-(--topbar-height) shrink-0 items-center gap-3 border-b glass px-3 sm:px-4">
+    <header className="sticky top-0 z-30 flex h-(--topbar-height) shrink-0 items-center gap-2 border-b glass px-2 sm:px-4">
       <button
         type="button"
         onClick={onToggleSidebar}
@@ -30,42 +30,49 @@ export function TopBar({ sidebarId, collapsed, onToggleSidebar, onOpenDrawer }: 
         aria-expanded={!collapsed}
         aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
         aria-keyshortcuts="Meta+B Control+B"
-        className={cn(ICON_BUTTON, "hidden md:inline-flex")}
+        className={cn(ICON_BUTTON, "hidden md:flex")}
       >
-        <PanelLeft aria-hidden className="size-[18px]" />
+        <PanelLeft aria-hidden className="size-5" />
       </button>
       <button
         type="button"
         onClick={onOpenDrawer}
         aria-label="Open navigation"
-        className={cn(ICON_BUTTON, "md:hidden")}
+        className={cn(ICON_BUTTON, "flex md:hidden")}
       >
-        <Menu aria-hidden className="size-[18px]" />
+        <Menu aria-hidden className="size-5" />
       </button>
 
       <nav aria-label="Breadcrumb" className="min-w-0">
-        <ol className="flex items-center gap-2 text-sm text-text-muted">
+        <ol className="flex items-center gap-2 pl-1 text-label text-text-muted">
           <li className="hidden sm:block">
-            <Link href="/" className="rounded hover:text-text">
+            <IntentLink
+              href="/"
+              className="inline-flex touch-target items-center rounded-sm hover:text-text"
+            >
               Shipyard
-            </Link>
+            </IntentLink>
           </li>
           {crumbs.map((crumb, index) => (
             <Fragment key={`${crumb.label}-${String(index)}`}>
               <li aria-hidden className={cn("text-text-faint", index === 0 && "hidden sm:block")}>
-                /
+                <ChevronRight className="size-4" />
               </li>
-              <li className="min-w-0">
+              {/* Links keep their width; only the current page's label truncates. */}
+              <li className={crumb.href ? "shrink-0" : "min-w-0"}>
                 {crumb.href ? (
-                  <Link href={crumb.href} className="truncate rounded hover:text-text">
+                  <IntentLink
+                    href={crumb.href}
+                    className="inline-flex touch-target items-center rounded-sm whitespace-nowrap hover:text-text"
+                  >
                     {crumb.label}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span
                     aria-current="page"
                     className={cn(
                       "block truncate font-medium text-text",
-                      crumb.mono && "font-mono text-xs",
+                      crumb.mono && "font-mono text-footnote",
                     )}
                   >
                     {crumb.label}

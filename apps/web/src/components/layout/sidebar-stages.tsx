@@ -20,9 +20,11 @@ export async function SidebarStages() {
 
 export function SidebarStagesSkeleton() {
   return (
-    <div role="status" aria-label="Loading stages" className="flex flex-col gap-0.5">
+    <div role="status" aria-label="Loading stages" className="flex flex-col gap-1">
       {BOARD_COLUMNS.map((column) => (
-        <Skeleton key={column.id} aria-hidden className="mx-2.5 my-[9px] h-4 rounded" />
+        <div key={column.id} aria-hidden className="flex h-9 items-center px-3">
+          <Skeleton className="h-4 w-full rounded-sm" />
+        </div>
       ))}
     </div>
   )

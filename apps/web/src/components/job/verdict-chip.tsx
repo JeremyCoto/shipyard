@@ -27,7 +27,7 @@ export function VerdictChip({ chip, className }: { chip: RoundChip; className?: 
     <span
       title={`${label}: ${VERDICT_TEXT[chip.verdict]}`}
       className={cn(
-        "inline-flex h-5 items-center gap-1 rounded border px-1.5 font-mono text-2xs font-medium",
+        "inline-flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-footnote font-medium",
         TONE_CLASS[VERDICT_TONE[chip.verdict]],
         className,
       )}

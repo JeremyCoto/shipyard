@@ -1,11 +1,9 @@
 import { isStage } from "@shipyard/core"
 import { ExternalLink, GitPullRequest, Globe, PlayCircle } from "lucide-react"
 import type { Metadata, Route } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { ArtifactViewer } from "@/components/artifact/artifact-viewer"
-import { CostPill } from "@/components/job/cost-pill"
 import { RiskBadge } from "@/components/job/risk-badge"
 import { RunTable } from "@/components/job/run-table"
 import { SampleBadge } from "@/components/job/sample-badge"
@@ -14,10 +12,11 @@ import { Timeline } from "@/components/job/timeline"
 import { PageContainer } from "@/components/layout/page-container"
 import { Panel } from "@/components/layout/panel"
 import { Button } from "@/components/ui/button"
-import { elapsedSeconds, formatDuration } from "@/lib/format"
+import { elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
 import { groupByRound, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
 import { getJobDetail } from "@/server/dashboard"
+import { IntentLink } from "@/components/layout/intent-link"
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -26,7 +25,7 @@ interface Params {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const detail = await getJobDetail(slug)
-  if (!detail) return { title: "Job not found" }
+  if (!detail) notFound()
   return {
     title: `#${String(detail.job.issueNumber)} ${detail.job.issueTitle ?? ""}`,
     description: `How Shipyard handled issue #${String(detail.job.issueNumber)}: every stage, artifact, review and cost.`,
@@ -36,8 +35,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-2xs font-medium text-text-muted">{label}</dt>
-      <dd className="text-sm [overflow-wrap:anywhere] text-text">{children}</dd>
+      <dt className="text-footnote font-medium text-text-muted">{label}</dt>
+      <dd className="text-label [overflow-wrap:anywhere] text-text">{children}</dd>
     </div>
   )
 }
@@ -60,26 +59,26 @@ export default async function JobPage({ params }: Params) {
 
   return (
     <PageContainer>
-      <header className="flex flex-col gap-5">
+      <header className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-2">
           <StageBadge stage={stage} />
           {job.risk ? <RiskBadge risk={job.risk} /> : null}
           {job.isSample ? <SampleBadge /> : null}
         </div>
-        <h1 className="max-w-4xl text-2xl font-semibold tracking-tight text-balance text-text sm:text-3xl">
+        <h1 className="max-w-4xl text-title-2 text-balance text-text sm:text-title">
           <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
         </h1>
-        <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-surface p-4 shadow-raised sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border bg-surface p-5 shadow-panel sm:grid-cols-3 sm:p-6 lg:grid-cols-6">
           <Fact label="Round">
             <span className="font-mono tabular-nums">
               {job.round} of {job.maxRounds}
             </span>
           </Fact>
           <Fact label="Cost">
-            <CostPill usd={toNumber(job.costUsd)} />
+            <span className="font-mono tabular-nums">{formatUsd(toNumber(job.costUsd))}</span>
           </Fact>
           <Fact label={finishedAt ? "Took" : "Running for"}>
-            <span className="font-mono tabular-nums">
+            <span data-volatile className="font-mono tabular-nums">
               {queuedAt ? formatDuration(elapsedSeconds(queuedAt, finishedAt, now)) : "—"}
             </span>
           </Fact>
@@ -96,12 +95,12 @@ export default async function JobPage({ params }: Params) {
         </dl>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/replay/${job.slug ?? ""}` as Route}>
+            <IntentLink href={`/replay/${job.slug ?? ""}` as Route}>
               <PlayCircle aria-hidden />
               Replay this job
-            </Link>
+            </IntentLink>
           </Button>
-          {job.issueUrl ? (
+          {job.issueUrl && !job.isSample ? (
             <Button asChild variant="ghost" size="sm">
               <a href={job.issueUrl} target="_blank" rel="noreferrer">
                 <ExternalLink aria-hidden />
@@ -143,7 +142,7 @@ export default async function JobPage({ params }: Params) {
               aria-labelledby={`round-${String(round)}`}
               className="flex flex-col gap-3"
             >
-              <h3 id={`round-${String(round)}`} className="font-mono text-xs text-text-muted">
+              <h3 id={`round-${String(round)}`} className="font-mono text-footnote text-text-muted">
                 Round {round}
               </h3>
               {items.map((a) => (

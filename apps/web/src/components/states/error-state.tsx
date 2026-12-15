@@ -14,13 +14,17 @@ export function ErrorState({ title = "Something went wrong", message, onRetry }:
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/[0.04] px-6 py-10 text-center"
+      className="flex flex-col items-center gap-4 rounded-xl border border-danger/30 bg-danger/[0.04] px-6 py-12 text-center"
     >
-      <TriangleAlert aria-hidden className="size-6 text-danger" />
-      <h3 className="text-sm font-semibold text-text">{title}</h3>
-      <p className="max-w-sm text-sm text-text-muted">{message}</p>
+      <span className="flex size-12 items-center justify-center rounded-xl bg-danger/6 text-danger">
+        <TriangleAlert aria-hidden className="size-6" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-headline text-text">{title}</h3>
+        <p className="max-w-sm text-body text-pretty text-text-muted">{message}</p>
+      </div>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           <RotateCw aria-hidden />
           Try again
         </Button>

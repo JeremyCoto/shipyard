@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowDownUp } from "lucide-react"
+import { IntentLink } from "@/components/layout/intent-link"
 import { useState } from "react"
 import {
   ADRS,
@@ -10,7 +11,6 @@ import {
   PLANES,
   type ArchitectureBox,
 } from "@/lib/architecture"
-import { repoFileUrl } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 
 const PLANE_ACCENT = {
@@ -49,10 +49,10 @@ export function SystemDiagram() {
                 )}
               >
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-2 px-1">
-                  <h3 id={`plane-${plane.id}`} className="text-sm font-semibold text-text">
+                  <h3 id={`plane-${plane.id}`} className="text-label font-semibold text-text">
                     {plane.title}
                   </h3>
-                  <p className="text-2xs text-text-muted">{plane.subtitle}</p>
+                  <p className="text-caption text-text-muted">{plane.subtitle}</p>
                 </header>
                 <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
                   {BOXES.filter((b) => b.plane === plane.id).map((box) => (
@@ -71,19 +71,19 @@ export function SystemDiagram() {
                           setActiveId(box.id)
                         }}
                         className={cn(
-                          "flex h-full w-full flex-col items-start gap-1 rounded-xl border bg-raised px-3 py-2.5 text-left transition-colors",
+                          "flex h-full w-full flex-col items-start gap-1 rounded-xl border bg-raised px-3 py-3 text-left transition-colors",
                           "hover:bg-raised-hover aria-pressed:border-accent aria-pressed:bg-accent/10",
                         )}
                       >
-                        <span className="text-sm font-medium text-text">{box.title}</span>
-                        <span className="text-2xs text-text-muted">{box.detail}</span>
+                        <span className="text-label font-medium text-text">{box.title}</span>
+                        <span className="text-caption text-text-muted">{box.detail}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
               </section>
               {flowDown && flowUp ? (
-                <div className="flex items-center gap-2 px-3 text-2xs text-text-muted">
+                <div className="flex items-center gap-2 px-3 text-caption text-text-muted">
                   <ArrowDownUp aria-hidden className="size-3.5 shrink-0 text-text-faint" />
                   <span>
                     <span className="sr-only">Down: </span>
@@ -101,23 +101,17 @@ export function SystemDiagram() {
       <aside
         id="architecture-detail"
         aria-live="polite"
-        className="flex h-fit flex-col gap-3 rounded-xl border glass p-4 lg:sticky lg:top-[calc(var(--topbar-height)+1rem)]"
+        className="flex h-fit flex-col gap-3 rounded-xl border bg-raised p-5 shadow-card lg:sticky lg:top-[calc(var(--topbar-height)+1rem)]"
       >
-        <p className="font-mono text-2xs text-text-muted">
+        <p className="font-mono text-caption text-text-muted">
           {PLANES.find((p) => p.id === active.plane)?.title}
         </p>
-        <h3 className="text-base font-semibold text-text">{active.title}</h3>
-        <p className="text-sm text-pretty text-text-muted">{active.responsibility}</p>
+        <h3 className="text-body font-semibold text-text">{active.title}</h3>
+        <p className="text-label text-pretty text-text-muted">{active.responsibility}</p>
         {adr ? (
-          <a
-            href={repoFileUrl(`docs/adr/${adr.file}`)}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded text-sm text-accent hover:underline"
-          >
+          <IntentLink href={adr.href} className="rounded-sm text-label text-accent hover:underline">
             ADR-{adr.number}: {adr.title}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          </IntentLink>
         ) : null}
       </aside>
     </div>

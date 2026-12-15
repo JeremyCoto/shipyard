@@ -13,6 +13,8 @@ interface PipelineDiagramProps {
   selected?: PipelineNodeId | null
   /** Clicking a node toggles it as a filter; omit to render a read-only diagram. */
   onSelect?: (id: PipelineNodeId | null) => void
+  /** The node a click would select, as soon as the visitor points at it. */
+  onIntent?: (id: PipelineNodeId | null) => void
   className?: string
 }
 
@@ -37,6 +39,7 @@ export function PipelineDiagram({
   maxRounds,
   selected = null,
   onSelect,
+  onIntent,
   className,
 }: PipelineDiagramProps) {
   const node = (id: PipelineNodeId, extra?: string) => {
@@ -52,6 +55,13 @@ export function PipelineDiagram({
           ? {
               onSelect: () => {
                 onSelect(selected === id ? null : id)
+              },
+            }
+          : {})}
+        {...(onIntent
+          ? {
+              onIntent: () => {
+                onIntent(selected === id ? null : id)
               },
             }
           : {})}
@@ -102,8 +112,8 @@ export function PipelineDiagram({
               <div className="relative col-start-3 col-end-6 h-12">
                 <div className="absolute inset-y-0 right-[calc((100%-2rem)/6)] left-[calc((100%-2rem)/6)] rounded-b-xl border-x border-b border-dashed border-warning/60" />
                 <div className="absolute top-0 left-1/2 h-full border-l border-dashed border-warning/60" />
-                <ChevronUp className="absolute -top-1.5 left-[calc((100%-2rem)/6)] size-4 -translate-x-1/2 text-warning" />
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-surface px-2 font-mono text-2xs whitespace-nowrap text-warning">
+                <ChevronUp className="absolute -top-2 left-[calc((100%-2rem)/6)] size-4 -translate-x-1/2 text-warning" />
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-surface px-2 font-mono text-caption whitespace-nowrap text-warning">
                   {loopLabel}
                 </span>
               </div>
@@ -127,12 +137,12 @@ export function PipelineDiagram({
       </div>
 
       {/* Narrow containers: the same line, top to bottom. */}
-      <ol className="mx-auto flex max-w-md flex-col items-stretch gap-1.5 @min-[40rem]:hidden">
+      <ol className="mx-auto flex max-w-md flex-col items-stretch gap-2 @min-[40rem]:hidden">
         {(["intake", "spec", "build", "gate", "review", "approve"] as const).map((id) => (
-          <li key={id} className="flex flex-col items-center gap-1.5">
+          <li key={id} className="flex flex-col items-center gap-2">
             {node(id)}
             {id === "review" && (
-              <p className="flex items-center gap-1.5 font-mono text-2xs text-warning">
+              <p className="flex items-center gap-2 font-mono text-caption text-warning">
                 <RotateCcw aria-hidden className="size-3" />
                 fail / changes → back to Builder · max {maxRounds} rounds
               </p>
@@ -140,7 +150,7 @@ export function PipelineDiagram({
             <ArrowDown aria-hidden className="size-4 text-text-muted" />
           </li>
         ))}
-        <li className="grid grid-cols-2 gap-2">
+        <li className="grid grid-cols-1 gap-2 @min-[22rem]:grid-cols-2">
           {node("merge")}
           {node("needs_human")}
         </li>
@@ -196,7 +206,7 @@ function ScrollButton({ side, visible, onClick }: ScrollButtonProps) {
       aria-hidden
       onClick={onClick}
       className={cn(
-        "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full border bg-raised text-text-muted shadow-raised transition-opacity hover:text-text",
+        "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full border bg-raised text-text-muted shadow-card transition-opacity hover:text-text",
         side === "left" ? "left-0" : "right-0",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       )}

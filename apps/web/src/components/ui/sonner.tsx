@@ -23,13 +23,13 @@ const Toaster = (props: ToasterProps) => (
     }}
     style={
       {
-        "--normal-bg": "var(--popover)",
-        "--normal-text": "var(--popover-foreground)",
-        "--normal-border": "var(--border)",
-        "--border-radius": "var(--radius)",
+        "--normal-bg": "var(--glass-bg)",
+        "--normal-text": "var(--text)",
+        "--normal-border": "var(--glass-border)",
+        "--border-radius": "var(--radius-xl)",
       } as CSSProperties
     }
-    toastOptions={{ classNames: { toast: "cn-toast" } }}
+    toastOptions={{ classNames: { toast: "cn-toast glass shadow-overlay! text-label" } }}
     {...props}
   />
 )

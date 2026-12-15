@@ -1,9 +1,10 @@
 import { ArrowRight, GitPullRequest } from "lucide-react"
-import Link from "next/link"
 import { connection } from "next/server"
 import { JobRow } from "@/components/job/job-row"
 import { Panel } from "@/components/layout/panel"
+import { METRICS, type MetricId } from "@/components/metrics/metric-definitions"
 import { MetricTile } from "@/components/metrics/metric-tile"
+import { MetricsEmpty } from "@/components/metrics/metrics-empty"
 import { PipelineFilter } from "@/components/pipeline/pipeline-filter"
 import { EmptyState } from "@/components/states/empty-state"
 import { MetricTileSkeleton } from "@/components/states/skeletons"
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { pipelineState } from "@/lib/pipeline"
 import { getJobCards, getMetrics } from "@/server/dashboard"
+import { IntentLink } from "@/components/layout/intent-link"
 
 const RECENT_COUNT = 6
 const DEFAULT_MAX_ROUNDS = 3
@@ -24,6 +26,13 @@ export async function OverviewLive() {
   const now = new Date()
   const recent = jobs.slice(0, RECENT_COUNT)
   const finished = metrics.jobsMerged + metrics.jobsRejected
+  const values: Record<MetricId, number | null> = {
+    jobs: metrics.jobsTotal,
+    autoMerged: finished > 0 ? (metrics.jobsAutoMerged / finished) * 100 : null,
+    escalated: hasRealJobs ? (metrics.jobsEverEscalated / metrics.jobsTotal) * 100 : null,
+    avgCost: finished > 0 ? metrics.avgCostUsd : null,
+    leadTime: metrics.medianLeadTimeSeconds,
+  }
 
   return (
     <>
@@ -35,50 +44,31 @@ export async function OverviewLive() {
         <PipelineFilter state={pipelineState(jobs)} maxRounds={DEFAULT_MAX_ROUNDS} />
       </Panel>
 
-      <section aria-labelledby="metrics" className="flex flex-col gap-3">
+      <section aria-labelledby="metrics" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="metrics" className="text-sm font-semibold text-text">
+          <h2 id="metrics" className="text-headline text-text">
             Results from real jobs
           </h2>
-          <p className="text-xs text-text-muted">
-            {hasRealJobs
-              ? "Sample jobs never count."
-              : "No real jobs yet. Sample jobs never count, so these stay empty until the first issue runs."}
-          </p>
+          {hasRealJobs ? (
+            <p className="text-footnote text-text-muted">Sample jobs never count.</p>
+          ) : null}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-          <MetricTile
-            label="Jobs"
-            value={metrics.jobsTotal}
-            format="count"
-            hint="Issues the factory has taken on."
-            series={metrics.dailyJobs}
-          />
-          <MetricTile
-            label="Auto-merged"
-            value={finished > 0 ? (metrics.jobsAutoMerged / finished) * 100 : null}
-            format="percent"
-            hint="Finished jobs merged without a person."
-          />
-          <MetricTile
-            label="Escalated"
-            value={hasRealJobs ? (metrics.jobsEverEscalated / metrics.jobsTotal) * 100 : null}
-            format="percent"
-            hint="Jobs that needed a human at least once."
-          />
-          <MetricTile
-            label="Avg cost per job"
-            value={finished > 0 ? metrics.avgCostUsd : null}
-            format="usd"
-            hint="Model spend per finished job."
-          />
-          <MetricTile
-            label="Median lead time"
-            value={metrics.medianLeadTimeSeconds}
-            format="duration"
-            hint="From label to merge, for merged jobs."
-          />
-        </div>
+        {hasRealJobs ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            {METRICS.map((metric) => (
+              <MetricTile
+                key={metric.id}
+                label={metric.label}
+                value={values[metric.id]}
+                format={metric.format}
+                hint={metric.hint}
+                {...(metric.id === "jobs" ? { series: metrics.dailyJobs } : {})}
+              />
+            ))}
+          </div>
+        ) : (
+          <MetricsEmpty />
+        )}
       </section>
 
       <Panel
@@ -88,10 +78,10 @@ export async function OverviewLive() {
         flush
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href="/board">
+            <IntentLink href="/board">
               See all
               <ArrowRight aria-hidden />
-            </Link>
+            </IntentLink>
           </Button>
         }
       >
@@ -104,7 +94,7 @@ export async function OverviewLive() {
             ))}
           </ul>
         ) : (
-          <div className="p-4 sm:p-5">
+          <div className="p-5 sm:p-6">
             <EmptyState
               icon={GitPullRequest}
               title="Nothing here yet"
@@ -119,15 +109,17 @@ export async function OverviewLive() {
 
 export function OverviewLiveSkeleton() {
   return (
-    <div role="status" aria-label="Loading the live factory" className="flex flex-col gap-6">
-      <Skeleton aria-hidden className="h-64 w-full rounded-xl" />
-      <Skeleton aria-hidden className="h-4 w-48" />
-      <div aria-hidden className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        {Array.from({ length: 5 }, (_, i) => (
-          <MetricTileSkeleton key={i} />
-        ))}
+    <div role="status" aria-label="Loading the live factory" className="flex flex-col gap-8">
+      <Skeleton aria-hidden className="h-72 w-full rounded-2xl" />
+      <div aria-hidden className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-48" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <MetricTileSkeleton key={i} />
+          ))}
+        </div>
       </div>
-      <Skeleton aria-hidden className="h-96 w-full rounded-xl" />
+      <Skeleton aria-hidden className="h-96 w-full rounded-2xl" />
     </div>
   )
 }

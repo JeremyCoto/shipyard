@@ -4,7 +4,7 @@ import {
   REALTIME_SUBSCRIBE_STATES,
   type RealtimePostgresChangesPayload,
 } from "@supabase/supabase-js"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { startTransition, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { changeKey, describeChange, RecentKeys } from "@/lib/live"
@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils"
 type Status = "connecting" | "live" | "reconnecting" | "offline"
 
 const REFRESH_DEBOUNCE_MS = 350
+/** How long Next.js keeps a fully prefetched page (staleTimes.static, 5 minutes by default). */
+const PREFETCH_TTL_MS = 5 * 60 * 1000
 const LIVE_TABLES = ["jobs", "agent_runs", "job_events"] as const
 
 interface LiveUpdatesProps {
@@ -38,6 +40,18 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
   const [status, setStatus] = useState<Status>(supabase ? "connecting" : "offline")
   const [announcement, setAnnouncement] = useState("")
   const seen = useRef(new RecentKeys())
+  const lastChangeAt = useRef(0)
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+
+  // A prefetched page may predate a change seen while elsewhere. If one arrived within the
+  // prefetch lifetime, refetch the page just opened; it shows at once and settles quietly.
+  useEffect(() => {
+    if (Date.now() - lastChangeAt.current > PREFETCH_TTL_MS) return
+    startTransition(() => {
+      router.refresh()
+    })
+  }, [pathname, search, router])
 
   useEffect(() => {
     if (!supabase) return
@@ -59,6 +73,7 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
         new: payload.new,
       }
       if (!seen.current.add(changeKey(change))) return
+      lastChangeAt.current = Date.now()
       refresh()
       const message = describeChange(change)
       if (message) {
@@ -94,8 +109,9 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
   return (
     <>
       <span
+        data-volatile
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium text-text-muted",
+          "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-caption font-medium text-text-muted",
           className,
         )}
       >

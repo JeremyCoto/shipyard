@@ -1,5 +1,6 @@
 "use client"
 
+import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 import {
@@ -8,7 +9,7 @@ import {
   parseBoardFilters,
   serializeBoardFilters,
 } from "@/lib/board-filters"
-import type { PipelineState } from "@/lib/pipeline"
+import type { PipelineNodeId, PipelineState } from "@/lib/pipeline"
 import { cn } from "@/lib/utils"
 import { PipelineDiagram } from "./pipeline-diagram"
 
@@ -25,6 +26,10 @@ export function PipelineFilter({ state, maxRounds, query = "", className }: Pipe
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const filters = parseBoardFilters(Object.fromEntries(new URLSearchParams(query)))
+  const hrefFor = (node: PipelineNodeId | null): Route => {
+    const next = serializeBoardFilters({ ...filters, column: node ? nodeToColumn(node) : null })
+    return next ? (`/board?${next}` as Route) : "/board"
+  }
   return (
     <div
       aria-busy={pending}
@@ -34,13 +39,13 @@ export function PipelineFilter({ state, maxRounds, query = "", className }: Pipe
         state={state}
         maxRounds={maxRounds}
         selected={columnToNode(filters.column)}
+        // Warm the filtered board the moment a node is pointed at, so the click opens it at once.
+        onIntent={(node) => {
+          router.prefetch(hrefFor(node), { kind: "full" })
+        }}
         onSelect={(node) => {
-          const next = serializeBoardFilters({
-            ...filters,
-            column: node ? nodeToColumn(node) : null,
-          })
           startTransition(() => {
-            router.push(next ? `/board?${next}` : "/board", { scroll: false })
+            router.push(hrefFor(node), { scroll: false })
           })
         }}
       />

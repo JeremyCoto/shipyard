@@ -35,7 +35,7 @@ const SWATCHES = Object.entries(PALETTE)
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-lg font-semibold tracking-tight">
+      <h2 id={id} className="text-headline font-semibold tracking-tight">
         {title}
       </h2>
       {children}
@@ -50,8 +50,8 @@ export default async function DesignPage() {
   return (
     <div className="flex w-full flex-col gap-14 px-4 py-8 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-2">
-        <p className="font-mono text-xs text-text-muted">internal · not indexed</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Graphite design system</h1>
+        <p className="font-mono text-footnote text-text-muted">internal · not indexed</p>
+        <h1 className="text-title">Graphite design system</h1>
         <p className="max-w-2xl text-text-muted">
           Every component and state used by the dashboard, rendered with sample data. Color is
           reserved for state.
@@ -63,8 +63,8 @@ export default async function DesignPage() {
           {SWATCHES.map(([name, hex]) => (
             <li key={name} className="flex flex-col gap-2 rounded-xl border bg-surface p-3">
               <span aria-hidden className="h-10 rounded-md border" style={{ background: hex }} />
-              <span className="font-mono text-xs text-text">--{name}</span>
-              <span className="font-mono text-2xs text-text-muted">
+              <span className="font-mono text-footnote text-text">--{name}</span>
+              <span className="font-mono text-caption text-text-muted">
                 {hex} · {contrastRatio(hex, PALETTE.bg).toFixed(1)}:1 on bg
               </span>
             </li>
@@ -74,14 +74,12 @@ export default async function DesignPage() {
 
       <Section id="type" title="Typography">
         <div className="flex flex-col gap-2">
-          <p className="text-4xl font-semibold tracking-tight text-balance">
-            Issues in. Reviewed pull requests out.
-          </p>
-          <p className="text-xl font-medium">Humans on the judgment calls.</p>
-          <p className="text-sm text-text-muted">
+          <p className="text-display text-balance">Issues in. Reviewed pull requests out.</p>
+          <p className="text-headline">Humans on the judgment calls.</p>
+          <p className="text-label text-text-muted">
             Body text in Geist Sans, muted for secondary copy.
           </p>
-          <p className="font-mono text-sm text-text tabular-nums">
+          <p className="font-mono text-label text-text tabular-nums">
             #904 · 3f9a1c2 · $2.051 · 12m 30s
           </p>
         </div>
@@ -116,7 +114,7 @@ export default async function DesignPage() {
           <CostPill usd={0.042} />
           <CostPill usd={3.5} />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <VerdictChip chip={{ check: "gate", verdict: "pass" }} />
           <VerdictChip chip={{ check: "gate", verdict: "fail" }} />
           <VerdictChip chip={{ check: "code", verdict: "changes" }} />

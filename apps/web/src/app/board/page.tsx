@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/page-header"
 import { Panel } from "@/components/layout/panel"
 import { PipelineFilter } from "@/components/pipeline/pipeline-filter"
 import { EmptyState } from "@/components/states/empty-state"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BoardBodySkeleton } from "@/components/board/board-body-skeleton"
 import {
   applyBoardFilters,
   groupByColumn,
@@ -39,7 +39,7 @@ export default function BoardPage({ searchParams }: BoardPageProps) {
         title="Every job, by stage"
         description="Cards move on their own as agents and scripts finish their work. Needs human is where a person has to decide."
       />
-      <Suspense fallback={<BoardSkeleton />}>
+      <Suspense fallback={<BoardBodySkeleton />}>
         <BoardContent searchParams={searchParams} />
       </Suspense>
     </PageContainer>
@@ -79,7 +79,7 @@ async function BoardContent({ searchParams }: BoardPageProps) {
           groups={groupByColumn(visible)}
           now={now}
           summary={
-            <p role="status" className="text-sm text-text-muted">
+            <p role="status" className="text-label text-text-muted">
               Showing {visible.length} of {jobs.length} jobs
               {includeSamples ? ", sample jobs included" : ""}.
             </p>
@@ -87,19 +87,5 @@ async function BoardContent({ searchParams }: BoardPageProps) {
         />
       )}
     </>
-  )
-}
-
-function BoardSkeleton() {
-  return (
-    <div role="status" aria-label="Loading the board" className="flex flex-col gap-6">
-      <Skeleton aria-hidden className="h-56 w-full rounded-xl" />
-      <Skeleton aria-hidden className="h-20 w-full rounded-xl" />
-      <div aria-hidden className="flex gap-3 overflow-hidden">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-72 w-72 shrink-0 rounded-xl" />
-        ))}
-      </div>
-    </div>
   )
 }

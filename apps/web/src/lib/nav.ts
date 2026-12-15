@@ -14,22 +14,31 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/architecture", label: "Architecture", description: "How the planes fit together" },
 ]
 
-export const REPO_URL = "https://github.com/JeremyCoto/shipyard"
+/**
+ * The public repository. Set NEXT_PUBLIC_SOURCE_URL once github.com/JeremyCoto/shipyard is
+ * public; until then source links render disabled instead of pointing at a 404.
+ */
+export const SOURCE_URL: string | null = parseSourceUrl(process.env.NEXT_PUBLIC_SOURCE_URL)
 
-/** A file in the repository on GitHub. */
-export const repoFileUrl = (path: string): string => `${REPO_URL}/blob/main/${path}`
+const SOURCE_PATTERN = /^https:\/\/github\.com\/JeremyCoto\/shipyard$/
 
-export interface ExternalLink {
-  href: string
-  label: string
-  kind: "guide" | "decisions" | "source"
+/** Only the project's own repository is accepted as a source link. */
+export function parseSourceUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim().replace(/\/$/, "")
+  return trimmed && SOURCE_PATTERN.test(trimmed) ? trimmed : null
 }
 
-/** Documentation that lives in the repository rather than in the app. */
-export const RESOURCE_LINKS: readonly ExternalLink[] = [
-  { href: repoFileUrl("docs/USAGE.md"), label: "Usage guide", kind: "guide" },
-  { href: `${REPO_URL}/tree/main/docs/adr`, label: "Decision records", kind: "decisions" },
-  { href: REPO_URL, label: "Source code", kind: "source" },
+export const SOURCE_UNAVAILABLE = "Available when the repo is public"
+
+export type ResourceLink =
+  | { kind: "guide" | "decisions"; label: string; href: Route }
+  | { kind: "source"; label: string; href: string | null }
+
+/** Documentation and code, in the sidebar, the palette and the footer. */
+export const RESOURCE_LINKS: readonly ResourceLink[] = [
+  { kind: "guide", label: "Usage guide", href: "/docs/usage" },
+  { kind: "decisions", label: "Decision records", href: "/docs/decisions" },
+  { kind: "source", label: "Source code", href: SOURCE_URL },
 ]
 
 /** Whether a nav item is the current section ("/" only matches itself). */
@@ -54,10 +63,24 @@ const SECTION_LABEL: Record<string, { label: string; href: Route }> = {
   design: { label: "Design system", href: "/design" },
 }
 
+const DOCS_SECTION: Record<string, { label: string; href: Route }> = {
+  usage: { label: "Usage guide", href: "/docs/usage" },
+  decisions: { label: "Decision records", href: "/docs/decisions" },
+}
+
 /** The trail shown in the top bar, derived from the URL alone. */
 export function breadcrumbsFor(pathname: string): Crumb[] {
-  const [section, slug] = pathname.split("/").filter(Boolean)
+  const [section, slug, detail] = pathname.split("/").filter(Boolean)
   if (!section) return [{ label: "Overview" }]
+  if (section === "docs") {
+    const doc = slug ? DOCS_SECTION[slug] : undefined
+    if (!doc) return [{ label: "Not found" }]
+    if (!detail) return [{ label: doc.label }]
+    return [
+      { label: doc.label, href: doc.href },
+      { label: decodeURIComponent(detail), mono: true },
+    ]
+  }
   const known = SECTION_LABEL[section]
   if (!known) return [{ label: "Not found" }]
   if (!slug) return [{ label: known.label }]

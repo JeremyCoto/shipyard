@@ -24,7 +24,7 @@ export function SidebarStageLinks({ stages }: { stages: readonly StageCount[] })
   const pathname = usePathname()
   const column = useSearchParams().get("column")
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-1">
       {stages.map((stage) => {
         const urgent = stage.id === "needs_human" && stage.count > 0
         return (
@@ -39,8 +39,8 @@ export function SidebarStageLinks({ stages }: { stages: readonly StageCount[] })
               trailing={
                 <span
                   className={cn(
-                    "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-medium tabular-nums",
-                    urgent ? "bg-danger/15 text-danger" : "bg-white/[0.06] text-text-muted",
+                    "flex h-5 min-w-5 items-center justify-center rounded-full px-2 font-mono text-caption font-medium tabular-nums",
+                    urgent ? "bg-danger/6 text-danger" : "bg-white/[0.06] text-text-muted",
                   )}
                 >
                   {stage.count}

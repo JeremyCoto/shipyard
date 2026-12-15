@@ -51,6 +51,14 @@ export function columnOf(stage: Stage): BoardColumnId {
   return column?.id ?? "intake"
 }
 
+/**
+ * The stage a board card has to spell out because its column does not: Needs info inside
+ * Intake, Merging inside Approve, Merged or Rejected inside Done. Null when the column says it.
+ */
+export function cardStageBadge(stage: Stage): Stage | null {
+  return (columnOf(stage) as string) === stage ? null : stage
+}
+
 export function stageTone(stage: Stage): StageTone {
   switch (stage) {
     case "queued":
@@ -83,13 +91,13 @@ export const CHECK_LABEL: Record<"gate" | ReviewerKind, string> = {
   ui: "UI",
 }
 
-/** Text and border classes per tone. Text colors meet WCAG AA on every surface. */
+/** Text and border classes per tone. Tints stay light so the text meets WCAG AA on every surface. */
 export const TONE_CLASS: Record<StageTone, string> = {
   idle: "text-text-muted border-idle bg-idle/20",
-  running: "text-accent border-accent/40 bg-accent/10",
-  pass: "text-success border-success/40 bg-success/10",
-  changes: "text-warning border-warning/40 bg-warning/10",
-  human: "text-danger border-danger/40 bg-danger/10",
-  merged: "text-merged border-merged/40 bg-merged/10",
+  running: "text-accent border-accent/40 bg-accent/6",
+  pass: "text-success border-success/40 bg-success/6",
+  changes: "text-warning border-warning/40 bg-warning/6",
+  human: "text-danger border-danger/40 bg-danger/6",
+  merged: "text-merged border-merged/40 bg-merged/6",
   rejected: "text-text-muted border-border-strong bg-raised",
 }

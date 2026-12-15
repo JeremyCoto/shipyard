@@ -66,8 +66,9 @@ Issue labeled "factory"
 
 - **Sidebar (left).** The pages, then **Pipeline**: every stage with how many jobs sit in it
   right now. Click a stage to open the board on that column; **Needs human** turns red when a
-  person is waited on. At the bottom are links to this guide, the decision records and the
-  source code. Hide it with the button at the top left or `⌘B` (`Ctrl+B`); the choice is
+  person is waited on. At the bottom, **Resources** opens this guide and the decision records
+  inside the app; **Source code** turns into a link once the repository is public (until then
+  it is greyed out and says so). Hide it with the button at the top left or `⌘B` (`Ctrl+B`); the choice is
   remembered between visits.
 - **Top bar.** Where you are (for example `Shipyard / Board / 903-…`), the **Live** badge and
   the search box that opens the command palette.
@@ -81,15 +82,18 @@ second; the **Live** badge shows the connection state (Live, Connecting, Reconne
 fit the window, they scroll horizontally. The edge that hides more content fades out, and arrow
 buttons scroll it a page at a time (a trackpad or `Shift` + mouse wheel works too).
 
-| Page                             | What it shows                                                                                                                                                                     | What you can do                                                                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview** `/`                 | The pipeline with how many jobs sit at each stage, the metrics, the five most recent jobs and a short explanation                                                                 | Click a stage to open the board on it; watch a replay                                                                                                                           |
-| **Board** `/board`               | Every job as a card, in a column per stage                                                                                                                                        | Filter by risk, surface (UI, security) or outcome; search by title, `#issue` or author; show or hide sample jobs. Filters are kept in the URL, so you can share a filtered view |
-| **Job** `/jobs/<slug>`           | One job in full: stage, risk, round, cost and duration; every artifact grouped by round; the timeline of events; a table of every agent run with model, tokens, cost and duration | Expand any artifact to read it whole; open the issue, PR or preview                                                                                                             |
-| **Replay** `/replay/<slug>`      | A finished job played back step by step from its recorded data. No AI is called                                                                                                   | Play, pause, restart, choose 1x, 4x or 16x, or drag the slider to any step                                                                                                      |
-| **Architecture** `/architecture` | The three planes as an interactive diagram, one stage traced end to end, and every decision record                                                                                | Hover or tap a box to see its responsibility; step through the sequence                                                                                                         |
+| Page                                      | What it shows                                                                                                                                                                                               | What you can do                                                                                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** `/`                          | The pipeline with how many jobs sit at each stage, the metrics, the most recent jobs and a short explanation. Until a real job runs, the metrics say "No real jobs yet" and list what each one will measure | Click a stage to open the board on it; watch a replay                                                                                                                           |
+| **Board** `/board`                        | Every job as a card, in a column per stage                                                                                                                                                                  | Filter by risk, surface (UI, security) or outcome; search by title, `#issue` or author; show or hide sample jobs. Filters are kept in the URL, so you can share a filtered view |
+| **Job** `/jobs/<slug>`                    | One job in full: stage, risk, round, cost and duration; every artifact grouped by round; the timeline of events; a table of every agent run with model, tokens, cost and duration                           | Expand any artifact to read it whole; open the issue, PR or preview                                                                                                             |
+| **Replay** `/replay`                      | A recorded job played back step by step from its stored data; `/replay` opens the most instructive one, `/replay/<slug>` any other. No AI is called                                                         | Play, pause, restart, choose 1x, 4x or 16x, or drag the slider to any step                                                                                                      |
+| **Architecture** `/architecture`          | The three planes as an interactive diagram, one stage traced end to end, and every decision record                                                                                                          | Hover or tap a box to see its responsibility; step through the sequence                                                                                                         |
+| **Docs** `/docs/usage`, `/docs/decisions` | This guide and the twelve architecture decision records, each with its context, options and consequences                                                                                                    | Read a record; move to the previous or next one                                                                                                                                 |
 
-**Reading a card.** `#904` is the issue number. The coloured badge is the risk. The small chips
+**Reading a card.** `#904` is the issue number. A card whose stage is shown inside a wider
+column carries a stage badge: in **Intake**, a job waiting on its author says **Needs info**.
+The coloured badge with a shield is the risk. The small chips
 are the latest gate and reviewer results (green passed, amber asked for changes, red failed, blue
 running, grey not started). The mono numbers are the cost so far and the time since the job
 started. A **Sample** badge marks demonstration data.
@@ -206,19 +210,16 @@ nothing else in the project, and nothing under `src/server/` can be imported by 
 
 ## 8. Common tasks
 
-**Watch a job move live.** Open `/board` in the browser. In the Supabase SQL editor run:
+**Watch a job move live.** Open `/board` in the browser and check the **Live** badge. In the
+Supabase SQL editor, paste and run [`supabase/snippets/realtime-demo.sql`](../supabase/snippets/realtime-demo.sql).
+It finishes the open UX and UI reviews of sample job **#908** the way the orchestrator would
+(verdict, artifact, cost) and then moves the job to approve, all in one transaction. Without a
+reload, the card moves to the **Approve** column, the sidebar and pipeline counts change, and a
+notice appears at the bottom right.
 
-```sql
-select public.transition_job(
-  (select id from public.jobs where issue_number = 908),  -- the sample job in review
-  'approve',
-  'human:you'
-);
-```
-
-The card moves to the **Approve** column and the pipeline updates without a reload. The
-function refuses any move the state machine does not allow: moving a job in `intake` straight to
-`'merging'` raises `illegal transition intake -> merging`.
+The stage change goes through `public.transition_job`, which refuses any move the state machine
+does not allow: moving a job in `intake` straight to `'merging'` raises
+`illegal transition intake -> merging`.
 
 When you are done, put every sample job back exactly as the seed defines it:
 
@@ -254,12 +255,12 @@ add a migration with the result. A test fails if the TypeScript and SQL rules ev
 
 The project is built in phases, each closed with a report in [`docs/reports/`](reports/).
 
-| Area                                                                | Status          |
-| ------------------------------------------------------------------- | --------------- |
-| Domain rules, database, security policies, sample data              | Done            |
-| Dashboard: overview, board, job, replay, architecture, live updates | Done            |
-| GitHub App, webhooks, runner API, outbox processing                 | Phase 5         |
-| Agents running in GitHub Actions, starting with intake              | Phase 6         |
-| The full pipeline to merge or needs human                           | Phase 7         |
-| "Try it" demo and operator panel                                    | Phase 8         |
-| Production hardening, then the final README                         | Phases 9 and 10 |
+| Area                                                                      | Status          |
+| ------------------------------------------------------------------------- | --------------- |
+| Domain rules, database, security policies, sample data                    | Done            |
+| Dashboard: overview, board, job, replay, architecture, docs, live updates | Done            |
+| GitHub App, webhooks, runner API, outbox processing                       | Phase 5         |
+| Agents running in GitHub Actions, starting with intake                    | Phase 6         |
+| The full pipeline to merge or needs human                                 | Phase 7         |
+| "Try it" demo and operator panel                                          | Phase 8         |
+| Production hardening, then the final README                               | Phases 9 and 10 |

@@ -31,21 +31,21 @@ export function ArtifactViewer({ kind, round, summary, content, headline }: Arti
   return (
     <article className="rounded-xl border bg-raised">
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h3 className="text-sm font-semibold text-text">{ARTIFACT_LABEL[kind]}</h3>
-        <span className="font-mono text-2xs text-text-muted">round {round}</span>
+        <h3 className="text-label font-semibold text-text">{ARTIFACT_LABEL[kind]}</h3>
+        <span className="font-mono text-caption text-text-muted">round {round}</span>
         {headline && (
-          <span className="ml-auto rounded bg-surface px-1.5 py-0.5 font-mono text-2xs text-text">
+          <span className="ml-auto rounded bg-surface px-2 py-1 font-mono text-caption text-text">
             {headline}
           </span>
         )}
       </header>
-      <ul className="flex list-disc flex-col gap-1 py-3 pr-4 pl-8 text-sm text-text marker:text-text-muted">
+      <ul className="flex list-disc flex-col gap-1 py-3 pr-4 pl-8 text-label text-text marker:text-text-muted">
         {summary.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
       <details className="group border-t">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-footnote font-medium text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden
             className="size-3.5 transition-transform group-open:rotate-90"
