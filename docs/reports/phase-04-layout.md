@@ -116,8 +116,50 @@ Lighthouse por página (Performance / Accessibility / Best Practices / SEO, LCP)
 
 Ninguno en esta fase.
 
+## Pulido final (después de tu revisión)
+
+Cuatro detalles que pediste, más la confirmación de Realtime.
+
+### Qué cambió
+
+| Página | Antes | Ahora |
+|---|---|---|
+| Architecture | Cada plano era una caja con cajas dentro; GitHub dejaba medio ancho vacío y las conexiones eran solo texto. | Tres bandas con su nombre a la izquierda y los nodos en un grid de 6 columnas que llena el canvas de puntos. 8 conectores SVG con su etiqueta encima (signed webhooks, OIDC runner calls, workflow_dispatch, allowed transitions, effects same tx, pending effects, pg_cron sweep, Realtime changes). Hover, focus o tap en un nodo enciende sus conexiones en azul con un flujo animado (apagado con movimiento reducido) y actualiza **What it does**. Si no cabe (1024 px con sidebar) se desplaza de lado con flechas en el encabezado; bajo 672 px de contenedor los planos se apilan y las conexiones pasan a la lista **How they talk**. |
+| Overview | El título dejaba un hueco a la derecha con los botones lejos. | Botones justo debajo del texto y, a la derecha, **At a glance**: en curso, esperando a una persona (rojo si hay alguno), mergeados y el último movimiento con enlace al job. Se actualiza con Realtime. |
+| Job | "JeremyCoto/shipyard-playground" se partía en dos líneas. | Una línea, truncada con "…", nombre completo en tooltip y enlace a GitHub (nueva pestaña, anunciado a lectores de pantalla). Además se corrigió un desborde de 37 px a 320 px en esta página. |
+| Replay | Antes de Play la mitad de abajo quedaba vacía. | La línea de tiempo completa y la lista de artefactos aparecen desde el inicio en gris ("Still to come" para lectores de pantalla); cada paso se ilumina y cada artefacto se abre cuando el agente lo escribió. |
+
+Capturas antes y después (1440 y 390 px; Architecture también a 1024):
+`docs/reports/assets/phase-04-layout/polish-before/` y `polish-after/`.
+
+### Checks
+
+| Check | Resultado |
+|---|---|
+| lint · typecheck · Prettier · knip · docs | ✅ 0 errores, 0 warnings |
+| Tests unitarios | ✅ 602 (core 265 · db 137 · web 189 · config 11); nuevos: geometría de conectores, bandas que llenan las 6 columnas, resumen de la línea |
+| e2e (Chromium, WebKit, Pixel 7, iPhone 14 y recorrido medido) | ✅ **150/150 en 3 corridas seguidas**, sin intermitencias |
+| e2e nuevos | ✅ 8 conectores y 2 encendidos al pasar sobre Outbox; sin flechas a 1440; lista de conexiones en móvil; At a glance con enlace; repositorio en una línea con tooltip; replay con 13 pasos y 12 "por venir" que bajan a 6 en el paso 7 |
+| Realtime en tu Supabase real (`e2e:live`) | ✅ #908 pasa de Review a Approve sin recargar (2.1 s); muestras restauradas antes y después |
+| Lighthouse, 9 páginas × 2 corridas | ✅ 100/100/100/100 en las 18; LCP 0.76–0.91 s; CLS 0 |
+| Desborde horizontal | ✅ 0 px en las 10 páginas a 1440, 1024, 768, 390 y 320 |
+| Líneas base visuales | ✅ 18 actualizadas a propósito (Overview, Architecture y Replay × 3 anchos × 2 motores) |
+
+### Decisiones
+
+- **Conectores medidos, no dibujados a mano.** Las líneas se calculan con la posición real de cada nodo (ResizeObserver + carga de fuentes), así siguen alineadas a cualquier ancho; con solapamiento suficiente la línea es recta y nítida, si no, una curva en S.
+- **Prueba de Realtime automática y opcional.** `pnpm --filter @shipyard/web e2e:live` ejecuta el mismo `realtime-demo.sql` contra tu proyecto. No corre en `pnpm e2e` ni en CI porque necesita la base real.
+- **"At a glance"** en lugar de "The line now", para no repetir el título "The line right now" del pipeline.
+
+### Problemas encontrados y resueltos
+
+- Desborde de 37 px en `/jobs/...` a 320 px: el grid no tenía pista explícita bajo `xl`; ahora es `grid-cols-1`.
+- "@shipyard/core" se salía de su nodo a 1024 px: lienzo mínimo de 64 rem y corte de palabra dentro del nodo.
+- El enlace del último movimiento medía 20 px de alto en táctil; ahora cumple los 44 px.
+
 ## Pendiente para cerrar la Fase 4
 
 1. Que revises y apruebes el diseño en <http://localhost:3200>.
-2. La prueba de Realtime desde el SQL editor (sección 3 de `docs/USAGE.md`).
+2. ~~La prueba de Realtime desde el SQL editor~~: hecha por ti (#908 pasó a Approve sin recargar)
+   y confirmada de nuevo con `e2e:live` después del pulido.
 3. Que escribas **"cierra la fase 4"**; entonces escribo `docs/reports/phase-04.md`.

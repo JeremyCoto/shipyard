@@ -73,6 +73,7 @@ El CLI de Supabase viene con el proyecto y no hace falta Docker.
 | `pnpm e2e`                               | Pruebas en navegador (Chromium y WebKit), accesibilidad y capturas    |
 | `pnpm knip`                              | Código y dependencias sin usar                                        |
 | `pnpm --filter @shipyard/db test:remote` | Tu proyecto real de Supabase: extensiones, cron, Realtime, RLS y seed |
+| `pnpm --filter @shipyard/web e2e:live`   | Realtime de punta a punta contra tu Supabase (ver sección 3)          |
 
 ---
 
@@ -94,7 +95,10 @@ Todas las páginas comparten el mismo marco:
   human**) y prueba **Watch a replay**.
 - **Qué debes ver:** la página está hecha de franjas a todo el ancho separadas por líneas finas,
   sin tarjetas grandes:
-  - arriba, el título en una línea con los botones **Watch a replay** y **Open the live board**;
+  - arriba, el título con los botones **Watch a replay** y **Open the live board** justo debajo
+    del texto; a la derecha, **At a glance**: cuántos jobs están en curso, cuántos esperan a una
+    persona (en rojo si hay alguno), cuántos se mergearon y el último movimiento, con un enlace
+    al job. Se actualiza solo;
   - **The line right now**: el diagrama del pipeline sobre un fondo de puntos, con un número en
     cada etapa;
   - **Results from real jobs**: el estado vacío "No real jobs yet" y, en una sola fila, lo que
@@ -134,7 +138,9 @@ Todas las páginas comparten el mismo marco:
   - al centro, **Timeline**: una sola línea de tiempo por ronda donde cada cambio de etapa va
     seguido del artefacto que lo justificó, con su resumen primero;
   - a la derecha, **Details**, una columna fija mientras bajas: ronda, costo, tokens, duración,
-    superficies, autor, repositorio y pull request (en el celular aparece arriba);
+    superficies, autor, repositorio (en una línea, como enlace a GitHub; si el nombre no cabe
+    se corta con "…" y el nombre completo aparece al pasar el cursor) y pull request (en el
+    celular aparece arriba);
   - al final, **Agent runs**: la tabla con el modelo, los tokens, el costo y la duración de cada
     agente.
 - **Qué significa:** cada decisión queda documentada y es auditable. **#907** escaló a un
@@ -146,18 +152,25 @@ Todas las páginas comparten el mismo marco:
 - **Qué haces:** pulsa **Play**, cambia la velocidad (1x, 4x, 16x) y arrastra la barra a
   cualquier paso.
 - **Qué debes ver:** una barra de controles fija arriba (Play, Restart, la barra de pasos y la
-  velocidad); debajo, el pipeline sobre el fondo de puntos y, en dos columnas, los artefactos
-  apareciendo cuando el agente los escribió (izquierda) junto a la tarjeta y la línea de tiempo
-  avanzando paso a paso (derecha).
+  velocidad); debajo, el pipeline sobre el fondo de puntos y dos columnas. Desde antes de dar
+  Play ya ves todo lo que va a pasar en gris: a la izquierda la lista de artefactos que se van a
+  escribir, y a la derecha la línea de tiempo completa. Conforme avanza el replay, cada paso
+  se ilumina y cada artefacto se abre en el momento en que el agente lo escribió.
 - **Qué significa:** es la reproducción de un job grabado, sin llamar a ningún modelo ni gastar
   API. `/replay` abre el job más instructivo; `/replay/<slug>` abre cualquier otro.
 
 ### Architecture — `/architecture`
 
-- **Qué haces:** pasa el cursor (o toca) cada caja del diagrama y recorre **One stage, end to
+- **Qué haces:** pasa el cursor (o toca) cada nodo del diagrama y recorre **One stage, end to
   end** con **Next** o **Play**.
-- **Qué debes ver:** los tres planos (GitHub, control plane y data plane) a todo el ancho sobre
-  el fondo de puntos. Debajo, **What it does** en dos columnas: la responsabilidad de la caja
+- **Qué debes ver:** los tres planos (GitHub, control plane y data plane) como bandas con su
+  nombre a la izquierda y los nodos repartidos en todo el ancho, sobre el fondo de puntos. Las
+  líneas unen a los nodos que se comunican y llevan su etiqueta encima (signed webhooks, OIDC
+  runner calls, workflow_dispatch, Realtime changes, pg_cron sweep…). Al pasar el cursor por un
+  nodo, sus conexiones se encienden en azul con un flujo animado. Si el diagrama no cabe (por
+  ejemplo a 1024 px con el sidebar abierto) se desplaza de lado con las flechas junto a **The
+  system**; en el celular los planos se apilan y las conexiones aparecen como lista en **How
+  they talk**. Debajo, **What it does** en dos columnas: la responsabilidad de la caja
   elegida a la izquierda y la leyenda de los planos a la derecha. Luego la secuencia de una
   etapa en 7 pasos, las 12 decisiones como lista con divisores y los créditos.
 - **Qué significa:** es la explicación técnica para un ingeniero. Cada decisión enlaza a su
@@ -209,6 +222,21 @@ Todas las páginas comparten el mismo marco:
    ```bash
    pnpm --filter @shipyard/db db:reseed-samples
    ```
+
+### La misma prueba, automática
+
+Con la app corriendo con tu `.env.local` (por ejemplo `pnpm --filter @shipyard/web start`, en el
+puerto 3000):
+
+```bash
+pnpm --filter @shipyard/web e2e:live
+```
+
+Abre el board en un navegador, ejecuta el mismo `realtime-demo.sql` contra tu base de datos y
+comprueba que **#908** pasa de **Review** a **Approve** sin recargar. Restaura las muestras antes
+y después, pase lo que pase. Si tu app corre en otro puerto, antepón
+`LIVE_BASE_URL=http://localhost:<puerto>`. No forma parte de `pnpm e2e` ni del CI, porque
+necesita tu proyecto real.
 
 Si el indicador se queda en **Reconnecting**, el navegador no alcanza Supabase Realtime: revisa
 `NEXT_PUBLIC_SUPABASE_URL` y la publishable key. La página sigue funcionando, solo que no se
