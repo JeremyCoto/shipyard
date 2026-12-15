@@ -12,14 +12,10 @@ interface MetricTileProps {
   className?: string
 }
 
+/** One cell of the metrics strip: label, the number, and what it means. No frame of its own. */
 export function MetricTile({ label, value, format, hint, series, className }: MetricTileProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 rounded-2xl border bg-surface p-5 shadow-panel",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-col gap-2 bg-bg px-5 py-5", className)}>
       <p className="text-footnote font-medium text-text-muted">{label}</p>
       <p className="font-mono text-title text-text tabular-nums">
         {value === null ? (
