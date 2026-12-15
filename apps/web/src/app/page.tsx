@@ -1,6 +1,7 @@
 import { ArrowRight, PlayCircle } from "lucide-react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
+import { TourButton } from "@/components/tour/tour-button"
 import { IntentLink } from "@/components/layout/intent-link"
 import { PageContainer } from "@/components/layout/page-container"
 import { LineSummary, LineSummarySkeleton } from "@/components/overview/line-summary"
@@ -48,6 +49,7 @@ export default function OverviewPage() {
                 <ArrowRight aria-hidden />
               </IntentLink>
             </Button>
+            <TourButton />
           </div>
         </div>
         <div className="border-t gutter-x py-6 lg:border-t-0 lg:border-l lg:py-8">

@@ -32,6 +32,7 @@ export function BoardColumns({ groups, now }: BoardColumnsProps) {
           ref={ref}
           role="region"
           aria-label="Board columns"
+          data-tour="board"
           tabIndex={0}
           style={{ maskImage: mask, WebkitMaskImage: mask }}
           className="relative flex min-h-96 flex-1 snap-x scroll-px-4 overflow-x-auto overscroll-x-contain gutter-x outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:scroll-px-6 lg:scroll-px-8"

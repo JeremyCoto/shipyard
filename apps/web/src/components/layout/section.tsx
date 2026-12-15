@@ -15,6 +15,8 @@ interface SectionProps {
   flush?: boolean
   /** Puts the band on the dotted canvas used behind diagrams. */
   canvas?: boolean
+  /** Names the band as a stop of the guided tour. */
+  tourId?: string
 }
 
 /**
@@ -31,11 +33,13 @@ export function Section({
   bodyClassName,
   flush = false,
   canvas = false,
+  tourId,
 }: SectionProps) {
   const hasHeader = Boolean(title ?? actions)
   return (
     <section
       aria-labelledby={titleId}
+      data-tour={tourId}
       className={cn("border-b last:border-b-0", canvas && "canvas-dots", className)}
     >
       {hasHeader ? (

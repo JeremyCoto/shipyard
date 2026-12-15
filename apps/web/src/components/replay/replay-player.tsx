@@ -79,7 +79,10 @@ export function ReplayPlayer({
     <MotionConfig reducedMotion="user">
       <PipelineScrollProvider>
         {/* The controls stay in reach while the artifacts below pile up. */}
-        <div className="sticky top-(--topbar-height) z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-bg gutter-x py-2">
+        <div
+          data-tour="replay-controls"
+          className="sticky top-(--topbar-height) z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-bg gutter-x py-2"
+        >
           <div className="flex items-center gap-2">
             <Button
               size="sm"
@@ -203,7 +206,11 @@ export function ReplayPlayer({
             </ol>
           </Section>
           <div className="flex flex-col lg:border-l">
-            <Section title="The card" titleId="replay-card">
+            <Section
+              title="The card at this step"
+              titleId="replay-card"
+              description="Elapsed time and cost as they were then."
+            >
               <motion.div layout>
                 <JobCard job={card} now={new Date(frame.at)} />
               </motion.div>
