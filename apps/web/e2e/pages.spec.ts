@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test"
-import { expectNoAxeViolations, expectNoPageOverflow } from "./helpers"
+import { expect, expectNoAxeViolations, expectNoPageOverflow, test } from "./helpers"
 
 // Runs against the seed: 8 sample jobs, one per outcome, and no real jobs.
 const MERGED_JOB = "903-persist-completed-pomodoros-per"
@@ -11,9 +10,14 @@ test.describe("overview", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Issues in.")
     await expect(page.getByRole("button", { name: /Needs human/ }).first()).toBeVisible()
     const metrics = page.getByRole("region", { name: "Results from real jobs" })
-    await expect(metrics).toContainText("No real jobs yet")
-    // Samples never count: every rate reads as no data.
-    await expect(metrics.getByText("No data yet")).toHaveCount(4)
+    // Samples never count, so the metrics explain themselves and offer a replay instead.
+    await expect(metrics.getByRole("heading", { name: "No real jobs yet" })).toBeVisible()
+    await expect(
+      metrics.getByRole("list", { name: "What the metrics will show" }).getByRole("listitem"),
+    ).toHaveCount(5)
+    await metrics.getByRole("link", { name: "Watch a replay" }).click()
+    await expect(page).toHaveURL(/\/replay$/)
+    await page.goBack()
     await expect(
       page.getByRole("region", { name: "Recent jobs" }).getByRole("article"),
     ).toHaveCount(6)
@@ -99,7 +103,7 @@ test.describe("job page", () => {
 test.describe("replay", () => {
   test("plays a recorded job to the end", async ({ page }) => {
     await page.goto(`/replay/${MERGED_JOB}`)
-    const position = page.getByLabel("Replay position")
+    const position = page.getByRole("slider", { name: "Replay position" })
     await expect(position).toHaveValue("0")
     await page.getByRole("button", { name: "16x" }).click()
     await page.getByRole("button", { name: "Play" }).click()
@@ -111,7 +115,7 @@ test.describe("replay", () => {
 
   test("the slider jumps to any step", async ({ page }) => {
     await page.goto(`/replay/${MERGED_JOB}`)
-    await page.getByLabel("Replay position").fill("6")
+    await page.getByRole("slider", { name: "Replay position" }).fill("6")
     await expect(page.getByText(/Step 7 of 13 · Gate → Build/)).toBeVisible()
   })
 })
@@ -183,4 +187,24 @@ test.describe("layout", () => {
     await expect(left).toBeEnabled()
     await expectNoPageOverflow(page)
   })
+})
+
+test("the sitemap lists every public page and robots points to it", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text()
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (m) => new URL(m[1] ?? "").pathname,
+  )
+  for (const path of ["/", "/board", "/architecture", "/docs/usage", "/docs/decisions"]) {
+    expect(urls).toContain(path)
+  }
+  expect(urls.filter((u) => u.startsWith("/docs/decisions/"))).toHaveLength(12)
+  expect(urls.filter((u) => u.startsWith("/jobs/"))).toHaveLength(8)
+  expect(urls.filter((u) => u.startsWith("/replay/"))).toHaveLength(8)
+  // A URL whose page names another canonical does not belong in a sitemap.
+  expect(urls).not.toContain("/replay")
+  for (const path of urls) {
+    expect((await request.get(path)).status(), path).toBe(200)
+  }
+  const robots = await (await request.get("/robots.txt")).text()
+  expect(robots).toMatch(/Sitemap: .+\/sitemap\.xml/)
 })

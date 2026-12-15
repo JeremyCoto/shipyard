@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test"
-import { expectNoAxeViolations } from "./helpers"
+import { expect, expectNoAxeViolations, test } from "./helpers"
 
 test("home has landmarks and no accessibility violations", async ({ page }) => {
   await page.goto("/")

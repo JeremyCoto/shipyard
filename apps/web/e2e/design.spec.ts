@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test"
-import { expectNoAxeViolations, expectNoPageOverflow } from "./helpers"
+import { expect, expectNoAxeViolations, expectNoPageOverflow, test } from "./helpers"
 
 const VIEWPORTS = [
   { name: "mobile-360", width: 360, height: 780 },

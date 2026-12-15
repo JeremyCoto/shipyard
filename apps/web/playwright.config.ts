@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test"
 
 const PORT = 3100
 const DB_PORT = 54329
+const TIMED = /navigation\.spec\.ts/
+const TOUCH = /touch\.spec\.ts/
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,8 +16,25 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: [TIMED, TOUCH] },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: [TIMED, TOUCH] },
+    // Touch targets are measured on a phone in each engine.
+    { name: "touch-chromium", use: { ...devices["Pixel 7"] }, testMatch: TOUCH },
+    { name: "touch-webkit", use: { ...devices["iPhone 14"] }, testMatch: TOUCH },
+    // The navigation tour measures time, so it runs alone once everything else is done:
+    // one browser after the other, with no other test loading the server.
+    {
+      name: "tour-chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: TIMED,
+      dependencies: ["chromium", "webkit", "touch-chromium", "touch-webkit"],
+    },
+    {
+      name: "tour-webkit",
+      use: { ...devices["Desktop Safari"] },
+      testMatch: TIMED,
+      dependencies: ["tour-chromium"],
+    },
   ],
   // Tests run against a production build, the way visitors get the site, reading the seed from
   // an in-memory Postgres so results are deterministic and no real project is touched.
