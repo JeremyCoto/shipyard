@@ -4,13 +4,16 @@ import { Suspense } from "react"
 import { PageContainer } from "@/components/layout/page-container"
 import { Panel } from "@/components/layout/panel"
 import { OverviewLive, OverviewLiveSkeleton } from "@/components/overview/overview-live"
+import { JsonLd } from "@/components/seo/json-ld"
 import { Button } from "@/components/ui/button"
 import { IntentLink } from "@/components/layout/intent-link"
+import { SOURCE_URL } from "@/lib/nav"
+import { SITE_DESCRIPTION, siteJsonLd } from "@/lib/structured-data"
+import { env } from "@/server/env"
 
 export const metadata: Metadata = {
   title: { absolute: "Shipyard — AI Software Factory" },
-  description:
-    "Issues in. Reviewed pull requests out. Humans on the judgment calls. A live, multi-agent software factory with a deterministic gate.",
+  description: SITE_DESCRIPTION,
 }
 
 const STEPS = [
@@ -40,6 +43,7 @@ const STEPS = [
 export default function OverviewPage() {
   return (
     <PageContainer>
+      <JsonLd data={siteJsonLd({ siteUrl: env.NEXT_PUBLIC_SITE_URL, sourceUrl: SOURCE_URL })} />
       <section
         aria-labelledby="hero"
         className="relative overflow-hidden rounded-2xl border bg-surface px-6 py-10 shadow-panel sm:px-10 sm:py-12 lg:py-16"

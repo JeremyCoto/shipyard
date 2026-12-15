@@ -208,3 +208,11 @@ test("the sitemap lists every public page and robots points to it", async ({ req
   const robots = await (await request.get("/robots.txt")).text()
   expect(robots).toMatch(/Sitemap: .+\/sitemap\.xml/)
 })
+
+test("the overview carries a schema.org identity for the site", async ({ page }) => {
+  await page.goto("/")
+  const raw = await page.locator('script[type="application/ld+json"]').textContent()
+  const data = JSON.parse(raw ?? "{}") as { "@context"?: string; "@graph"?: { "@type": string }[] }
+  expect(data["@context"]).toBe("https://schema.org")
+  expect(data["@graph"]?.map((n) => n["@type"])).toEqual(["WebSite", "SoftwareApplication"])
+})

@@ -146,6 +146,9 @@ Lighthouse (build de producción local, Supabase real):
   architecture, docs, 12 ADRs, 8 jobs y 8 replays). Una prueba e2e verifica que todas respondan
   200, que `/replay` no aparezca y que `robots.txt` apunte al sitemap. Todas las páginas tienen
   `<title>`, `meta description` y Open Graph propios.
+- **Identidad Schema.org**: el Overview incluye JSON-LD (`WebSite` + `SoftwareApplication`, autor
+  y licencia MIT; el repositorio solo cuando sea público), renderizado como indica la guía de
+  JSON-LD de Next.js con `<` escapado. Lo cubren tests unitarios y una aserción e2e.
 - Contraste intermitente de badges rojos en axe: tintes al 6 % y una prueba que impide repetirlo.
 - Prueba de navegación inflada por el sondeo de Playwright: ahora se mide dentro de la página.
 - Lighthouse bimodal por `loading.tsx` y metadata en streaming: resuelto con la decisión de arriba.
