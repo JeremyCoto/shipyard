@@ -25,12 +25,17 @@ describe("siteJsonLd", () => {
     })
   })
 
-  it("names the repository only once it is public", () => {
-    expect(nodes(null)[1]).not.toHaveProperty("codeRepository")
-    expect(nodes("https://github.com/JeremyCoto/shipyard")[1]).toHaveProperty(
-      "codeRepository",
-      "https://github.com/JeremyCoto/shipyard",
-    )
+  it("names the repository only once it is public, on a source-code node", () => {
+    expect(nodes(null)).toHaveLength(2)
+    const [, app, source] = nodes("https://github.com/JeremyCoto/shipyard")
+    expect(app).not.toHaveProperty("codeRepository")
+    expect(app).toHaveProperty("isBasedOn", { "@id": "https://shipyard.example/#source" })
+    expect(source).toMatchObject({
+      "@type": "SoftwareSourceCode",
+      "@id": "https://shipyard.example/#source",
+      codeRepository: "https://github.com/JeremyCoto/shipyard",
+      programmingLanguage: "TypeScript",
+    })
   })
 })
 

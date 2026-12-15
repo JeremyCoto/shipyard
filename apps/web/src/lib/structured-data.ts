@@ -9,11 +9,24 @@ const SITE_NAME = "Shipyard"
 export const SITE_DESCRIPTION =
   "Issues in. Reviewed pull requests out. Humans on the judgment calls. A live, multi-agent software factory with a deterministic gate."
 const AUTHOR = "Jeremy Coto"
+const LICENSE = "https://opensource.org/licenses/MIT"
 
 /** schema.org identity for the whole site: the website and the application it presents. */
 export function siteJsonLd({ siteUrl, sourceUrl }: SiteIdentity): Record<string, unknown> {
   const url = siteUrl.replace(/\/$/, "")
   const author = { "@type": "Person", name: AUTHOR }
+  // schema.org puts codeRepository on SoftwareSourceCode, not on the application itself.
+  const source = sourceUrl
+    ? {
+        "@type": "SoftwareSourceCode",
+        "@id": `${url}/#source`,
+        name: SITE_NAME,
+        codeRepository: sourceUrl,
+        programmingLanguage: "TypeScript",
+        license: LICENSE,
+        author,
+      }
+    : null
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -34,10 +47,11 @@ export function siteJsonLd({ siteUrl, sourceUrl }: SiteIdentity): Record<string,
         url,
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Web",
-        license: "https://opensource.org/licenses/MIT",
+        license: LICENSE,
         author,
-        ...(sourceUrl ? { codeRepository: sourceUrl } : {}),
+        ...(source ? { isBasedOn: { "@id": source["@id"] } } : {}),
       },
+      ...(source ? [source] : []),
     ],
   }
 }
