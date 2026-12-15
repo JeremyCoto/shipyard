@@ -43,7 +43,9 @@ export default defineConfig({
       command: `pnpm --filter @shipyard/db e2e:db`,
       port: DB_PORT,
       reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
+      // Applying every migration and the seed in WebAssembly takes ~20 s on an idle machine and
+      // well over a minute on a loaded one; this is a startup allowance, not a test budget.
+      timeout: 180_000,
       env: { E2E_DB_PORT: String(DB_PORT) },
     },
     {
