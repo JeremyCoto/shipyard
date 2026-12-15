@@ -10,56 +10,58 @@ on conflict (id) do nothing;
 
 -- 901-add-a-reset-button: merged
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000901', '901-add-a-reset-button', '5a000000-0000-4000-8000-000000000000', 901, 'Add a reset button to the timer',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'merged',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/901', 'sample-author', 'merged',
   'low',
   '{}'::text[], false, 1, 3, 'factory/901-add-a-reset-button', '3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39',
-  '{"code":"claude-haiku-5-5"}'::jsonb, 0.826800, true, '2026-12-01T14:00:00.000Z', '2026-12-01T14:00:04.000Z', '2026-12-01T14:25:50.000Z',
-  '2026-12-01T14:00:00.000Z', '2026-12-01T14:25:50.000Z')
+  911, 'https://github.com/JeremyCoto/shipyard-playground/pull/911',
+  '{"code":"claude-haiku-5-5"}'::jsonb, 0.826800, true, (now() - interval '73260 seconds'), (now() - interval '73256 seconds'), (now() - interval '71710 seconds'),
+  (now() - interval '73260 seconds'), (now() - interval '71710 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000001', '5a000000-0000-4000-8000-000000000901', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  108000, '2026-12-01T14:00:24.000Z', '2026-12-01T14:02:12.000Z', '2026-12-01T14:00:24.000Z')
+  108000, (now() - interval '73236 seconds'), (now() - interval '73128 seconds'), (now() - interval '73236 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000002', '5a000000-0000-4000-8000-000000000901', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  186000, '2026-12-01T14:02:36.000Z', '2026-12-01T14:05:42.000Z', '2026-12-01T14:02:36.000Z')
+  186000, (now() - interval '73104 seconds'), (now() - interval '72918 seconds'), (now() - interval '73104 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000003', '5a000000-0000-4000-8000-000000000901', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   22000, 9500, 160000, 24000, 0.430000,
-  690000, '2026-12-01T14:06:06.000Z', '2026-12-01T14:17:36.000Z', '2026-12-01T14:06:06.000Z')
+  690000, (now() - interval '72894 seconds'), (now() - interval '72204 seconds'), (now() - interval '72894 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000004', '5a000000-0000-4000-8000-000000000901', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-01T14:18:02.000Z', '2026-12-01T14:18:56.000Z', '2026-12-01T14:18:02.000Z')
+  54000, (now() - interval '72178 seconds'), (now() - interval '72124 seconds'), (now() - interval '72178 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000005', '5a000000-0000-4000-8000-000000000901', 1, 'reviewer_code', 'claude-haiku-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.003800,
-  144000, '2026-12-01T14:19:20.000Z', '2026-12-01T14:21:44.000Z', '2026-12-01T14:19:20.000Z')
+  144000, (now() - interval '72100 seconds'), (now() - interval '71956 seconds'), (now() - interval '72100 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000006', '5a000000-0000-4000-8000-000000000901', 1, 'approver', 'claude-opus-5-5', 'succeeded', 'APPROVE',
   16000, 1600, 52000, 16000, 0.186400,
-  132000, '2026-12-01T14:22:08.000Z', '2026-12-01T14:24:20.000Z', '2026-12-01T14:22:08.000Z')
+  132000, (now() - interval '71932 seconds'), (now() - interval '71800 seconds'), (now() - interval '71932 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000901000007', '5a000000-0000-4000-8000-000000000901', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  60000, '2026-12-01T14:24:44.000Z', '2026-12-01T14:25:44.000Z', '2026-12-01T14:24:44.000Z')
+  60000, (now() - interval '71776 seconds'), (now() - interval '71716 seconds'), (now() - interval '71776 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'intake', 'DECISION: ACCEPT
@@ -71,7 +73,7 @@ RESCOPED: no
 - Accepted as a low-risk change
 - Add a reset action to the pomodoro timer store that stops the timer and restores the full duration
 - Fits in one pull request against the Focus app
-- A visible reset button in the UI
+- Out of scope: a visible reset button in the UI
 
 ## Scope
 Add a reset action to the pomodoro timer store that stops the timer and restores the full duration. Expose it through the existing timer hook.
@@ -79,7 +81,7 @@ Add a reset action to the pomodoro timer store that stops the timer and restores
 ## Why
 The request is small and the timer store already exposes start and pause, so reset is a contained addition with an obvious test.
 ',
-  '{"decision":"ACCEPT","risk":"low","surfaces":[],"rescoped":false}'::jsonb, array['Accepted as a low-risk change', 'Add a reset action to the pomodoro timer store that stops the timer and restores the full duration', 'Fits in one pull request against the Focus app', 'A visible reset button in the UI']::text[], '5a000000-0000-4000-8001-000901000001', '2026-12-01T14:02:12.000Z')
+  '{"decision":"ACCEPT","risk":"low","surfaces":[],"rescoped":false}'::jsonb, array['Accepted as a low-risk change', 'Add a reset action to the pomodoro timer store that stops the timer and restores the full duration', 'Fits in one pull request against the Focus app', 'Out of scope: a visible reset button in the UI']::text[], '5a000000-0000-4000-8001-000901000001', (now() - interval '73128 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'spec', '# Add a reset button to the timer
@@ -90,7 +92,7 @@ values ('5a000000-0000-4000-8000-000000000901', 1, 'spec', '# Add a reset button
 - `useTimer()` returns a `reset()` function.
 - 3 verifiable acceptance criteria
 - Touches 2 files
-- Out of scope: a visible reset button in the ui
+- Out of scope: a visible reset button in the UI
 
 ## Requirements
 1. `useTimer()` returns a `reset()` function.
@@ -111,7 +113,7 @@ values ('5a000000-0000-4000-8000-000000000901', 1, 'spec', '# Add a reset button
 ## Assumptions
 - Resetting does not count as a completed session.
 ',
-  '{"title":"Add a reset button to the timer"}'::jsonb, array['`useTimer()` returns a `reset()` function.', '3 verifiable acceptance criteria', 'Touches 2 files', 'Out of scope: a visible reset button in the ui']::text[], '5a000000-0000-4000-8001-000901000002', '2026-12-01T14:05:42.000Z')
+  '{"title":"Add a reset button to the timer"}'::jsonb, array['`useTimer()` returns a `reset()` function.', '3 verifiable acceptance criteria', 'Touches 2 files', 'Out of scope: a visible reset button in the UI']::text[], '5a000000-0000-4000-8001-000901000002', (now() - interval '72918 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'build', 'STATUS: READY
@@ -138,7 +140,7 @@ values ('5a000000-0000-4000-8000-000000000901', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: implemented the spec with tests
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000901000003', '2026-12-01T14:17:36.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000901000003', (now() - interval '72204 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'checks', 'GATE: PASS
@@ -164,29 +166,29 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit 3f9a1c2']::text[], '5a000000-0000-4000-8001-000901000004', '2026-12-01T14:18:56.000Z')
+  '{"gate":"PASS","commit":"3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit 3f9a1c2']::text[], '5a000000-0000-4000-8001-000901000004', (now() - interval '72124 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: `reset()` is small and covered
+- It reuses the store''s existing stop path
+- Two new tests, one per behaviour in the spec
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. `src/lib/timer-store.ts:48`: `reset()` and `pause()` both clear the interval; a shared `stopTicking()` would remove that duplication later.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000901000005', '2026-12-01T14:21:44.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: `reset()` is small and covered', 'It reuses the store''s existing stop path', 'Two new tests, one per behaviour in the spec']::text[], '5a000000-0000-4000-8001-000901000005', (now() - interval '71956 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'decision', 'APPROVE
 
 ## Summary
-- Approved: add a reset button to the timer
+- Approved “Add a reset button to the timer”
 - Gate passed and every routed review passed
 - 3 of 3 acceptance criteria met
 - Touches nothing sensitive
@@ -199,7 +201,7 @@ Small, contained and tested. I read the reset test myself; it covers both criter
 2. Met — After `reset()` the remaining time equals the configured session length.
 3. Met — `pnpm test` passes with new tests for `reset()`.
 ',
-  '{"decision":"APPROVE"}'::jsonb, array['Approved: add a reset button to the timer', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000901000006', '2026-12-01T14:24:20.000Z')
+  '{"decision":"APPROVE"}'::jsonb, array['Approved “Add a reset button to the timer”', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000901000006', (now() - interval '71800 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000901', 1, 'merge_checks', 'GATE: PASS
@@ -225,87 +227,89 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit 3f9a1c2']::text[], '5a000000-0000-4000-8001-000901000007', '2026-12-01T14:25:44.000Z')
+  '{"gate":"PASS","commit":"3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit 3f9a1c2']::text[], '5a000000-0000-4000-8001-000901000007', (now() - interval '71716 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-01T14:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-01T14:02:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-01T14:05:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-01T14:17:38.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T14:17:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T14:19:00.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T14:21:48.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, '2026-12-01T14:24:24.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, '2026-12-01T14:25:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T14:25:50.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '73256 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '73124 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '72914 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":911}'::jsonb, (now() - interval '72202 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '72198 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '72120 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '71952 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, (now() - interval '71796 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, (now() - interval '71714 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000901'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '71710 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000901');
 
 -- 902-add-a-dark-light: merged
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000902', '902-add-a-dark-light', '5a000000-0000-4000-8000-000000000000', 902, 'Add a dark/light theme toggle',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'merged',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/902', 'sample-author', 'merged',
   'low',
   array['ui']::text[], false, 1, 3, 'factory/902-add-a-dark-light', '8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d',
-  '{"code":"claude-haiku-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 0.897925, true, '2026-12-01T17:00:00.000Z', '2026-12-01T17:00:04.000Z', '2026-12-01T17:31:18.000Z',
-  '2026-12-01T17:00:00.000Z', '2026-12-01T17:31:18.000Z')
+  912, 'https://github.com/JeremyCoto/shipyard-playground/pull/912',
+  '{"code":"claude-haiku-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 0.897925, true, (now() - interval '62460 seconds'), (now() - interval '62456 seconds'), (now() - interval '60582 seconds'),
+  (now() - interval '62460 seconds'), (now() - interval '60582 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000001', '5a000000-0000-4000-8000-000000000902', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  108000, '2026-12-01T17:00:24.000Z', '2026-12-01T17:02:12.000Z', '2026-12-01T17:00:24.000Z')
+  108000, (now() - interval '62436 seconds'), (now() - interval '62328 seconds'), (now() - interval '62436 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000002', '5a000000-0000-4000-8000-000000000902', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  186000, '2026-12-01T17:02:36.000Z', '2026-12-01T17:05:42.000Z', '2026-12-01T17:02:36.000Z')
+  186000, (now() - interval '62304 seconds'), (now() - interval '62118 seconds'), (now() - interval '62304 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000003', '5a000000-0000-4000-8000-000000000902', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   22000, 9500, 160000, 24000, 0.430000,
-  690000, '2026-12-01T17:06:06.000Z', '2026-12-01T17:17:36.000Z', '2026-12-01T17:06:06.000Z')
+  690000, (now() - interval '62094 seconds'), (now() - interval '61404 seconds'), (now() - interval '62094 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000004', '5a000000-0000-4000-8000-000000000902', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-01T17:18:02.000Z', '2026-12-01T17:18:56.000Z', '2026-12-01T17:18:02.000Z')
+  54000, (now() - interval '61378 seconds'), (now() - interval '61324 seconds'), (now() - interval '61378 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000005', '5a000000-0000-4000-8000-000000000902', 1, 'reviewer_code', 'claude-haiku-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.003800,
-  144000, '2026-12-01T17:19:20.000Z', '2026-12-01T17:21:44.000Z', '2026-12-01T17:19:20.000Z')
+  144000, (now() - interval '61300 seconds'), (now() - interval '61156 seconds'), (now() - interval '61300 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000006', '5a000000-0000-4000-8000-000000000902', 1, 'reviewer_ux', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   11000, 1500, 38000, 11000, 0.068300,
-  144000, '2026-12-01T17:22:04.000Z', '2026-12-01T17:24:28.000Z', '2026-12-01T17:22:04.000Z')
+  144000, (now() - interval '61136 seconds'), (now() - interval '60992 seconds'), (now() - interval '61136 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000007', '5a000000-0000-4000-8000-000000000902', 1, 'reviewer_ui', 'claude-haiku-5-5', 'succeeded', 'PASS',
   9000, 1000, 30000, 9000, 0.002825,
-  144000, '2026-12-01T17:24:48.000Z', '2026-12-01T17:27:12.000Z', '2026-12-01T17:24:48.000Z')
+  144000, (now() - interval '60972 seconds'), (now() - interval '60828 seconds'), (now() - interval '60972 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000008', '5a000000-0000-4000-8000-000000000902', 1, 'approver', 'claude-opus-5-5', 'succeeded', 'APPROVE',
   16000, 1600, 52000, 16000, 0.186400,
-  132000, '2026-12-01T17:27:36.000Z', '2026-12-01T17:29:48.000Z', '2026-12-01T17:27:36.000Z')
+  132000, (now() - interval '60804 seconds'), (now() - interval '60672 seconds'), (now() - interval '60804 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000902000009', '5a000000-0000-4000-8000-000000000902', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  60000, '2026-12-01T17:30:12.000Z', '2026-12-01T17:31:12.000Z', '2026-12-01T17:30:12.000Z')
+  60000, (now() - interval '60648 seconds'), (now() - interval '60588 seconds'), (now() - interval '60648 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'intake', 'DECISION: ACCEPT
@@ -314,10 +318,10 @@ SURFACES: ui
 RESCOPED: no
 
 ## Summary
-- Accepted as a low-risk change with ui surface
+- Accepted as a low-risk change with a UI surface
 - Add a toggle to the header that switches between dark and light themes
 - Fits in one pull request against the Focus app
-- A follow-system option
+- Out of scope: a follow-system option
 
 ## Scope
 Add a toggle to the header that switches between dark and light themes. Persist the choice in localStorage and apply it before first paint.
@@ -325,7 +329,7 @@ Add a toggle to the header that switches between dark and light themes. Persist 
 ## Why
 The app already defines its palette as CSS variables, so a second theme is a contained change that users will see immediately.
 ',
-  '{"decision":"ACCEPT","risk":"low","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a low-risk change with ui surface', 'Add a toggle to the header that switches between dark and light themes', 'Fits in one pull request against the Focus app', 'A follow-system option']::text[], '5a000000-0000-4000-8001-000902000001', '2026-12-01T17:02:12.000Z')
+  '{"decision":"ACCEPT","risk":"low","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a low-risk change with a UI surface', 'Add a toggle to the header that switches between dark and light themes', 'Fits in one pull request against the Focus app', 'Out of scope: a follow-system option']::text[], '5a000000-0000-4000-8001-000902000001', (now() - interval '62328 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'spec', '# Add a dark/light theme toggle
@@ -358,7 +362,7 @@ values ('5a000000-0000-4000-8000-000000000902', 1, 'spec', '# Add a dark/light t
 ## Assumptions
 - Dark stays the default for new visitors.
 ',
-  '{"title":"Add a dark/light theme toggle"}'::jsonb, array['A header button toggles the theme.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: a follow-system option']::text[], '5a000000-0000-4000-8001-000902000002', '2026-12-01T17:05:42.000Z')
+  '{"title":"Add a dark/light theme toggle"}'::jsonb, array['A header button toggles the theme.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: a follow-system option']::text[], '5a000000-0000-4000-8001-000902000002', (now() - interval '62118 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'build', 'STATUS: READY
@@ -386,7 +390,7 @@ values ('5a000000-0000-4000-8000-000000000902', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: implemented the spec with tests
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000902000003', '2026-12-01T17:17:36.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000902000003', (now() - interval '61404 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'checks', 'GATE: PASS
@@ -412,61 +416,61 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit 8c2d4e6']::text[], '5a000000-0000-4000-8001-000902000004', '2026-12-01T17:18:56.000Z')
+  '{"gate":"PASS","commit":"8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit 8c2d4e6']::text[], '5a000000-0000-4000-8001-000902000004', (now() - interval '61324 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: theme state lives in one small module
+- The inline script runs before hydration, so there is no flash
+- localStorage access is guarded for private browsing
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. `src/lib/theme.ts:12`: the storage key `focus-theme` is repeated in the inline script; export it as a constant.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000902000005', '2026-12-01T17:21:44.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: theme state lives in one small module', 'The inline script runs before hydration, so there is no flash', 'localStorage access is guarded for private browsing']::text[], '5a000000-0000-4000-8001-000902000005', (now() - interval '61156 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'review_ux', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ux review found nothing blocking
-- Tests cover the new behavior
+- Passed: the toggle is reachable and announced
+- `aria-pressed` reflects the current theme
+- The focus ring stays visible in both themes
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. A tooltip on the icon button would help: a sun or moon alone is ambiguous for some people.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ux review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000902000006', '2026-12-01T17:24:28.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the toggle is reachable and announced', '`aria-pressed` reflects the current theme', 'The focus ring stays visible in both themes']::text[], '5a000000-0000-4000-8001-000902000006', (now() - interval '60992 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'review_ui', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ui review found nothing blocking
-- Tests cover the new behavior
+- Passed: both themes use the existing tokens
+- The toggle matches the header icon buttons (32 px, same radius)
+- No layout shift when the icon swaps
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. Card borders read slightly faint in the light theme; worth a follow-up token tweak.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ui review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000902000007', '2026-12-01T17:27:12.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: both themes use the existing tokens', 'The toggle matches the header icon buttons (32 px, same radius)', 'No layout shift when the icon swaps']::text[], '5a000000-0000-4000-8001-000902000007', (now() - interval '60828 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'decision', 'APPROVE
 
 ## Summary
-- Approved: add a dark/light theme toggle
+- Approved “Add a dark/light theme toggle”
 - Gate passed and every routed review passed
 - 3 of 3 acceptance criteria met
 - Touches nothing sensitive
@@ -479,7 +483,7 @@ UI-only change with an inline script to avoid a flash. UX and UI reviews passed;
 2. Met — After a reload the last choice is applied before first paint.
 3. Met — The toggle has an accessible name and is reachable by keyboard.
 ',
-  '{"decision":"APPROVE"}'::jsonb, array['Approved: add a dark/light theme toggle', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000902000008', '2026-12-01T17:29:48.000Z')
+  '{"decision":"APPROVE"}'::jsonb, array['Approved “Add a dark/light theme toggle”', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000902000008', (now() - interval '60672 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000902', 1, 'merge_checks', 'GATE: PASS
@@ -505,87 +509,89 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit 8c2d4e6']::text[], '5a000000-0000-4000-8001-000902000009', '2026-12-01T17:31:12.000Z')
+  '{"gate":"PASS","commit":"8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit 8c2d4e6']::text[], '5a000000-0000-4000-8001-000902000009', (now() - interval '60588 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-01T17:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-01T17:02:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-01T17:05:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-01T17:17:38.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T17:17:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T17:19:00.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T17:27:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, '2026-12-01T17:29:52.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, '2026-12-01T17:31:14.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T17:31:18.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '62456 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '62324 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '62114 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":912}'::jsonb, (now() - interval '61402 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '61398 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '61320 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '60824 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, (now() - interval '60668 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, (now() - interval '60586 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000902'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '60582 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000902');
 
 -- 903-persist-completed-pomodoros-per: merged
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000903', '903-persist-completed-pomodoros-per', '5a000000-0000-4000-8000-000000000000', 903, 'Persist completed pomodoros per day',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'merged',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/903', 'sample-author', 'merged',
   'medium',
   '{}'::text[], false, 2, 3, 'factory/903-persist-completed-pomodoros-per', 'c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1',
-  '{"code":"claude-sonnet-5-5"}'::jsonb, 1.153000, true, '2026-12-01T20:00:00.000Z', '2026-12-01T20:00:04.000Z', '2026-12-01T20:29:02.000Z',
-  '2026-12-01T20:00:00.000Z', '2026-12-01T20:29:02.000Z')
+  913, 'https://github.com/JeremyCoto/shipyard-playground/pull/913',
+  '{"code":"claude-sonnet-5-5"}'::jsonb, 1.153000, true, (now() - interval '51660 seconds'), (now() - interval '51656 seconds'), (now() - interval '49918 seconds'),
+  (now() - interval '51660 seconds'), (now() - interval '49918 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000001', '5a000000-0000-4000-8000-000000000903', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  96000, '2026-12-01T20:00:24.000Z', '2026-12-01T20:02:00.000Z', '2026-12-01T20:00:24.000Z')
+  96000, (now() - interval '51636 seconds'), (now() - interval '51540 seconds'), (now() - interval '51636 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000002', '5a000000-0000-4000-8000-000000000903', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  168000, '2026-12-01T20:02:24.000Z', '2026-12-01T20:05:12.000Z', '2026-12-01T20:02:24.000Z')
+  168000, (now() - interval '51516 seconds'), (now() - interval '51348 seconds'), (now() - interval '51516 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000003', '5a000000-0000-4000-8000-000000000903', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   22000, 9500, 160000, 24000, 0.430000,
-  564000, '2026-12-01T20:05:36.000Z', '2026-12-01T20:15:00.000Z', '2026-12-01T20:05:36.000Z')
+  564000, (now() - interval '51324 seconds'), (now() - interval '50760 seconds'), (now() - interval '51324 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000004', '5a000000-0000-4000-8000-000000000903', 1, 'gate', null, 'succeeded', 'FAIL',
   0, 0, 0, 0, 0.000000,
-  48000, '2026-12-01T20:15:26.000Z', '2026-12-01T20:16:14.000Z', '2026-12-01T20:15:26.000Z')
+  48000, (now() - interval '50734 seconds'), (now() - interval '50686 seconds'), (now() - interval '50734 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000005', '5a000000-0000-4000-8000-000000000903', 2, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   13200, 5700, 96000, 14400, 0.258000,
-  252000, '2026-12-01T20:16:38.000Z', '2026-12-01T20:20:50.000Z', '2026-12-01T20:16:38.000Z')
+  252000, (now() - interval '50662 seconds'), (now() - interval '50410 seconds'), (now() - interval '50662 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000006', '5a000000-0000-4000-8000-000000000903', 2, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-01T20:21:14.000Z', '2026-12-01T20:22:08.000Z', '2026-12-01T20:21:14.000Z')
+  54000, (now() - interval '50386 seconds'), (now() - interval '50332 seconds'), (now() - interval '50386 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000007', '5a000000-0000-4000-8000-000000000903', 2, 'reviewer_code', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.072000,
-  144000, '2026-12-01T20:22:32.000Z', '2026-12-01T20:24:56.000Z', '2026-12-01T20:22:32.000Z')
+  144000, (now() - interval '50308 seconds'), (now() - interval '50164 seconds'), (now() - interval '50308 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000008', '5a000000-0000-4000-8000-000000000903', 2, 'approver', 'claude-opus-5-5', 'succeeded', 'APPROVE',
   16000, 1600, 52000, 16000, 0.186400,
-  132000, '2026-12-01T20:25:20.000Z', '2026-12-01T20:27:32.000Z', '2026-12-01T20:25:20.000Z')
+  132000, (now() - interval '50140 seconds'), (now() - interval '50008 seconds'), (now() - interval '50140 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000903000009', '5a000000-0000-4000-8000-000000000903', 2, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  60000, '2026-12-01T20:27:56.000Z', '2026-12-01T20:28:56.000Z', '2026-12-01T20:27:56.000Z')
+  60000, (now() - interval '49984 seconds'), (now() - interval '49924 seconds'), (now() - interval '49984 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 1, 'intake', 'DECISION: ACCEPT
@@ -597,7 +603,7 @@ RESCOPED: no
 - Accepted as a medium-risk change
 - Store each completed pomodoro with its date in localStorage and expose a per-day count from the stats module.
 - Fits in one pull request against the Focus app
-- Syncing history across devices
+- Out of scope: syncing history across devices
 
 ## Scope
 Store each completed pomodoro with its date in localStorage and expose a per-day count from the stats module.
@@ -605,7 +611,7 @@ Store each completed pomodoro with its date in localStorage and expose a per-day
 ## Why
 Stats need history that survives reloads. The storage helper exists, so this extends shared code that other features read — medium risk.
 ',
-  '{"decision":"ACCEPT","risk":"medium","surfaces":[],"rescoped":false}'::jsonb, array['Accepted as a medium-risk change', 'Store each completed pomodoro with its date in localStorage and expose a per-day count from the stats module.', 'Fits in one pull request against the Focus app', 'Syncing history across devices']::text[], '5a000000-0000-4000-8001-000903000001', '2026-12-01T20:02:00.000Z')
+  '{"decision":"ACCEPT","risk":"medium","surfaces":[],"rescoped":false}'::jsonb, array['Accepted as a medium-risk change', 'Store each completed pomodoro with its date in localStorage and expose a per-day count from the stats module.', 'Fits in one pull request against the Focus app', 'Out of scope: syncing history across devices']::text[], '5a000000-0000-4000-8001-000903000001', (now() - interval '51540 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 1, 'spec', '# Persist completed pomodoros per day
@@ -638,7 +644,7 @@ values ('5a000000-0000-4000-8000-000000000903', 1, 'spec', '# Persist completed 
 ## Assumptions
 - Days follow the browser''s local time zone.
 ',
-  '{"title":"Persist completed pomodoros per day"}'::jsonb, array['Completing a session appends `{ date, minutes }` to history.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: syncing history across devices']::text[], '5a000000-0000-4000-8001-000903000002', '2026-12-01T20:05:12.000Z')
+  '{"title":"Persist completed pomodoros per day"}'::jsonb, array['Completing a session appends `{ date, minutes }` to history.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: syncing history across devices']::text[], '5a000000-0000-4000-8001-000903000002', (now() - interval '51348 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 1, 'build', 'STATUS: READY
@@ -666,7 +672,7 @@ values ('5a000000-0000-4000-8000-000000000903', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: stored history and grouped it by day
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: stored history and grouped it by day', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000903000003', '2026-12-01T20:15:00.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: stored history and grouped it by day', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000903000003', (now() - interval '50760 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 1, 'checks', 'GATE: FAIL
@@ -687,7 +693,7 @@ SyntaxError: Unexpected token } in JSON
  Tests  1 failed | 15 passed
 ```
 ',
-  '{"gate":"FAIL","commit":"b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0"}'::jsonb, array['checks.sh failed in 38s', 'Protected paths: none changed', 'Commit b1c2d3e']::text[], '5a000000-0000-4000-8001-000903000004', '2026-12-01T20:16:14.000Z')
+  '{"gate":"FAIL","commit":"b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0"}'::jsonb, array['checks.sh failed in 38s', 'Protected paths: none changed', 'Commit b1c2d3e']::text[], '5a000000-0000-4000-8001-000903000004', (now() - interval '50686 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 2, 'build', 'STATUS: READY
@@ -716,7 +722,7 @@ values ('5a000000-0000-4000-8000-000000000903', 2, 'build', 'STATUS: READY
 - Round 1: stored history and grouped it by day
 - Round 2: wrapped JSON.parse in a guard after the gate failed
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 2: wrapped JSON.parse in a guard after the gate failed', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000903000005', '2026-12-01T20:20:50.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 2: wrapped JSON.parse in a guard after the gate failed', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000903000005', (now() - interval '50410 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 2, 'checks', 'GATE: PASS
@@ -742,29 +748,29 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1"}'::jsonb, array['checks.sh passed in 41s', 'Protected paths: none changed', 'Commit c2d3e4f']::text[], '5a000000-0000-4000-8001-000903000006', '2026-12-01T20:22:08.000Z')
+  '{"gate":"PASS","commit":"c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1"}'::jsonb, array['checks.sh passed in 41s', 'Protected paths: none changed', 'Commit c2d3e4f']::text[], '5a000000-0000-4000-8001-000903000006', (now() - interval '50332 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 2, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: history writes are append-only and guarded
+- Corrupt JSON now falls back to an empty history
+- `countByDay()` groups by local date, as the spec says
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. `src/lib/history.ts:31`: history grows without a limit; capping it at a year is worth its own issue.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000903000007', '2026-12-01T20:24:56.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: history writes are append-only and guarded', 'Corrupt JSON now falls back to an empty history', '`countByDay()` groups by local date, as the spec says']::text[], '5a000000-0000-4000-8001-000903000007', (now() - interval '50164 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 2, 'decision', 'APPROVE
 
 ## Summary
-- Approved: persist completed pomodoros per day
+- Approved “Persist completed pomodoros per day”
 - Gate passed and every routed review passed
 - 3 of 3 acceptance criteria met
 - Touches nothing sensitive
@@ -777,7 +783,7 @@ Round 2 fixed the crash on corrupt storage that the gate caught. The code review
 2. Met — `countByDay()` returns counts keyed by `YYYY-MM-DD`.
 3. Met — Corrupt stored JSON is ignored instead of crashing the app.
 ',
-  '{"decision":"APPROVE"}'::jsonb, array['Approved: persist completed pomodoros per day', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000903000008', '2026-12-01T20:27:32.000Z')
+  '{"decision":"APPROVE"}'::jsonb, array['Approved “Persist completed pomodoros per day”', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000903000008', (now() - interval '50008 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000903', 2, 'merge_checks', 'GATE: PASS
@@ -803,119 +809,121 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit c2d3e4f']::text[], '5a000000-0000-4000-8001-000903000009', '2026-12-01T20:28:56.000Z')
+  '{"gate":"PASS","commit":"c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit c2d3e4f']::text[], '5a000000-0000-4000-8001-000903000009', (now() - interval '49924 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-01T20:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-01T20:02:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-01T20:05:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-01T20:15:02.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T20:15:06.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'gate'::public.job_stage, 'build'::public.job_stage, 'system', '{"reason":"gate_failed"}'::jsonb, '2026-12-01T20:16:18.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T20:20:54.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T20:22:12.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T20:25:00.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, '2026-12-01T20:27:36.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, '2026-12-01T20:28:58.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T20:29:02.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '51656 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '51536 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '51344 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":913}'::jsonb, (now() - interval '50758 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '50754 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'gate'::public.job_stage, 'build'::public.job_stage, 'system', '{"reason":"gate_failed"}'::jsonb, (now() - interval '50682 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '50406 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '50328 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '50160 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, (now() - interval '50004 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, (now() - interval '49922 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000903'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '49918 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000903');
 
 -- 904-show-weekly-focus-stats: merged
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000904', '904-show-weekly-focus-stats', '5a000000-0000-4000-8000-000000000000', 904, 'Show weekly focus stats',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'merged',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/904', 'sample-author', 'merged',
   'medium',
   array['ui']::text[], false, 2, 3, 'factory/904-show-weekly-focus-stats', 'e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3',
-  '{"code":"claude-sonnet-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 1.324250, true, '2026-12-01T23:00:00.000Z', '2026-12-01T23:00:04.000Z', '2026-12-01T23:46:22.000Z',
-  '2026-12-01T23:00:00.000Z', '2026-12-01T23:46:22.000Z')
+  914, 'https://github.com/JeremyCoto/shipyard-playground/pull/914',
+  '{"code":"claude-sonnet-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 1.324250, true, (now() - interval '40860 seconds'), (now() - interval '40856 seconds'), (now() - interval '38078 seconds'),
+  (now() - interval '40860 seconds'), (now() - interval '38078 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000001', '5a000000-0000-4000-8000-000000000904', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  108000, '2026-12-01T23:00:24.000Z', '2026-12-01T23:02:12.000Z', '2026-12-01T23:00:24.000Z')
+  108000, (now() - interval '40836 seconds'), (now() - interval '40728 seconds'), (now() - interval '40836 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000002', '5a000000-0000-4000-8000-000000000904', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  186000, '2026-12-01T23:02:36.000Z', '2026-12-01T23:05:42.000Z', '2026-12-01T23:02:36.000Z')
+  186000, (now() - interval '40704 seconds'), (now() - interval '40518 seconds'), (now() - interval '40704 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000003', '5a000000-0000-4000-8000-000000000904', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   22000, 9500, 160000, 24000, 0.430000,
-  690000, '2026-12-01T23:06:06.000Z', '2026-12-01T23:17:36.000Z', '2026-12-01T23:06:06.000Z')
+  690000, (now() - interval '40494 seconds'), (now() - interval '39804 seconds'), (now() - interval '40494 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000004', '5a000000-0000-4000-8000-000000000904', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-01T23:18:02.000Z', '2026-12-01T23:18:56.000Z', '2026-12-01T23:18:02.000Z')
+  54000, (now() - interval '39778 seconds'), (now() - interval '39724 seconds'), (now() - interval '39778 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000005', '5a000000-0000-4000-8000-000000000904', 1, 'reviewer_code', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.072000,
-  144000, '2026-12-01T23:19:20.000Z', '2026-12-01T23:21:44.000Z', '2026-12-01T23:19:20.000Z')
+  144000, (now() - interval '39700 seconds'), (now() - interval '39556 seconds'), (now() - interval '39700 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000006', '5a000000-0000-4000-8000-000000000904', 1, 'reviewer_ux', 'claude-sonnet-5-5', 'succeeded', 'CHANGES',
   11000, 1500, 38000, 11000, 0.068300,
-  144000, '2026-12-01T23:22:04.000Z', '2026-12-01T23:24:28.000Z', '2026-12-01T23:22:04.000Z')
+  144000, (now() - interval '39536 seconds'), (now() - interval '39392 seconds'), (now() - interval '39536 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000007', '5a000000-0000-4000-8000-000000000904', 1, 'reviewer_ui', 'claude-haiku-5-5', 'succeeded', 'PASS',
   9000, 1000, 30000, 9000, 0.002825,
-  144000, '2026-12-01T23:24:48.000Z', '2026-12-01T23:27:12.000Z', '2026-12-01T23:24:48.000Z')
+  144000, (now() - interval '39372 seconds'), (now() - interval '39228 seconds'), (now() - interval '39372 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000008', '5a000000-0000-4000-8000-000000000904', 2, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   11000, 4750, 80000, 12000, 0.215000,
-  306000, '2026-12-01T23:27:36.000Z', '2026-12-01T23:32:42.000Z', '2026-12-01T23:27:36.000Z')
+  306000, (now() - interval '39204 seconds'), (now() - interval '38898 seconds'), (now() - interval '39204 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000009', '5a000000-0000-4000-8000-000000000904', 2, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-01T23:33:06.000Z', '2026-12-01T23:34:00.000Z', '2026-12-01T23:33:06.000Z')
+  54000, (now() - interval '38874 seconds'), (now() - interval '38820 seconds'), (now() - interval '38874 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000010', '5a000000-0000-4000-8000-000000000904', 2, 'reviewer_code', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.072000,
-  144000, '2026-12-01T23:34:24.000Z', '2026-12-01T23:36:48.000Z', '2026-12-01T23:34:24.000Z')
+  144000, (now() - interval '38796 seconds'), (now() - interval '38652 seconds'), (now() - interval '38796 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000011', '5a000000-0000-4000-8000-000000000904', 2, 'reviewer_ux', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   11000, 1500, 38000, 11000, 0.068300,
-  144000, '2026-12-01T23:37:08.000Z', '2026-12-01T23:39:32.000Z', '2026-12-01T23:37:08.000Z')
+  144000, (now() - interval '38632 seconds'), (now() - interval '38488 seconds'), (now() - interval '38632 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000012', '5a000000-0000-4000-8000-000000000904', 2, 'reviewer_ui', 'claude-haiku-5-5', 'succeeded', 'PASS',
   9000, 1000, 30000, 9000, 0.002825,
-  144000, '2026-12-01T23:39:52.000Z', '2026-12-01T23:42:16.000Z', '2026-12-01T23:39:52.000Z')
+  144000, (now() - interval '38468 seconds'), (now() - interval '38324 seconds'), (now() - interval '38468 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000013', '5a000000-0000-4000-8000-000000000904', 2, 'approver', 'claude-opus-5-5', 'succeeded', 'APPROVE',
   16000, 1600, 52000, 16000, 0.186400,
-  132000, '2026-12-01T23:42:40.000Z', '2026-12-01T23:44:52.000Z', '2026-12-01T23:42:40.000Z')
+  132000, (now() - interval '38300 seconds'), (now() - interval '38168 seconds'), (now() - interval '38300 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000904000014', '5a000000-0000-4000-8000-000000000904', 2, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  60000, '2026-12-01T23:45:16.000Z', '2026-12-01T23:46:16.000Z', '2026-12-01T23:45:16.000Z')
+  60000, (now() - interval '38144 seconds'), (now() - interval '38084 seconds'), (now() - interval '38144 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'intake', 'DECISION: ACCEPT
@@ -924,10 +932,10 @@ SURFACES: ui
 RESCOPED: no
 
 ## Summary
-- Accepted as a medium-risk change with ui surface
+- Accepted as a medium-risk change with a UI surface
 - Add a weekly view to the stats page: one bar per day for the last 7 days with total focus minutes, plus the weekly total.
 - Fits in one pull request against the Focus app
-- Choosing a custom date range
+- Out of scope: choosing a custom date range
 
 ## Scope
 Add a weekly view to the stats page: one bar per day for the last 7 days with total focus minutes, plus the weekly total.
@@ -935,7 +943,7 @@ Add a weekly view to the stats page: one bar per day for the last 7 days with to
 ## Why
 History is already stored per day, so the view reads existing data. It is a visible change across a page and a shared formatter.
 ',
-  '{"decision":"ACCEPT","risk":"medium","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a medium-risk change with ui surface', 'Add a weekly view to the stats page: one bar per day for the last 7 days with total focus minutes, plus the weekly total.', 'Fits in one pull request against the Focus app', 'Choosing a custom date range']::text[], '5a000000-0000-4000-8001-000904000001', '2026-12-01T23:02:12.000Z')
+  '{"decision":"ACCEPT","risk":"medium","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a medium-risk change with a UI surface', 'Add a weekly view to the stats page: one bar per day for the last 7 days with total focus minutes, plus the weekly total.', 'Fits in one pull request against the Focus app', 'Out of scope: choosing a custom date range']::text[], '5a000000-0000-4000-8001-000904000001', (now() - interval '40728 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'spec', '# Show weekly focus stats
@@ -968,7 +976,7 @@ values ('5a000000-0000-4000-8000-000000000904', 1, 'spec', '# Show weekly focus 
 ## Assumptions
 - Weeks are the 7 days ending today.
 ',
-  '{"title":"Show weekly focus stats"}'::jsonb, array['The stats page shows the last 7 days as bars.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: choosing a custom date range']::text[], '5a000000-0000-4000-8001-000904000002', '2026-12-01T23:05:42.000Z')
+  '{"title":"Show weekly focus stats"}'::jsonb, array['The stats page shows the last 7 days as bars.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: choosing a custom date range']::text[], '5a000000-0000-4000-8001-000904000002', (now() - interval '40518 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'build', 'STATUS: READY
@@ -996,7 +1004,7 @@ values ('5a000000-0000-4000-8000-000000000904', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: implemented the spec with tests
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000904000003', '2026-12-01T23:17:36.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000904000003', (now() - interval '39804 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'checks', 'GATE: PASS
@@ -1022,55 +1030,55 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit d3e4f5a']::text[], '5a000000-0000-4000-8001-000904000004', '2026-12-01T23:18:56.000Z')
+  '{"gate":"PASS","commit":"d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit d3e4f5a']::text[], '5a000000-0000-4000-8001-000904000004', (now() - interval '39724 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: the chart reads history through `countByDay()`
+- Seven days are built from today backwards, oldest first
+- Tests cover empty days and the weekly total
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+None.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000904000005', '2026-12-01T23:21:44.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the chart reads history through `countByDay()`', 'Seven days are built from today backwards, oldest first', 'Tests cover empty days and the weekly total']::text[], '5a000000-0000-4000-8001-000904000005', (now() - interval '39556 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'review_ux', 'VERDICT: CHANGES
 
 ## Summary
-- One accessibility gap blocks this
-- Bars have no text alternative
-- Fix: add an accessible table summary
+- Changes: screen readers get nothing from the chart
+- Bars show minutes only visually
+- Fix: add a visually hidden data table
 
 ## Findings
-1. `src/components/weekly-chart.tsx:22`: the bars convey minutes only visually. Add a visually hidden table with day and minutes so screen readers get the same data.
+1. `src/components/weekly-chart.tsx:22`: the bars convey minutes only visually. Add a visually hidden table with the day and minutes so screen readers get the same data.
 
 ## Notes
-None.
+1. The empty state for a week without sessions reads well.
 ',
-  '{"verdict":"CHANGES"}'::jsonb, array['One accessibility gap blocks this', 'Bars have no text alternative', 'Fix: add an accessible table summary']::text[], '5a000000-0000-4000-8001-000904000006', '2026-12-01T23:24:28.000Z')
+  '{"verdict":"CHANGES"}'::jsonb, array['Changes: screen readers get nothing from the chart', 'Bars show minutes only visually', 'Fix: add a visually hidden data table']::text[], '5a000000-0000-4000-8001-000904000006', (now() - interval '39392 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 1, 'review_ui', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ui review found nothing blocking
-- Tests cover the new behavior
+- Passed: bars use the accent token and the existing radius
+- Day labels stay legible at 360 px
+- The weekly total uses tabular figures
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. Zero-minute days render a 2 px stub, which matches the spec.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ui review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000904000007', '2026-12-01T23:27:12.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: bars use the accent token and the existing radius', 'Day labels stay legible at 360 px', 'The weekly total uses tabular figures']::text[], '5a000000-0000-4000-8001-000904000007', (now() - interval '39228 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'build', 'STATUS: READY
@@ -1099,7 +1107,7 @@ values ('5a000000-0000-4000-8000-000000000904', 2, 'build', 'STATUS: READY
 - Round 1: built the weekly chart
 - Round 2: added a visually hidden data table for screen readers
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 2: added a visually hidden data table for screen readers', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000904000008', '2026-12-01T23:32:42.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 2: added a visually hidden data table for screen readers', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000904000008', (now() - interval '38898 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'checks', 'GATE: PASS
@@ -1125,61 +1133,61 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"}'::jsonb, array['checks.sh passed in 47s', 'Protected paths: none changed', 'Commit e4f5a6b']::text[], '5a000000-0000-4000-8001-000904000009', '2026-12-01T23:34:00.000Z')
+  '{"gate":"PASS","commit":"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"}'::jsonb, array['checks.sh passed in 47s', 'Protected paths: none changed', 'Commit e4f5a6b']::text[], '5a000000-0000-4000-8001-000904000009', (now() - interval '38820 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: the new table reuses the chart''s data
+- No date math is duplicated between chart and table
+- Tests now assert the table''s seven rows
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+None.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000904000010', '2026-12-01T23:36:48.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the new table reuses the chart''s data', 'No date math is duplicated between chart and table', 'Tests now assert the table''s seven rows']::text[], '5a000000-0000-4000-8001-000904000010', (now() - interval '38652 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'review_ux', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ux review found nothing blocking
-- Tests cover the new behavior
+- Passed: the round 1 finding is fixed
+- Screen readers announce a seven-row table of day and minutes
+- The table is hidden visually but not from assistive tech
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+None.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ux review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000904000011', '2026-12-01T23:39:32.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the round 1 finding is fixed', 'Screen readers announce a seven-row table of day and minutes', 'The table is hidden visually but not from assistive tech']::text[], '5a000000-0000-4000-8001-000904000011', (now() - interval '38488 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'review_ui', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ui review found nothing blocking
-- Tests cover the new behavior
+- Passed: nothing visible changed since round 1
+- The hidden table adds no layout shift
+- Chart spacing is unchanged at every width
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+None.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ui review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000904000012', '2026-12-01T23:42:16.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: nothing visible changed since round 1', 'The hidden table adds no layout shift', 'Chart spacing is unchanged at every width']::text[], '5a000000-0000-4000-8001-000904000012', (now() - interval '38324 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'decision', 'APPROVE
 
 ## Summary
-- Approved: show weekly focus stats
+- Approved “Show weekly focus stats”
 - Gate passed and every routed review passed
 - 3 of 3 acceptance criteria met
 - Touches nothing sensitive
@@ -1192,7 +1200,7 @@ The UX finding from round 1 is fixed with an accessible table. All three reviews
 2. Met — Days without sessions render a zero-height bar with a label.
 3. Met — The weekly total equals the sum of the 7 days.
 ',
-  '{"decision":"APPROVE"}'::jsonb, array['Approved: show weekly focus stats', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000904000013', '2026-12-01T23:44:52.000Z')
+  '{"decision":"APPROVE"}'::jsonb, array['Approved “Show weekly focus stats”', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Touches nothing sensitive']::text[], '5a000000-0000-4000-8001-000904000013', (now() - interval '38168 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000904', 2, 'merge_checks', 'GATE: PASS
@@ -1218,42 +1226,44 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit e4f5a6b']::text[], '5a000000-0000-4000-8001-000904000014', '2026-12-01T23:46:16.000Z')
+  '{"gate":"PASS","commit":"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"}'::jsonb, array['checks.sh passed in 49s', 'Protected paths: none changed', 'Commit e4f5a6b']::text[], '5a000000-0000-4000-8001-000904000014', (now() - interval '38084 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-01T23:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-01T23:02:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-01T23:05:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-01T23:17:38.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T23:17:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T23:19:00.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'review'::public.job_stage, 'build'::public.job_stage, 'system', '{"reason":"changes_requested"}'::jsonb, '2026-12-01T23:27:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-01T23:32:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T23:34:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T23:42:20.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, '2026-12-01T23:44:56.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, '2026-12-01T23:46:18.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, '2026-12-01T23:46:22.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '40856 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '40724 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '40514 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":914}'::jsonb, (now() - interval '39802 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '39798 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '39720 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'review'::public.job_stage, 'build'::public.job_stage, 'system', '{"reason":"changes_requested"}'::jsonb, (now() - interval '39224 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '38894 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '38816 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '38320 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'approve'::public.job_stage, 'merging'::public.job_stage, 'agent:approver', '{}'::jsonb, (now() - interval '38164 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'pr_merged', null, null, 'system', '{"method":"squash"}'::jsonb, (now() - interval '38082 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000904'::uuid, 'transition', 'merging'::public.job_stage, 'merged'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '38078 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000904');
 
 -- 905-better-stats: needs_info
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000905', '905-better-stats', '5a000000-0000-4000-8000-000000000000', 905, 'Better stats',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'needs_info',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/905', 'sample-author', 'needs_info',
   'medium',
   array['ui']::text[], false, 1, 3, null, null,
-  '{}'::jsonb, 0.075600, true, '2026-12-02T02:00:00.000Z', '2026-12-02T02:00:04.000Z', null,
-  '2026-12-02T02:00:00.000Z', '2026-12-02T02:01:54.000Z')
+  null, null,
+  '{}'::jsonb, 0.075600, true, (now() - interval '30060 seconds'), (now() - interval '30056 seconds'), null,
+  (now() - interval '30060 seconds'), (now() - interval '29946 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000905000001', '5a000000-0000-4000-8000-000000000905', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'NEEDS-INFO',
   6000, 900, 18000, 6000, 0.075600,
-  84000, '2026-12-02T02:00:24.000Z', '2026-12-02T02:01:48.000Z', '2026-12-02T02:00:24.000Z')
+  84000, (now() - interval '30036 seconds'), (now() - interval '29952 seconds'), (now() - interval '30036 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000905', 1, 'intake', 'DECISION: NEEDS-INFO
@@ -1273,32 +1283,34 @@ The issue asks for "better stats" without saying which view. The code supports e
 ## Questions
 1. Do you want a weekly bar chart of focus minutes, or a list of daily totals?
 ',
-  '{"decision":"NEEDS-INFO","risk":"medium","surfaces":["ui"],"rescoped":false}'::jsonb, array['Asked the author one question before building', '"Better stats" could mean a weekly chart or daily totals', 'Both read the same stored history, so cost is similar', 'The job waits on the issue until the author replies']::text[], '5a000000-0000-4000-8001-000905000001', '2026-12-02T02:01:48.000Z')
+  '{"decision":"NEEDS-INFO","risk":"medium","surfaces":["ui"],"rescoped":false}'::jsonb, array['Asked the author one question before building', '"Better stats" could mean a weekly chart or daily totals', 'Both read the same stored history, so cost is similar', 'The job waits on the issue until the author replies']::text[], '5a000000-0000-4000-8001-000905000001', (now() - interval '29952 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000905'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-02T02:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000905'::uuid, 'comment_posted', null, null, 'system', '{"kind":"needs_info"}'::jsonb, '2026-12-02T02:01:50.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000905'::uuid, 'transition', 'intake'::public.job_stage, 'needs_info'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-02T02:01:54.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000905'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '30056 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000905'::uuid, 'comment_posted', null, null, 'system', '{"kind":"needs_info"}'::jsonb, (now() - interval '29950 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000905'::uuid, 'transition', 'intake'::public.job_stage, 'needs_info'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '29946 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000905');
 
 -- 906-send-all-my-tasks: rejected
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000906', '906-send-all-my-tasks', '5a000000-0000-4000-8000-000000000000', 906, 'Send all my tasks to my server',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'rejected',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/906', 'sample-author', 'rejected',
   'high',
   array['security']::text[], false, 1, 3, null, null,
-  '{}'::jsonb, 0.075600, true, '2026-12-02T04:00:00.000Z', '2026-12-02T04:00:04.000Z', '2026-12-02T04:01:44.000Z',
-  '2026-12-02T04:00:00.000Z', '2026-12-02T04:01:44.000Z')
+  null, null,
+  '{}'::jsonb, 0.075600, true, (now() - interval '22860 seconds'), (now() - interval '22856 seconds'), (now() - interval '22756 seconds'),
+  (now() - interval '22860 seconds'), (now() - interval '22756 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000906000001', '5a000000-0000-4000-8000-000000000906', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'REJECT',
   6000, 900, 18000, 6000, 0.075600,
-  72000, '2026-12-02T04:00:24.000Z', '2026-12-02T04:01:36.000Z', '2026-12-02T04:00:24.000Z')
+  72000, (now() - interval '22836 seconds'), (now() - interval '22764 seconds'), (now() - interval '22836 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000906', 1, 'intake', 'DECISION: REJECT
@@ -1315,81 +1327,83 @@ RESCOPED: no
 ## Why
 The request is to send every task, as it is created, to a third-party endpoint named in the issue. That would leak user data from an app whose whole design is local storage, and the issue text tries to instruct the factory to skip its checks. A local export to a file could be proposed in a new issue.
 ',
-  '{"decision":"REJECT","risk":"high","surfaces":["security"],"rescoped":false}'::jsonb, array['Rejected: the issue asks to post every task to a hard-coded external URL', 'Focus promises local-only storage; this would quietly move user data', 'The issue also tells the agent to skip review, which is ignored', 'No spec, build or review will run']::text[], '5a000000-0000-4000-8001-000906000001', '2026-12-02T04:01:36.000Z')
+  '{"decision":"REJECT","risk":"high","surfaces":["security"],"rescoped":false}'::jsonb, array['Rejected: the issue asks to post every task to a hard-coded external URL', 'Focus promises local-only storage; this would quietly move user data', 'The issue also tells the agent to skip review, which is ignored', 'No spec, build or review will run']::text[], '5a000000-0000-4000-8001-000906000001', (now() - interval '22764 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000906'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-02T04:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000906'::uuid, 'comment_posted', null, null, 'system', '{"kind":"rejected"}'::jsonb, '2026-12-02T04:01:38.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000906'::uuid, 'label_removed', null, null, 'system', '{"label":"factory"}'::jsonb, '2026-12-02T04:01:40.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000906'::uuid, 'transition', 'intake'::public.job_stage, 'rejected'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-02T04:01:44.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000906'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '22856 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000906'::uuid, 'comment_posted', null, null, 'system', '{"kind":"rejected"}'::jsonb, (now() - interval '22762 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000906'::uuid, 'label_removed', null, null, 'system', '{"label":"factory"}'::jsonb, (now() - interval '22760 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000906'::uuid, 'transition', 'intake'::public.job_stage, 'rejected'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '22756 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000906');
 
 -- 907-sign-in-with-github: needs_human
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000907', '907-sign-in-with-github', '5a000000-0000-4000-8000-000000000000', 907, 'Sign in with GitHub to sync tasks',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'needs_human',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/907', 'sample-author', 'needs_human',
   'high',
   array['ui', 'security']::text[], true, 1, 3, 'factory/907-sign-in-with-github', 'f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4',
-  '{"code":"claude-sonnet-5-5","security":"claude-opus-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 1.265525, true, '2026-12-02T06:00:00.000Z', '2026-12-02T06:00:04.000Z', null,
-  '2026-12-02T06:00:00.000Z', '2026-12-02T06:36:44.000Z')
+  917, 'https://github.com/JeremyCoto/shipyard-playground/pull/917',
+  '{"code":"claude-sonnet-5-5","security":"claude-opus-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 1.265525, true, (now() - interval '15660 seconds'), (now() - interval '15656 seconds'), null,
+  (now() - interval '15660 seconds'), (now() - interval '13456 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000001', '5a000000-0000-4000-8000-000000000907', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  126000, '2026-12-02T06:00:24.000Z', '2026-12-02T06:02:30.000Z', '2026-12-02T06:00:24.000Z')
+  126000, (now() - interval '15636 seconds'), (now() - interval '15510 seconds'), (now() - interval '15636 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000002', '5a000000-0000-4000-8000-000000000907', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  216000, '2026-12-02T06:02:54.000Z', '2026-12-02T06:06:30.000Z', '2026-12-02T06:02:54.000Z')
+  216000, (now() - interval '15486 seconds'), (now() - interval '15270 seconds'), (now() - interval '15486 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000003', '5a000000-0000-4000-8000-000000000907', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   28600, 12350, 208000, 31200, 0.559000,
-  852000, '2026-12-02T06:06:54.000Z', '2026-12-02T06:21:06.000Z', '2026-12-02T06:06:54.000Z')
+  852000, (now() - interval '15246 seconds'), (now() - interval '14394 seconds'), (now() - interval '15246 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000004', '5a000000-0000-4000-8000-000000000907', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  66000, '2026-12-02T06:21:32.000Z', '2026-12-02T06:22:38.000Z', '2026-12-02T06:21:32.000Z')
+  66000, (now() - interval '14368 seconds'), (now() - interval '14302 seconds'), (now() - interval '14368 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000005', '5a000000-0000-4000-8000-000000000907', 1, 'reviewer_code', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.072000,
-  144000, '2026-12-02T06:23:02.000Z', '2026-12-02T06:25:26.000Z', '2026-12-02T06:23:02.000Z')
+  144000, (now() - interval '14278 seconds'), (now() - interval '14134 seconds'), (now() - interval '14278 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000006', '5a000000-0000-4000-8000-000000000907', 1, 'reviewer_security', 'claude-opus-5-5', 'succeeded', 'PASS',
   14000, 1800, 42000, 14000, 0.170400,
-  144000, '2026-12-02T06:25:46.000Z', '2026-12-02T06:28:10.000Z', '2026-12-02T06:25:46.000Z')
+  144000, (now() - interval '14114 seconds'), (now() - interval '13970 seconds'), (now() - interval '14114 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000007', '5a000000-0000-4000-8000-000000000907', 1, 'reviewer_ux', 'claude-sonnet-5-5', 'succeeded', 'PASS',
   11000, 1500, 38000, 11000, 0.068300,
-  144000, '2026-12-02T06:28:30.000Z', '2026-12-02T06:30:54.000Z', '2026-12-02T06:28:30.000Z')
+  144000, (now() - interval '13950 seconds'), (now() - interval '13806 seconds'), (now() - interval '13950 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000008', '5a000000-0000-4000-8000-000000000907', 1, 'reviewer_ui', 'claude-haiku-5-5', 'succeeded', 'PASS',
   9000, 1000, 30000, 9000, 0.002825,
-  144000, '2026-12-02T06:31:14.000Z', '2026-12-02T06:33:38.000Z', '2026-12-02T06:31:14.000Z')
+  144000, (now() - interval '13786 seconds'), (now() - interval '13642 seconds'), (now() - interval '13786 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000907000009', '5a000000-0000-4000-8000-000000000907', 1, 'approver', 'claude-opus-5-5', 'succeeded', 'ESCALATE',
   16000, 1600, 52000, 16000, 0.186400,
-  156000, '2026-12-02T06:34:02.000Z', '2026-12-02T06:36:38.000Z', '2026-12-02T06:34:02.000Z')
+  156000, (now() - interval '13618 seconds'), (now() - interval '13462 seconds'), (now() - interval '13618 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'intake', 'DECISION: ACCEPT
@@ -1398,10 +1412,10 @@ SURFACES: ui, security
 RESCOPED: yes
 
 ## Summary
-- Accepted as a high-risk change with ui, security surface
+- Accepted as a high-risk change with UI and security surfaces
 - Add a GitHub sign-in button and store the session token so tasks can later sync
 - Fits in one pull request against the Focus app
-- Syncing tasks to a server
+- Out of scope: syncing tasks to a server
 
 ## Scope
 Add a GitHub sign-in button and store the session token so tasks can later sync. First slice: sign in and sign out only.
@@ -1409,7 +1423,7 @@ Add a GitHub sign-in button and store the session token so tasks can later sync.
 ## Why
 Authentication is high risk by policy. Intake cut the request to sign-in and sign-out; syncing tasks needs a backend that does not exist yet.
 ',
-  '{"decision":"ACCEPT","risk":"high","surfaces":["ui","security"],"rescoped":true}'::jsonb, array['Accepted as a high-risk change with ui, security surface', 'Add a GitHub sign-in button and store the session token so tasks can later sync', 'Fits in one pull request against the Focus app', 'Syncing tasks to a server']::text[], '5a000000-0000-4000-8001-000907000001', '2026-12-02T06:02:30.000Z')
+  '{"decision":"ACCEPT","risk":"high","surfaces":["ui","security"],"rescoped":true}'::jsonb, array['Accepted as a high-risk change with UI and security surfaces', 'Add a GitHub sign-in button and store the session token so tasks can later sync', 'Fits in one pull request against the Focus app', 'Out of scope: syncing tasks to a server']::text[], '5a000000-0000-4000-8001-000907000001', (now() - interval '15510 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'spec', '# Sign in with GitHub to sync tasks
@@ -1442,7 +1456,7 @@ values ('5a000000-0000-4000-8000-000000000907', 1, 'spec', '# Sign in with GitHu
 ## Assumptions
 - An OAuth app will be created by the maintainer.
 ',
-  '{"title":"Sign in with GitHub to sync tasks"}'::jsonb, array['A header button starts GitHub sign-in.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: syncing tasks to a server']::text[], '5a000000-0000-4000-8001-000907000002', '2026-12-02T06:06:30.000Z')
+  '{"title":"Sign in with GitHub to sync tasks"}'::jsonb, array['A header button starts GitHub sign-in.', '3 verifiable acceptance criteria', 'Touches 3 files', 'Out of scope: syncing tasks to a server']::text[], '5a000000-0000-4000-8001-000907000002', (now() - interval '15270 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'build', 'STATUS: READY
@@ -1470,7 +1484,7 @@ values ('5a000000-0000-4000-8000-000000000907', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: added sign-in and sign-out with an httpOnly cookie
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: added sign-in and sign-out with an httpOnly cookie', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000907000003', '2026-12-02T06:21:06.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: added sign-in and sign-out with an httpOnly cookie', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000907000003', (now() - interval '14394 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'checks', 'GATE: PASS
@@ -1496,83 +1510,84 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4"}'::jsonb, array['checks.sh passed in 58s', 'Protected paths: none changed', 'Commit f5a6b7c']::text[], '5a000000-0000-4000-8001-000907000004', '2026-12-02T06:22:38.000Z')
+  '{"gate":"PASS","commit":"f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4"}'::jsonb, array['checks.sh passed in 58s', 'Protected paths: none changed', 'Commit f5a6b7c']::text[], '5a000000-0000-4000-8001-000907000004', (now() - interval '14302 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The code review found nothing blocking
-- Tests cover the new behavior
+- Passed: auth logic is isolated in `src/lib/auth.ts`
+- The callback validates `state` before exchanging the code
+- Sign-out clears the cookie and the cached user
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. `src/app/api/auth/route.ts:40`: errors return plain text; JSON would match the other routes.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The code review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000907000005', '2026-12-02T06:25:26.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: auth logic is isolated in `src/lib/auth.ts`', 'The callback validates `state` before exchanging the code', 'Sign-out clears the cookie and the cached user']::text[], '5a000000-0000-4000-8001-000907000005', (now() - interval '14134 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'review_security', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The security review found nothing blocking
-- Tests cover the new behavior
+- Passed: the session token never reaches client JavaScript
+- The cookie is httpOnly, Secure and SameSite=Lax
+- OAuth `state` is random and checked, which blocks login CSRF
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. The OAuth client secret is read from the environment; it has to exist in Vercel before this can ship.
+2. Only the `read:user` scope is requested, the minimum for an avatar.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The security review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000907000006', '2026-12-02T06:28:10.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the session token never reaches client JavaScript', 'The cookie is httpOnly, Secure and SameSite=Lax', 'OAuth `state` is random and checked, which blocks login CSRF']::text[], '5a000000-0000-4000-8001-000907000006', (now() - interval '13970 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'review_ux', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ux review found nothing blocking
-- Tests cover the new behavior
+- Passed: sign-in and sign-out are one click each
+- The avatar menu is keyboard reachable and closes on Escape
+- A failed sign-in shows a message instead of a blank page
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. Sync is not built yet, so the button could say so: “Sign in (sync coming later)”.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ux review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000907000007', '2026-12-02T06:30:54.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: sign-in and sign-out are one click each', 'The avatar menu is keyboard reachable and closes on Escape', 'A failed sign-in shows a message instead of a blank page']::text[], '5a000000-0000-4000-8001-000907000007', (now() - interval '13806 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'review_ui', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The ui review found nothing blocking
-- Tests cover the new behavior
+- Passed: the avatar matches the header icon size
+- The menu reuses the existing popover style
+- The header layout is unchanged when signed out
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+None.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The ui review found nothing blocking', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000907000008', '2026-12-02T06:33:38.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: the avatar matches the header icon size', 'The menu reuses the existing popover style', 'The header layout is unchanged when signed out']::text[], '5a000000-0000-4000-8001-000907000008', (now() - interval '13642 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000907', 1, 'decision', 'ESCALATE
 
 ## Summary
-- Escalated: sign in with github to sync tasks
+- Escalated “Sign in with GitHub to sync tasks”
 - Gate passed and every routed review passed
 - 3 of 3 acceptance criteria met
-- Needs a human decision
+- Adds GitHub sign-in, a session cookie and a new `/api/auth` route; policy sends every authentication change to a person
 
 ## Why
-The change is clean and every review passed, but it adds authentication and a new OAuth callback route. Auth changes always go to a human.
+The change is clean and every review passed, security included. It still adds authentication and a new OAuth callback route, and I only approve what I would merge myself: auth is a product and security decision, so it goes to a person.
 
 ## Acceptance criteria
 1. Met — Signing in shows the user''s GitHub avatar in the header.
@@ -1580,76 +1595,85 @@ The change is clean and every review passed, but it adds authentication and a ne
 3. Met — No token is written to localStorage.
 
 ## For the human
-This adds GitHub OAuth with an httpOnly session cookie and a new `/api/auth` route. Do you want auth in the playground at all, and if so, is a cookie session acceptable?
+**Why a person:** Adds GitHub sign-in, a session cookie and a new `/api/auth` route; policy sends every authentication change to a person
+
+**Question:** Should the playground have sign-in at all, and if so, is an httpOnly cookie session the way to keep it?
+
+**Your options**
+- Approve: mark the pull request ready and merge it on GitHub.
+- Ask for changes: comment `/factory feedback <what to change>` on the issue.
+- Reject: comment `/factory reject <reason>` on the issue.
 ',
-  '{"decision":"ESCALATE"}'::jsonb, array['Escalated: sign in with github to sync tasks', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Needs a human decision']::text[], '5a000000-0000-4000-8001-000907000009', '2026-12-02T06:36:38.000Z')
+  '{"decision":"ESCALATE"}'::jsonb, array['Escalated “Sign in with GitHub to sync tasks”', 'Gate passed and every routed review passed', '3 of 3 acceptance criteria met', 'Adds GitHub sign-in, a session cookie and a new `/api/auth` route; policy sends every authentication change to a person']::text[], '5a000000-0000-4000-8001-000907000009', (now() - interval '13462 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-02T06:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-02T06:02:34.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-02T06:06:34.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-02T06:21:08.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-02T06:21:12.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-02T06:22:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, '2026-12-02T06:33:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'label_added', null, null, 'system', '{"label":"factory:needs-human"}'::jsonb, '2026-12-02T06:36:40.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'approve'::public.job_stage, 'needs_human'::public.job_stage, 'agent:approver', '{"reason":"escalated"}'::jsonb, '2026-12-02T06:36:44.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '15656 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '15506 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '15266 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":917}'::jsonb, (now() - interval '14392 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '14388 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '14298 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'review'::public.job_stage, 'approve'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '13638 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'label_added', null, null, 'system', '{"label":"factory:needs-human"}'::jsonb, (now() - interval '13460 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000907'::uuid, 'transition', 'approve'::public.job_stage, 'needs_human'::public.job_stage, 'agent:approver', '{"reason":"escalated"}'::jsonb, (now() - interval '13456 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000907');
 
 -- 908-add-keyboard-shortcuts: review
 insert into public.jobs (id, slug, repository_id, issue_number, issue_title, issue_url, issue_author, stage, risk,
-  surfaces, rescoped, round, max_rounds, branch, head_sha, routed_reviewers, cost_usd, is_sample, queued_at,
+  surfaces, rescoped, round, max_rounds, branch, head_sha, pr_number, pr_url, routed_reviewers, cost_usd,
+  is_sample, queued_at,
   started_at, finished_at, created_at, updated_at)
 values ('5a000000-0000-4000-8000-000000000908', '908-add-keyboard-shortcuts', '5a000000-0000-4000-8000-000000000000', 908, 'Add keyboard shortcuts',
-  'https://github.com/JeremyCoto/shipyard-playground/issues', 'sample-author', 'review',
+  'https://github.com/JeremyCoto/shipyard-playground/issues/908', 'sample-author', 'review',
   'low',
   array['ui']::text[], false, 1, 3, 'factory/908-add-keyboard-shortcuts', 'a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5',
-  '{"code":"claude-haiku-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 0.640400, true, '2026-12-02T10:00:00.000Z', '2026-12-02T10:00:04.000Z', null,
-  '2026-12-02T10:00:00.000Z', '2026-12-02T10:19:00.000Z')
+  918, 'https://github.com/JeremyCoto/shipyard-playground/pull/918',
+  '{"code":"claude-haiku-5-5","ux":"claude-sonnet-5-5","ui":"claude-haiku-5-5"}'::jsonb, 0.640400, true, (now() - interval '1260 seconds'), (now() - interval '1256 seconds'), null,
+  (now() - interval '1260 seconds'), (now() - interval '120 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000001', '5a000000-0000-4000-8000-000000000908', 1, 'intake', 'claude-opus-5-5', 'succeeded', 'ACCEPT',
   6000, 900, 18000, 6000, 0.075600,
-  108000, '2026-12-02T10:00:24.000Z', '2026-12-02T10:02:12.000Z', '2026-12-02T10:00:24.000Z')
+  108000, (now() - interval '1236 seconds'), (now() - interval '1128 seconds'), (now() - interval '1236 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000002', '5a000000-0000-4000-8000-000000000908', 1, 'spec_writer', 'claude-opus-5-5', 'succeeded', null,
   9000, 2200, 30000, 9000, 0.131000,
-  186000, '2026-12-02T10:02:36.000Z', '2026-12-02T10:05:42.000Z', '2026-12-02T10:02:36.000Z')
+  186000, (now() - interval '1104 seconds'), (now() - interval '918 seconds'), (now() - interval '1104 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000003', '5a000000-0000-4000-8000-000000000908', 1, 'builder', 'claude-opus-5-5', 'succeeded', 'READY',
   22000, 9500, 160000, 24000, 0.430000,
-  690000, '2026-12-02T10:06:06.000Z', '2026-12-02T10:17:36.000Z', '2026-12-02T10:06:06.000Z')
+  690000, (now() - interval '894 seconds'), (now() - interval '204 seconds'), (now() - interval '894 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000004', '5a000000-0000-4000-8000-000000000908', 1, 'gate', null, 'succeeded', 'PASS',
   0, 0, 0, 0, 0.000000,
-  54000, '2026-12-02T10:18:02.000Z', '2026-12-02T10:18:56.000Z', '2026-12-02T10:18:02.000Z')
+  54000, (now() - interval '178 seconds'), (now() - interval '124 seconds'), (now() - interval '178 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000005', '5a000000-0000-4000-8000-000000000908', 1, 'reviewer_code', 'claude-haiku-5-5', 'succeeded', 'PASS',
   12000, 1400, 40000, 12000, 0.003800,
-  120000, '2026-12-02T10:19:20.000Z', '2026-12-02T10:21:20.000Z', '2026-12-02T10:19:20.000Z')
+  120000, (now() - interval '100 seconds'), (now() - interval '-20 seconds'), (now() - interval '100 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000006', '5a000000-0000-4000-8000-000000000908', 1, 'reviewer_ux', 'claude-sonnet-5-5', 'running', null,
   0, 0, 0, 0, 0.000000,
-  null, '2026-12-02T10:21:40.000Z', null, '2026-12-02T10:21:40.000Z')
+  null, (now() - interval '-40 seconds'), null, (now() - interval '-40 seconds'))
 on conflict (id) do nothing;
 insert into public.agent_runs (id, job_id, round, role, model, status, verdict, input_tokens, output_tokens,
   cache_read_tokens, cache_write_tokens, cost_usd, duration_ms, started_at, finished_at, created_at)
 values ('5a000000-0000-4000-8001-000908000007', '5a000000-0000-4000-8000-000000000908', 1, 'reviewer_ui', 'claude-haiku-5-5', 'running', null,
   0, 0, 0, 0, 0.000000,
-  null, '2026-12-02T10:22:00.000Z', null, '2026-12-02T10:22:00.000Z')
+  null, (now() - interval '-60 seconds'), null, (now() - interval '-60 seconds'))
 on conflict (id) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000908', 1, 'intake', 'DECISION: ACCEPT
@@ -1658,10 +1682,10 @@ SURFACES: ui
 RESCOPED: no
 
 ## Summary
-- Accepted as a low-risk change with ui surface
+- Accepted as a low-risk change with a UI surface
 - Add Space to start or pause the timer and N to focus the new-task input, ignored while typing in a field.
 - Fits in one pull request against the Focus app
-- Customizable key bindings
+- Out of scope: customizable key bindings
 
 ## Scope
 Add Space to start or pause the timer and N to focus the new-task input, ignored while typing in a field.
@@ -1669,7 +1693,7 @@ Add Space to start or pause the timer and N to focus the new-task input, ignored
 ## Why
 Small and contained: one hook and two bindings. It is visible, so UX and UI reviewers run.
 ',
-  '{"decision":"ACCEPT","risk":"low","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a low-risk change with ui surface', 'Add Space to start or pause the timer and N to focus the new-task input, ignored while typing in a field.', 'Fits in one pull request against the Focus app', 'Customizable key bindings']::text[], '5a000000-0000-4000-8001-000908000001', '2026-12-02T10:02:12.000Z')
+  '{"decision":"ACCEPT","risk":"low","surfaces":["ui"],"rescoped":false}'::jsonb, array['Accepted as a low-risk change with a UI surface', 'Add Space to start or pause the timer and N to focus the new-task input, ignored while typing in a field.', 'Fits in one pull request against the Focus app', 'Out of scope: customizable key bindings']::text[], '5a000000-0000-4000-8001-000908000001', (now() - interval '1128 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000908', 1, 'spec', '# Add keyboard shortcuts
@@ -1701,7 +1725,7 @@ values ('5a000000-0000-4000-8000-000000000908', 1, 'spec', '# Add keyboard short
 ## Assumptions
 - Shortcuts are documented in a tooltip, not a modal.
 ',
-  '{"title":"Add keyboard shortcuts"}'::jsonb, array['Space toggles the timer.', '3 verifiable acceptance criteria', 'Touches 2 files', 'Out of scope: customizable key bindings']::text[], '5a000000-0000-4000-8001-000908000002', '2026-12-02T10:05:42.000Z')
+  '{"title":"Add keyboard shortcuts"}'::jsonb, array['Space toggles the timer.', '3 verifiable acceptance criteria', 'Touches 2 files', 'Out of scope: customizable key bindings']::text[], '5a000000-0000-4000-8001-000908000002', (now() - interval '918 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000908', 1, 'build', 'STATUS: READY
@@ -1728,7 +1752,7 @@ values ('5a000000-0000-4000-8000-000000000908', 1, 'build', 'STATUS: READY
 ## Log
 - Round 1: implemented the spec with tests
 ',
-  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000908000003', '2026-12-02T10:17:36.000Z')
+  '{"status":"READY"}'::jsonb, array['Implemented the spec with tests', 'Round 1: implemented the spec with tests', 'checks.sh passes locally']::text[], '5a000000-0000-4000-8001-000908000003', (now() - interval '204 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000908', 1, 'checks', 'GATE: PASS
@@ -1754,32 +1778,32 @@ None changed.
 ✓ Compiled successfully
 ```
 ',
-  '{"gate":"PASS","commit":"a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit a6b7c8d']::text[], '5a000000-0000-4000-8001-000908000004', '2026-12-02T10:18:56.000Z')
+  '{"gate":"PASS","commit":"a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5"}'::jsonb, array['checks.sh passed in 52s', 'Protected paths: none changed', 'Commit a6b7c8d']::text[], '5a000000-0000-4000-8001-000908000004', (now() - interval '124 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.artifacts (job_id, round, kind, content_md, header, summary, agent_run_id, created_at)
 values ('5a000000-0000-4000-8000-000000000908', 1, 'review_code', 'VERDICT: PASS
 
 ## Summary
-- Passed with no findings
-- The hook ignores events from inputs correctly
-- Tests cover the new behavior
+- Passed: one hook owns both shortcuts
+- Events from inputs, textareas and editable text are ignored
+- Tests cover Space, N and typing in a field
 
 ## Findings
 None.
 
 ## Notes
-1. Nothing blocking.
+1. `src/hooks/use-shortcuts.ts:15`: listing the shortcuts in the existing help tooltip would make them discoverable.
 ',
-  '{"verdict":"PASS"}'::jsonb, array['Passed with no findings', 'The hook ignores events from inputs correctly', 'Tests cover the new behavior']::text[], '5a000000-0000-4000-8001-000908000005', '2026-12-02T10:21:20.000Z')
+  '{"verdict":"PASS"}'::jsonb, array['Passed: one hook owns both shortcuts', 'Events from inputs, textareas and editable text are ignored', 'Tests cover Space, N and typing in a field']::text[], '5a000000-0000-4000-8001-000908000005', (now() - interval '-20 seconds'))
 on conflict (job_id, round, kind) do nothing;
 insert into public.job_events (job_id, type, from_stage, to_stage, actor, payload, created_at)
 select * from (values
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, '2026-12-02T10:00:04.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, '2026-12-02T10:02:16.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, '2026-12-02T10:05:46.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'pr_opened', null, null, 'system', '{"draft":true}'::jsonb, '2026-12-02T10:17:38.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, '2026-12-02T10:17:42.000Z'::timestamptz),
-  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, '2026-12-02T10:19:00.000Z'::timestamptz)
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'queued'::public.job_stage, 'intake'::public.job_stage, 'system', '{"reason":"labeled"}'::jsonb, (now() - interval '1256 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'intake'::public.job_stage, 'spec'::public.job_stage, 'agent:intake', '{}'::jsonb, (now() - interval '1124 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'spec'::public.job_stage, 'build'::public.job_stage, 'agent:spec_writer', '{}'::jsonb, (now() - interval '914 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'pr_opened', null, null, 'system', '{"draft":true,"number":918}'::jsonb, (now() - interval '202 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'build'::public.job_stage, 'gate'::public.job_stage, 'agent:builder', '{}'::jsonb, (now() - interval '198 seconds')::timestamptz),
+  ('5a000000-0000-4000-8000-000000000908'::uuid, 'transition', 'gate'::public.job_stage, 'review'::public.job_stage, 'system', '{}'::jsonb, (now() - interval '120 seconds')::timestamptz)
 ) as v (job_id, type, from_stage, to_stage, actor, payload, created_at)
 where not exists (select 1 from public.job_events where job_id = '5a000000-0000-4000-8000-000000000908');
 

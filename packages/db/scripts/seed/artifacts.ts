@@ -16,6 +16,14 @@ export interface Story {
 }
 
 const surfacesLine = (s: Story) => (s.surfaces.length === 0 ? "none" : s.surfaces.join(", "))
+
+const SURFACE_NAME: Record<string, string> = { ui: "UI", security: "security" }
+
+/** "a UI surface", "UI and security surfaces": the surfaces as a reader would say them. */
+function surfacesPhrase(s: Story): string {
+  const names = s.surfaces.map((surface) => SURFACE_NAME[surface] ?? surface)
+  return names.length === 1 ? `a ${names.join("")} surface` : `${names.join(" and ")} surfaces`
+}
 const list = (items: readonly string[], numbered = true) =>
   items.map((v, i) => (numbered ? `${i + 1}. ${v}` : `- ${v}`)).join("\n")
 
@@ -26,10 +34,10 @@ SURFACES: ${surfacesLine(s)}
 RESCOPED: ${rescoped ? "yes" : "no"}
 
 ## Summary
-- Accepted as a ${s.risk}-risk change${s.surfaces.length ? ` with ${surfacesLine(s)} surface` : ""}
+- Accepted as a ${s.risk}-risk change${s.surfaces.length ? ` with ${surfacesPhrase(s)}` : ""}
 - ${s.scope.split(". ")[0]}
 - Fits in one pull request against the Focus app
-- ${s.outOfScope}
+- Out of scope: ${lowerFirst(s.outOfScope)}
 
 ## Scope
 ${s.scope}
@@ -37,6 +45,11 @@ ${s.scope}
 ## Why
 ${s.why}
 `
+}
+
+/** Lowercases only the first letter, so acronyms such as UI keep their case. */
+function lowerFirst(text: string): string {
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`
 }
 
 export function spec(s: Story): string {
@@ -48,7 +61,7 @@ export function spec(s: Story): string {
 - ${s.requirements[0] ?? s.title}
 - ${s.criteria.length} verifiable acceptance criteria
 - Touches ${s.files.length} file${s.files.length === 1 ? "" : "s"}
-- Out of scope: ${s.outOfScope.toLowerCase()}
+- Out of scope: ${lowerFirst(s.outOfScope)}
 
 ## Requirements
 ${list(s.requirements)}
@@ -127,42 +140,70 @@ ${tail}
 `
 }
 
-export function review(
-  verdict: "PASS" | "CHANGES",
-  summary: readonly string[],
-  finding?: string,
-): string {
-  return `VERDICT: ${verdict}
+export interface ReviewNotes {
+  readonly verdict: "PASS" | "CHANGES"
+  readonly summary: readonly string[]
+  /** `path:line`: problem and fix, one per line. None when the reviewer found nothing. */
+  readonly findings?: readonly string[]
+  /** Non-blocking observations. */
+  readonly notes?: readonly string[]
+}
+
+export function review(r: ReviewNotes): string {
+  return `VERDICT: ${r.verdict}
 
 ## Summary
-${list(summary, false)}
+${list(r.summary, false)}
 
 ## Findings
-${finding ?? "None."}
+${r.findings?.length ? list(r.findings) : "None."}
 
 ## Notes
-${verdict === "PASS" ? "1. Nothing blocking." : "None."}
+${r.notes?.length ? list(r.notes) : "None."}
 `
+}
+
+/** What the approver hands a person when it escalates. */
+export interface Escalation {
+  /** One sentence: why policy sends this to a person. */
+  readonly reason: string
+  /** The concrete question the person answers. */
+  readonly question: string
 }
 
 export function decision(
   kind: "APPROVE" | "ESCALATE",
   s: Story,
   why: string,
-  question?: string,
+  escalation?: Escalation,
 ): string {
+  const verb = kind === "APPROVE" ? "Approved" : "Escalated"
   return `${kind}
 
 ## Summary
-- ${kind === "APPROVE" ? "Approved" : "Escalated"}: ${s.title.toLowerCase()}
+- ${verb} “${s.title}”
 - Gate passed and every routed review passed
 - ${s.criteria.length} of ${s.criteria.length} acceptance criteria met
-- ${kind === "APPROVE" ? "Touches nothing sensitive" : "Needs a human decision"}
+- ${escalation ? escalation.reason : "Touches nothing sensitive"}
 
 ## Why
 ${why}
 
 ## Acceptance criteria
 ${s.criteria.map((c, i) => `${i + 1}. Met — ${c}`).join("\n")}
-${question ? `\n## For the human\n${question}\n` : ""}`
+${
+  escalation
+    ? `
+## For the human
+**Why a person:** ${escalation.reason}
+
+**Question:** ${escalation.question}
+
+**Your options**
+- Approve: mark the pull request ready and merge it on GitHub.
+- Ask for changes: comment \`/factory feedback <what to change>\` on the issue.
+- Reject: comment \`/factory reject <reason>\` on the issue.
+`
+    : ""
+}`
 }

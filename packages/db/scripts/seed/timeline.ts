@@ -58,6 +58,8 @@ export interface SeedJob {
   routed: Record<string, string>
   branch: string | null
   headSha: string | null
+  /** Set when the draft pull request is opened. */
+  prNumber: number | null
   queuedAt: Date
   startedAt: Date | null
   finishedAt: Date | null
@@ -66,6 +68,7 @@ export interface SeedJob {
   events: SeedEvent[]
 }
 
+const PR_OFFSET = 10
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
@@ -102,6 +105,7 @@ export class Timeline {
       routed: {},
       branch: null,
       headSha: null,
+      prNumber: null,
       queuedAt,
       startedAt: null,
       finishedAt: null,
@@ -136,6 +140,11 @@ export class Timeline {
   }
 
   event(type: string, actor: string, payload: Record<string, unknown> = {}): this {
+    if (type === "pr_opened") {
+      // Issues and pull requests share GitHub's numbering; samples keep theirs apart by 10.
+      this.job.prNumber = this.job.story.issue + PR_OFFSET
+      payload = { ...payload, number: this.job.prNumber }
+    }
     this.job.events.push({
       type,
       from: null,

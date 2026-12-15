@@ -136,8 +136,184 @@ const stories = {
   },
 } satisfies Record<string, a.Story>
 
-const reviewPass = (what: string) =>
-  a.review("PASS", ["Passed with no findings", what, "Tests cover the new behavior"])
+type Reviews = Record<string, a.ReviewNotes>
+
+/** Every reviewer's own findings, in their specialty, per job and round. */
+const REVIEWS = {
+  reset: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: `reset()` is small and covered",
+        "It reuses the store's existing stop path",
+        "Two new tests, one per behaviour in the spec",
+      ],
+      notes: [
+        "`src/lib/timer-store.ts:48`: `reset()` and `pause()` both clear the interval; a shared `stopTicking()` would remove that duplication later.",
+      ],
+    },
+  },
+  theme: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: theme state lives in one small module",
+        "The inline script runs before hydration, so there is no flash",
+        "localStorage access is guarded for private browsing",
+      ],
+      notes: [
+        "`src/lib/theme.ts:12`: the storage key `focus-theme` is repeated in the inline script; export it as a constant.",
+      ],
+    },
+    ux: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the toggle is reachable and announced",
+        "`aria-pressed` reflects the current theme",
+        "The focus ring stays visible in both themes",
+      ],
+      notes: [
+        "A tooltip on the icon button would help: a sun or moon alone is ambiguous for some people.",
+      ],
+    },
+    ui: {
+      verdict: "PASS",
+      summary: [
+        "Passed: both themes use the existing tokens",
+        "The toggle matches the header icon buttons (32 px, same radius)",
+        "No layout shift when the icon swaps",
+      ],
+      notes: [
+        "Card borders read slightly faint in the light theme; worth a follow-up token tweak.",
+      ],
+    },
+  },
+  persist: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: history writes are append-only and guarded",
+        "Corrupt JSON now falls back to an empty history",
+        "`countByDay()` groups by local date, as the spec says",
+      ],
+      notes: [
+        "`src/lib/history.ts:31`: history grows without a limit; capping it at a year is worth its own issue.",
+      ],
+    },
+  },
+  weeklyRound1: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the chart reads history through `countByDay()`",
+        "Seven days are built from today backwards, oldest first",
+        "Tests cover empty days and the weekly total",
+      ],
+    },
+    ux: {
+      verdict: "CHANGES",
+      summary: [
+        "Changes: screen readers get nothing from the chart",
+        "Bars show minutes only visually",
+        "Fix: add a visually hidden data table",
+      ],
+      findings: [
+        "`src/components/weekly-chart.tsx:22`: the bars convey minutes only visually. Add a visually hidden table with the day and minutes so screen readers get the same data.",
+      ],
+      notes: ["The empty state for a week without sessions reads well."],
+    },
+    ui: {
+      verdict: "PASS",
+      summary: [
+        "Passed: bars use the accent token and the existing radius",
+        "Day labels stay legible at 360 px",
+        "The weekly total uses tabular figures",
+      ],
+      notes: ["Zero-minute days render a 2 px stub, which matches the spec."],
+    },
+  },
+  weeklyRound2: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the new table reuses the chart's data",
+        "No date math is duplicated between chart and table",
+        "Tests now assert the table's seven rows",
+      ],
+    },
+    ux: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the round 1 finding is fixed",
+        "Screen readers announce a seven-row table of day and minutes",
+        "The table is hidden visually but not from assistive tech",
+      ],
+    },
+    ui: {
+      verdict: "PASS",
+      summary: [
+        "Passed: nothing visible changed since round 1",
+        "The hidden table adds no layout shift",
+        "Chart spacing is unchanged at every width",
+      ],
+    },
+  },
+  auth: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: auth logic is isolated in `src/lib/auth.ts`",
+        "The callback validates `state` before exchanging the code",
+        "Sign-out clears the cookie and the cached user",
+      ],
+      notes: [
+        "`src/app/api/auth/route.ts:40`: errors return plain text; JSON would match the other routes.",
+      ],
+    },
+    security: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the session token never reaches client JavaScript",
+        "The cookie is httpOnly, Secure and SameSite=Lax",
+        "OAuth `state` is random and checked, which blocks login CSRF",
+      ],
+      notes: [
+        "The OAuth client secret is read from the environment; it has to exist in Vercel before this can ship.",
+        "Only the `read:user` scope is requested, the minimum for an avatar.",
+      ],
+    },
+    ux: {
+      verdict: "PASS",
+      summary: [
+        "Passed: sign-in and sign-out are one click each",
+        "The avatar menu is keyboard reachable and closes on Escape",
+        "A failed sign-in shows a message instead of a blank page",
+      ],
+      notes: ["Sync is not built yet, so the button could say so: “Sign in (sync coming later)”."],
+    },
+    ui: {
+      verdict: "PASS",
+      summary: [
+        "Passed: the avatar matches the header icon size",
+        "The menu reuses the existing popover style",
+        "The header layout is unchanged when signed out",
+      ],
+    },
+  },
+  shortcuts: {
+    code: {
+      verdict: "PASS",
+      summary: [
+        "Passed: one hook owns both shortcuts",
+        "Events from inputs, textareas and editable text are ignored",
+        "Tests cover Space, N and typing in a field",
+      ],
+      notes: [
+        "`src/hooks/use-shortcuts.ts:15`: listing the shortcuts in the existing help tooltip would make them discoverable.",
+      ],
+    },
+  },
+} satisfies Record<string, Reviews>
 
 function happyPath(
   t: Timeline,
@@ -167,16 +343,13 @@ function happyPath(
   return t
 }
 
-function reviewRound(
-  t: Timeline,
-  reviewers: Record<string, string>,
-  verdicts: Record<string, string> = {},
-): Timeline {
+function reviewRound(t: Timeline, reviewers: Record<string, string>, reviews: Reviews): Timeline {
   for (const [kind, model] of Object.entries(reviewers)) {
-    const content = verdicts[kind] ?? reviewPass(`The ${kind} review found nothing blocking`)
+    const notes = reviews[kind]
+    if (!notes) throw new Error(`${t.job.slug}: no ${kind} review written`)
     t.run(`reviewer_${kind}` as "reviewer_code", model, 2.4, {
       kind: `review_${kind}` as "review_code",
-      content,
+      content: a.review(notes),
     })
   }
   return t
@@ -210,7 +383,7 @@ export function buildSampleJobs(): SeedJob[] {
       "3f9a1c2e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
       14,
     )
-    reviewRound(t, r)
+    reviewRound(t, r, REVIEWS.reset)
     merge(
       t,
       s,
@@ -227,7 +400,7 @@ export function buildSampleJobs(): SeedJob[] {
     const r = { code: R.haiku, ux: R.sonnet, ui: R.haiku }
     const sha = "8c2d4e6f0a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d"
     const t = happyPath(new Timeline(902, s, at(3)), s, r, sha, 18)
-    reviewRound(t, r)
+    reviewRound(t, r, REVIEWS.theme)
     merge(
       t,
       s,
@@ -288,7 +461,7 @@ export function buildSampleJobs(): SeedJob[] {
         content: a.checks("PASS", good, PASS_TAIL(16), 41),
       })
       .move("review", "system")
-    reviewRound(t, r)
+    reviewRound(t, r, REVIEWS.persist)
     merge(
       t,
       s,
@@ -306,17 +479,7 @@ export function buildSampleJobs(): SeedJob[] {
     const sha1 = "d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2"
     const sha2 = "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"
     const t = happyPath(new Timeline(904, s, at(9)), s, r, sha1, 20)
-    reviewRound(t, r, {
-      ux: a.review(
-        "CHANGES",
-        [
-          "One accessibility gap blocks this",
-          "Bars have no text alternative",
-          "Fix: add an accessible table summary",
-        ],
-        "1. `src/components/weekly-chart.tsx:22`: the bars convey minutes only visually. Add a visually hidden table with day and minutes so screen readers get the same data.",
-      ),
-    })
+    reviewRound(t, r, REVIEWS.weeklyRound1)
     t.move("build", "system", { reason: "changes_requested" }, 2)
       .run(
         "builder",
@@ -338,7 +501,7 @@ export function buildSampleJobs(): SeedJob[] {
         content: a.checks("PASS", sha2, PASS_TAIL(22), 47),
       })
       .move("review", "system")
-    reviewRound(t, r)
+    reviewRound(t, r, REVIEWS.weeklyRound2)
     merge(
       t,
       s,
@@ -436,15 +599,20 @@ The request is to send every task, as it is created, to a third-party endpoint n
       .move("gate", "agent:builder")
       .run("gate", null, 1.1, { kind: "checks", content: a.checks("PASS", sha, PASS_TAIL(24), 58) })
       .move("review", "system")
-    reviewRound(t, r)
+    reviewRound(t, r, REVIEWS.auth)
     t.move("approve", "system")
       .run("approver", M.approver, 2.6, {
         kind: "decision",
         content: a.decision(
           "ESCALATE",
           s,
-          "The change is clean and every review passed, but it adds authentication and a new OAuth callback route. Auth changes always go to a human.",
-          "This adds GitHub OAuth with an httpOnly session cookie and a new `/api/auth` route. Do you want auth in the playground at all, and if so, is a cookie session acceptable?",
+          "The change is clean and every review passed, security included. It still adds authentication and a new OAuth callback route, and I only approve what I would merge myself: auth is a product and security decision, so it goes to a person.",
+          {
+            reason:
+              "Adds GitHub sign-in, a session cookie and a new `/api/auth` route; policy sends every authentication change to a person",
+            question:
+              "Should the playground have sign-in at all, and if so, is an httpOnly cookie session the way to keep it?",
+          },
         ),
       })
       .event("label_added", "system", { label: "factory:needs-human" })
@@ -465,7 +633,7 @@ The request is to send every task, as it is created, to a third-party endpoint n
     )
     t.run("reviewer_code", R.haiku, 2.0, {
       kind: "review_code",
-      content: reviewPass("The hook ignores events from inputs correctly"),
+      content: a.review(REVIEWS.shortcuts.code),
     })
       .run("reviewer_ux", R.sonnet, 0, undefined, { status: "running" })
       .run("reviewer_ui", R.haiku, 0, undefined, { status: "running" })

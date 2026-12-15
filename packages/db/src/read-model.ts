@@ -56,6 +56,30 @@ export async function listRunSummaries(
     .orderBy(asc(agentRuns.startedAt))
 }
 
+export interface AskSourceRow {
+  jobId: string
+  kind: string
+  content: string
+}
+
+const ASK_KINDS = ["intake", "build", "decision"] as const
+
+/**
+ * The artifacts that explain why the given jobs wait on a person (intake's questions, a blocked
+ * build, the approver's escalation), oldest first.
+ */
+export async function listAskSources(
+  db: Database,
+  jobIds: readonly string[],
+): Promise<AskSourceRow[]> {
+  if (jobIds.length === 0) return []
+  return db
+    .select({ jobId: artifacts.jobId, kind: artifacts.kind, content: artifacts.contentMd })
+    .from(artifacts)
+    .where(and(inArray(artifacts.jobId, [...jobIds]), inArray(artifacts.kind, [...ASK_KINDS])))
+    .orderBy(asc(artifacts.createdAt))
+}
+
 /** Public KPIs; samples are excluded by the view itself. */
 export async function getMetrics(db: Database): Promise<MetricsRow> {
   const [row] = await db.select().from(publicMetrics)
