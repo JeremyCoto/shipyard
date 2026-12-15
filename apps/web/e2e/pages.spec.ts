@@ -127,8 +127,10 @@ test.describe("polish", () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/")
     const glance = page.getByRole("region", { name: "At a glance" })
-    await expect(glance.getByText("Needs a person")).toBeVisible()
-    await expect(glance.locator("dd")).toHaveText(["1", "2", "4"])
+    await expect(glance.getByText("Waiting on a person")).toBeVisible()
+    await expect(glance.locator("[data-stat-value]")).toHaveText(["1", "2", "4"])
+    // The two kinds of waiting add up to the number, so it explains itself.
+    await expect(glance.getByText("1 decision · 1 missing info")).toBeVisible()
     await expect(glance.getByRole("link", { name: /#908/ })).toHaveAttribute("href", /\/jobs\/908-/)
     // The buttons sit under the text, not floating at the far edge.
     const statement = await page.getByRole("heading", { level: 1 }).boundingBox()

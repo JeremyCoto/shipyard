@@ -37,15 +37,27 @@ test("pipeline nodes are buttons that filter and accept arrow keys", async ({ pa
   await expect(page.getByText("filter: none")).toBeVisible()
 })
 
-test("pipeline switches to the vertical layout on small screens", async ({ page }) => {
+test("pipeline becomes a compact two-column grid, in reading order, on small screens", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto("/design")
   const group = page.getByRole("group", { name: "Factory pipeline" })
-  const intake = group.getByRole("button", { name: /^Intake \d/ })
-  const spec = group.getByRole("button", { name: /^Spec writer \d/ })
-  const [a, b] = [await intake.boundingBox(), await spec.boundingBox()]
-  expect(a && b && b.y > a.y + a.height).toBe(true)
-  expect(a && b && Math.abs(a.x - b.x) < 2).toBe(true)
+  const box = (name: RegExp) => group.getByRole("button", { name }).boundingBox()
+  const [intake, spec, build] = [
+    await box(/^Intake \d/),
+    await box(/^Spec writer \d/),
+    await box(/^Builder \d/),
+  ]
+  // Intake and Spec writer share the first row; Builder starts the second, under Intake.
+  expect(intake && spec && Math.abs(intake.y - spec.y) < 1 && spec.x > intake.x).toBe(true)
+  expect(intake && build && build.y > intake.y + intake.height).toBe(true)
+  expect(intake && build && Math.abs(intake.x - build.x) < 1).toBe(true)
+  // Every node stays inside the screen.
+  for (const node of await group.getByRole("button").filter({ visible: true }).all()) {
+    const b = await node.boundingBox()
+    expect(b && b.x >= 0 && b.x + b.width <= 360).toBe(true)
+  }
 })
 
 test("reduced motion stops pulses and hides the ping", async ({ page }) => {
