@@ -80,7 +80,8 @@ async function BoardContent({ searchParams }: BoardPageProps) {
         <div className="flex flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b gutter-x py-2">
             <BoardFilterBar filters={filters} showingSamples={includeSamples} />
-            <div className="ml-auto flex items-center gap-3">
+            {/* As tall as the arrows, so they can appear once measured without moving anything. */}
+            <div className="ml-auto flex min-h-8 items-center gap-3">
               <BoardScrollButtons />
               <p role="status" className="text-footnote whitespace-nowrap text-text-muted">
                 Showing {visible.length} of {jobs.length} jobs

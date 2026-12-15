@@ -9,7 +9,7 @@ export type SyncedScroll = ReturnType<typeof useScrollEdges<HTMLDivElement>>
 
 /**
  * A sideways scroller whose arrows live outside it, in a header or toolbar, so they never
- * cover the content. The arrows only exist while part of the content is out of view.
+ * cover the content. The arrows only show while part of the content is out of view.
  */
 export function createSyncedScroll(subject: string) {
   const Context = createContext<SyncedScroll | null>(null)
@@ -26,10 +26,16 @@ export function createSyncedScroll(subject: string) {
 
   function Buttons() {
     const scroll = useContext(Context)
-    if (!scroll || (!scroll.edges.left && !scroll.edges.right)) return null
+    if (!scroll) return null
     const { edges, scrollByPage } = scroll
+    // Kept in the layout but hidden while everything fits, so measuring the scroller never
+    // moves the toolbar (no layout shift) when the arrows turn out to be needed.
+    const needed = edges.left || edges.right
     return (
-      <div className="flex items-center gap-1">
+      <div
+        aria-hidden={needed ? undefined : true}
+        className={cn("flex items-center gap-1", !needed && "invisible")}
+      >
         <ScrollButton
           label={`Scroll ${subject} left`}
           disabled={!edges.left}

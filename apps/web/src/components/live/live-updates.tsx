@@ -11,9 +11,12 @@ import { changeKey, describeChange, RecentKeys } from "@/lib/live"
 import { getBrowserSupabase } from "@/lib/supabase/browser"
 import { cn } from "@/lib/utils"
 
-type Status = "connecting" | "live" | "reconnecting" | "offline"
+const STATUSES = ["connecting", "live", "reconnecting", "offline"] as const
+type Status = (typeof STATUSES)[number]
 
 const REFRESH_DEBOUNCE_MS = 350
+/** A first connection that takes longer than this is reported as offline until it lands. */
+const CONNECT_TIMEOUT_MS = 10_000
 /** How long Next.js keeps a fully prefetched page (staleTimes.static, 5 minutes by default). */
 const PREFETCH_TTL_MS = 5 * 60 * 1000
 const LIVE_TABLES = ["jobs", "agent_runs", "job_events"] as const
@@ -57,6 +60,13 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
     if (!supabase) return
     let timer: ReturnType<typeof setTimeout> | undefined
     let wasDisconnected = false
+    // "Reconnecting" only after a real drop: failed attempts before the first connection are
+    // still connecting. Callbacks after cleanup (a remount in development) are ignored.
+    let connectedOnce = false
+    let disposed = false
+    const connectTimer = setTimeout(() => {
+      if (!connectedOnce && !disposed) setStatus("offline")
+    }, CONNECT_TIMEOUT_MS)
     const refresh = () => {
       clearTimeout(timer)
       timer = setTimeout(() => {
@@ -89,18 +99,24 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, onChange)
     }
     channel.subscribe((state) => {
+      if (disposed) return
       if (state === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
+        connectedOnce = true
+        clearTimeout(connectTimer)
         setStatus("live")
         // Changes made while disconnected were not delivered: refetch once.
         if (wasDisconnected) refresh()
         wasDisconnected = false
         return
       }
+      if (!connectedOnce) return
       wasDisconnected = true
       setStatus(state === REALTIME_SUBSCRIBE_STATES.CLOSED ? "offline" : "reconnecting")
     })
 
     return () => {
+      disposed = true
+      clearTimeout(connectTimer)
       clearTimeout(timer)
       void supabase.removeChannel(channel)
     }
@@ -125,7 +141,19 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
             status === "offline" && "bg-idle",
           )}
         />
-        <span>{STATUS_TEXT[status]}</span>
+        {/* Every label shares one grid cell, so the badge is as wide as the longest and never
+            resizes (no layout shift) when the connection state changes. */}
+        <span className="inline-grid">
+          {STATUSES.map((s) => (
+            <span
+              key={s}
+              aria-hidden={s !== status}
+              className={cn("[grid-area:1/1]", s !== status && "invisible")}
+            >
+              {STATUS_TEXT[s]}
+            </span>
+          ))}
+        </span>
         <span className="sr-only"> updates</span>
       </span>
       <p aria-live="polite" className="sr-only">
