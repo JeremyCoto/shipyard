@@ -50,6 +50,8 @@ interface PipelineNodeProps {
   /** Called when the visitor points at or focuses the node, before any click. */
   onIntent?: () => void
   reviewers?: Record<ReviewerKind, StageTone>
+  /** One line, for the stacked phone layout: the reviewer chips are only read aloud. */
+  compact?: boolean
   className?: string
 }
 
@@ -61,6 +63,7 @@ export function PipelineNode({
   onSelect,
   onIntent,
   reviewers,
+  compact = false,
   className,
 }: PipelineNodeProps) {
   const reduce = useReducedMotion()
@@ -80,7 +83,8 @@ export function PipelineNode({
       onPointerEnter={onIntent}
       onFocus={onIntent}
       className={cn(
-        "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 py-3 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        compact ? "min-h-11 justify-center py-2" : "py-3",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
         selected && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
@@ -94,7 +98,7 @@ export function PipelineNode({
           )}
           <span className={cn("relative size-2 rounded-full", DOT_TONE[state.tone])} />
         </span>
-        <span className="text-footnote font-semibold whitespace-nowrap">{label}</span>
+        <span className="truncate text-footnote font-semibold whitespace-nowrap">{label}</span>
         <motion.span
           key={state.count}
           initial={reduce ? false : { scale: 0.6, opacity: 0 }}
@@ -112,7 +116,7 @@ export function PipelineNode({
         {hint}
         {reviewerText}
       </span>
-      {reviewers && (
+      {reviewers && !compact && (
         <span aria-hidden className="flex flex-wrap gap-1">
           {REVIEWER_KINDS.map((kind) => (
             <span

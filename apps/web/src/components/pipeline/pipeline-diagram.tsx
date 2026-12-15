@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDown, ChevronUp, RotateCcw } from "lucide-react"
+import { ChevronUp, RotateCcw } from "lucide-react"
 import type { KeyboardEvent } from "react"
 import { edgeMask, useScrollEdges } from "@/hooks/use-scroll-edges"
 import { cn } from "@/lib/utils"
@@ -43,7 +43,7 @@ export function PipelineDiagram({
   onIntent,
   className,
 }: PipelineDiagramProps) {
-  const node = (id: PipelineNodeId, extra?: string) => {
+  const node = (id: PipelineNodeId, compact = false) => {
     const meta = PIPELINE_NODES.find((n) => n.id === id)
     if (!meta) return null
     return (
@@ -67,7 +67,7 @@ export function PipelineDiagram({
             }
           : {})}
         {...(id === "review" ? { reviewers: state.reviewers } : {})}
-        {...(extra ? { className: extra } : {})}
+        compact={compact}
       />
     )
   }
@@ -125,25 +125,21 @@ export function PipelineDiagram({
         </div>
       </div>
 
-      {/* Narrow containers: the same line, top to bottom. */}
-      <ol className="mx-auto flex max-w-md flex-col items-stretch gap-2 @min-[40rem]:hidden">
-        {(["intake", "spec", "build", "gate", "review", "approve"] as const).map((id) => (
-          <li key={id} className="flex flex-col items-center gap-2">
-            {node(id)}
-            {id === "review" && (
-              <p className="flex items-center gap-2 font-mono text-caption text-warning">
-                <RotateCcw aria-hidden className="size-3" />
-                fail / changes → back to Builder · max {maxRounds} rounds
-              </p>
-            )}
-            <ArrowDown aria-hidden className="size-4 text-text-muted" />
-          </li>
-        ))}
-        <li className="grid grid-cols-1 gap-2 @min-[22rem]:grid-cols-2">
-          {node("merge")}
-          {node("needs_human")}
-        </li>
-      </ol>
+      {/* Narrow containers: the same stages in reading order, two to a row, so the jobs below
+          stay on the first screen of a phone. */}
+      <div className="flex flex-col gap-3 @min-[40rem]:hidden">
+        <ol className="grid grid-cols-2 gap-2">
+          {PIPELINE_NODES.map((meta) => (
+            <li key={meta.id} className="min-w-0">
+              {node(meta.id, true)}
+            </li>
+          ))}
+        </ol>
+        <p className="flex items-center gap-2 font-mono text-caption text-warning">
+          <RotateCcw aria-hidden className="size-3 shrink-0" />
+          {loopLabel} · back to Builder
+        </p>
+      </div>
     </div>
   )
 }
