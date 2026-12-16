@@ -31,8 +31,8 @@ export class Harness {
     this.gh.permissions.set("maintainer", "admin")
     this.gh.permissions.set("triager", "triage")
     this.gh.permissions.set("reader", "read")
-    // Each test brings its own jobs; capacity is tested on its own in the admission suite.
-    await settingsRepo.update(this.t.db, { concurrency: 20 }, "test")
+    // Each test brings its own jobs; capacity and spend caps are tested on their own.
+    await settingsRepo.update(this.t.db, { concurrency: 20, totalBudgetUsd: null }, "test")
   }
 
   async stop(): Promise<void> {

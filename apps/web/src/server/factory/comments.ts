@@ -8,17 +8,27 @@ function link(siteUrl: string, slug: string): string {
 export function queuedComment(
   siteUrl: string,
   slug: string,
-  waitingFor: "capacity" | "paused" | "budget" | null,
+  waitingFor: "capacity" | "paused" | "spend_cap" | "budget" | null,
 ) {
   const reason =
     waitingFor === "paused"
       ? "The factory is paused, so this issue is queued until an operator resumes it."
-      : waitingFor === "budget"
-        ? "Today's spending limit is reached, so this issue is queued until tomorrow."
-        : waitingFor === "capacity"
-          ? "Other jobs are running, so this issue is queued and starts when a slot frees up."
-          : "Intake is reading this issue now."
+      : waitingFor === "spend_cap"
+        ? "The factory has reached its total spending cap, so this issue is queued until an operator raises it."
+        : waitingFor === "budget"
+          ? "Today's spending limit is reached, so this issue is queued until tomorrow."
+          : waitingFor === "capacity"
+            ? "Other jobs are running, so this issue is queued and starts when a slot frees up."
+            : "Intake is reading this issue now."
   return `**Shipyard picked this up.** ${reason}\n\n${link(siteUrl, slug)}`
+}
+
+export function spendCapComment(siteUrl: string, slug: string, role: string) {
+  return (
+    `**Shipyard stopped before the ${role} run.** The factory has reached its total spending cap, ` +
+    `so no model was called. Once an operator raises the cap, comment \`/factory retry\` to continue.` +
+    `\n\n${link(siteUrl, slug)}`
+  )
 }
 
 export function notAllowedComment(login: string) {

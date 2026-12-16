@@ -14,7 +14,8 @@ import {
 } from "@shipyard/github"
 import { agentRunsRepo, jobsRepo, outboxRepo, type JobRow } from "@shipyard/db"
 import { randomUUID } from "node:crypto"
-import { pullRequestBody } from "./comments"
+import { spendCapReached } from "./budget"
+import { pullRequestBody, spendCapComment } from "./comments"
 import type { FactoryContext } from "./context"
 import { toOutbox, type Effect } from "./effects"
 import { moveJob } from "./move"
@@ -108,6 +109,11 @@ async function dispatch(
   const run = await agentRunsRepo.findById(deps.ctx.db, effect.agentRunId)
   // A run cancelled or finished before its dispatch went out needs no workflow.
   if (run?.status !== "queued") return
+  // Every model call is checked against the lifetime cap; the gate runs scripts and costs nothing.
+  if (run.role !== "gate" && (await spendCapReached(deps.ctx.db))) {
+    await holdForSpendCap(deps.ctx, job, run.id, run.role)
+    return
+  }
   // Always run the base branch's workflow: a job branch can never change how it is judged.
   await dispatchWorkflow(deps.gh, repoRef(deps.ctx), {
     workflow: deps.workflow,
@@ -120,6 +126,27 @@ async function dispatch(
       mode: effect.mode,
       branch: job.branch ?? "",
     },
+  })
+}
+
+/** Cancels the run before it reaches a model and tells the issue how to resume. */
+async function holdForSpendCap(ctx: FactoryContext, job: JobRow, runId: string, role: string) {
+  await ctx.db.transaction(async (tx) => {
+    const locked = await jobsRepo.lockById(tx, job.id)
+    const run = await agentRunsRepo.findById(tx, runId)
+    if (run?.status !== "queued") return
+    await agentRunsRepo.finish(tx, run.id, { status: "cancelled", error: "spend_cap" })
+    const step = randomUUID()
+    const effects: Effect[] = [
+      {
+        kind: "comment",
+        issue: locked.issueNumber,
+        key: `spend-cap-${step.slice(0, 8)}`,
+        body: spendCapComment(ctx.siteUrl, locked.slug, role.replace("_", " ")),
+      },
+      { kind: "add_labels", issue: locked.issueNumber, labels: [ctx.config.labels.needs_human] },
+    ]
+    await outboxRepo.enqueue(tx, toOutbox(locked.id, step, effects))
   })
 }
 

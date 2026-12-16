@@ -1,8 +1,9 @@
 import { agentRunsRepo, jobsRepo, settingsRepo, type Database } from "@shipyard/db"
 import type { FactoryContext } from "./context"
+import { spendCapReached } from "./budget"
 import { moveJob } from "./move"
 
-type WaitReason = "paused" | "budget" | "capacity"
+type WaitReason = "paused" | "spend_cap" | "budget" | "capacity"
 
 export interface AdmissionResult {
   admitted: string[]
@@ -16,8 +17,8 @@ function startOfUtcDay(now: Date): Date {
 }
 
 /**
- * Moves the oldest queued jobs into intake while the kill switch is off, today's spend is under
- * budget and a concurrency slot is free (ADR-012). An advisory lock serialises admissions, so two
+ * Moves the oldest queued jobs into intake while the kill switch is off, total and today's spend
+ * are under their caps and a concurrency slot is free (ADR-012). An advisory lock serialises admissions, so two
  * webhooks arriving together cannot both take the last slot.
  */
 export async function admitQueued(
@@ -30,7 +31,7 @@ export async function admitQueued(
     if (queued.length === 0) return { admitted: [], waitingFor: null }
 
     const waitingFor = await blocker(tx, now)
-    if (waitingFor === "paused" || waitingFor === "budget") return { admitted: [], waitingFor }
+    if (waitingFor !== null) return { admitted: [], waitingFor }
 
     const settings = await settingsRepo.get(tx)
     const free = Math.max(0, settings.concurrency - (await jobsRepo.countActive(tx)))
@@ -52,6 +53,7 @@ export async function admitQueued(
 async function blocker(db: Database, now: Date): Promise<WaitReason | null> {
   const settings = await settingsRepo.get(db)
   if (settings.paused) return "paused"
+  if (await spendCapReached(db)) return "spend_cap"
   const spent = await agentRunsRepo.spendSince(db, startOfUtcDay(now))
   return spent >= settings.dailyBudgetUsd ? "budget" : null
 }
