@@ -98,7 +98,7 @@ describe("waitingOnPerson", () => {
 })
 
 describe("summarizeLine", () => {
-  it("splits the line into working, waiting and merged, and finds the last move", () => {
+  it("splits the line into working, queued, waiting and merged, and finds the last move", () => {
     const at = (stage: Stage, updatedAt: string) => ({ stage, updatedAt })
     const summary = summarizeLine([
       at("build", "2026-12-01T10:00:00Z"),
@@ -109,7 +109,8 @@ describe("summarizeLine", () => {
       at("rejected", "2026-12-01T07:00:00Z"),
     ])
     expect(summary).toEqual({
-      inFlight: 2,
+      inFlight: 1,
+      queued: 1,
       waiting: 2,
       waitingDecision: 1,
       waitingInfo: 1,
@@ -121,6 +122,7 @@ describe("summarizeLine", () => {
   it("has nothing to report on an empty line", () => {
     expect(summarizeLine([])).toEqual({
       inFlight: 0,
+      queued: 0,
       waiting: 0,
       waitingDecision: 0,
       waitingInfo: 0,

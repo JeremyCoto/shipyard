@@ -101,6 +101,8 @@ export function waitingOnPerson<T extends { stage: Stage }>(jobs: readonly T[]):
 export interface LineSummary<T> {
   /** Jobs an agent or script is working on right now. */
   inFlight: number
+  /** Jobs waiting for a slot: paused factory, concurrency cap or daily budget. */
+  queued: number
   /** Jobs waiting on a person: decisions (Needs human) plus answers (Needs info). */
   waiting: number
   waitingDecision: number
@@ -117,12 +119,14 @@ export function summarizeLine<T extends { stage: Stage; updatedAt: string }>(
   const waiting = waitingOnPerson(jobs).length
   const waitingDecision = jobs.filter((job) => job.stage === "needs_human").length
   const finished = jobs.filter((job) => columnOf(job.stage) === "done")
+  const queued = jobs.filter((job) => job.stage === "queued").length
   const latest = jobs.reduce<T | null>(
     (best, job) => (best === null || job.updatedAt > best.updatedAt ? job : best),
     null,
   )
   return {
-    inFlight: jobs.length - waiting - finished.length,
+    inFlight: jobs.length - waiting - finished.length - queued,
+    queued,
     waiting,
     waitingDecision,
     waitingInfo: waiting - waitingDecision,

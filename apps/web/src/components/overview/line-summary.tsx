@@ -18,9 +18,18 @@ export async function LineSummary() {
   await connection()
   const includeSamples = await resolveIncludeSamples(undefined)
   const jobs = await getJobCards(includeSamples)
-  const { inFlight, waiting, waitingDecision, waitingInfo, merged, latest } = summarizeLine(jobs)
+  const { inFlight, queued, waiting, waitingDecision, waitingInfo, merged, latest } =
+    summarizeLine(jobs)
   const stats = [
-    { label: "In flight", value: inFlight, alert: false, detail: "Agents or checks at work" },
+    {
+      label: "In flight",
+      value: inFlight,
+      alert: false,
+      detail:
+        queued > 0
+          ? `Agents or checks at work · ${String(queued)} queued`
+          : "Agents or checks at work",
+    },
     {
       label: "Waiting on a person",
       value: waiting,
