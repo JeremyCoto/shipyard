@@ -1,2 +1,11 @@
-/** Package name, exported so the workspace wiring can be verified end to end. */
-export const PACKAGE_NAME = "@shipyard/github"
+export {
+  createGitHubApp,
+  type GitHubApp,
+  type GitHubAppOptions,
+  type GitHubClient,
+  type GitHubLog,
+} from "./client"
+export { githubStatus, isNotFound } from "./errors"
+export { COMMENT_MARKER, commentKeyMarker, hasKey, withMarkers } from "./marker"
+export * from "./services"
+export { signWebhookBody, verifyWebhookSignature } from "./signature"
