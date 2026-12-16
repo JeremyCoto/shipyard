@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     // Unit tests never read real credentials; env.test.ts covers validation explicitly.
-    env: { SKIP_ENV_VALIDATION: "1" },
+    env: { SKIP_ENV_VALIDATION: "1", LOG_LEVEL: "silent" },
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
       provider: "v8",
