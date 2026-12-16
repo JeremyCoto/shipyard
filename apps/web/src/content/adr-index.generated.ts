@@ -94,7 +94,7 @@ export const ADR_INDEX: readonly AdrSummary[] = [
   {
     "slug": "012-budget-and-kill-switch",
     "number": "012",
-    "title": "Daily budget, concurrency cap and kill switch",
+    "title": "Spending caps, concurrency cap and kill switch",
     "status": "accepted",
     "date": "2026-12-10",
     "summary": "Agent runs cost real money and a public entry point can be abused."
