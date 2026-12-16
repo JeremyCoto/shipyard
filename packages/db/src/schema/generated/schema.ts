@@ -234,6 +234,32 @@ export const agentRuns = pgTable(
   ],
 )
 
+export const factorySettings = pgTable(
+  "factory_settings",
+  {
+    id: boolean().default(true).primaryKey().notNull(),
+    paused: boolean().default(false).notNull(),
+    concurrency: integer().default(2).notNull(),
+    dailyBudgetUsd: numeric("daily_budget_usd", { precision: 10, scale: 2 })
+      .default("10")
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedBy: text("updated_by"),
+    totalBudgetUsd: numeric("total_budget_usd", { precision: 10, scale: 2 }).default("5"),
+  },
+  (_table) => [
+    check("factory_settings_id_check", sql`CHECK (id)`),
+    check("factory_settings_concurrency_check", sql`(concurrency >= 1) AND (concurrency <= 20)`),
+    check("factory_settings_daily_budget_usd_check", sql`daily_budget_usd > (0)::numeric`),
+    check(
+      "factory_settings_total_budget_usd_check",
+      sql`(total_budget_usd IS NULL) OR (total_budget_usd > (0)::numeric)`,
+    ),
+  ],
+)
+
 export const artifacts = pgTable(
   "artifacts",
   {
@@ -326,27 +352,6 @@ export const webhookDeliveries = pgTable(
       "webhook_deliveries_status_check",
       sql`status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text])`,
     ),
-  ],
-)
-
-export const factorySettings = pgTable(
-  "factory_settings",
-  {
-    id: boolean().default(true).primaryKey().notNull(),
-    paused: boolean().default(false).notNull(),
-    concurrency: integer().default(2).notNull(),
-    dailyBudgetUsd: numeric("daily_budget_usd", { precision: 10, scale: 2 })
-      .default("10")
-      .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
-      .defaultNow()
-      .notNull(),
-    updatedBy: text("updated_by"),
-  },
-  (_table) => [
-    check("factory_settings_id_check", sql`CHECK (id)`),
-    check("factory_settings_concurrency_check", sql`(concurrency >= 1) AND (concurrency <= 20)`),
-    check("factory_settings_daily_budget_usd_check", sql`daily_budget_usd > (0)::numeric`),
   ],
 )
 
