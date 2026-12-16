@@ -3,7 +3,7 @@ import { and, asc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
 import type { Database } from "../client"
 import { DatabaseError } from "../errors"
 import type { AgentRunRow } from "../rows"
-import { agentRuns } from "../schema"
+import { agentRuns, jobs } from "../schema"
 
 export interface NewAgentRun {
   readonly jobId: string
@@ -115,6 +115,29 @@ export async function listActive(db: Database, jobId: string, role: AgentRole, r
     )
 }
 
+/** The run a GitHub Actions run is bound to, once its runner has called start. */
+export async function findByGithubRunId(db: Database, githubRunId: number) {
+  const [row] = await db
+    .select()
+    .from(agentRuns)
+    .where(eq(agentRuns.githubRunId, githubRunId))
+    .limit(1)
+  return row
+}
+
+/** Runs dispatched but never started within `minutes`: the workflow failed before reporting in. */
+export async function listNeverStarted(db: Database, minutes: number): Promise<AgentRunRow[]> {
+  return db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.status, "queued"),
+        lt(agentRuns.createdAt, sql`now() - make_interval(mins => ${minutes})`),
+      ),
+    )
+}
+
 /** Running runs that exceeded their role's timeout. */
 export async function listTimedOut(
   db: Database,
@@ -132,11 +155,12 @@ export async function listTimedOut(
     .where(and(eq(agentRuns.status, "running"), or(...conditions)))
 }
 
-/** USD spent by runs that finished at or after `since`. */
+/** USD spent by real runs that finished at or after `since`. Sample runs cost nothing. */
 export async function spendSince(db: Database, since: Date): Promise<number> {
   const [row] = await db
     .select({ total: sql<string>`coalesce(sum(${agentRuns.costUsd}), 0)` })
     .from(agentRuns)
-    .where(gte(agentRuns.finishedAt, since.toISOString()))
+    .innerJoin(jobs, eq(jobs.id, agentRuns.jobId))
+    .where(and(gte(agentRuns.finishedAt, since.toISOString()), eq(jobs.isSample, false)))
   return Number(row?.total ?? 0)
 }

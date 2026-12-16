@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { DatabaseError } from "./errors"
 import { OUTBOX_MAX_ATTEMPTS, outboxBackoffMs } from "./outbox-policy"
@@ -64,6 +64,40 @@ describe("jobs", () => {
     const queued = await jobs.listQueued(t.db, 100)
     expect(queued.map((j) => j.id)).toContain(b.id)
     expect(queued.map((j) => j.id)).not.toContain(a.id)
+  })
+})
+
+describe("sample jobs stay out of capacity and spend", () => {
+  it("never counts a sample job as active, queued or spending", async () => {
+    const before = {
+      active: await jobs.countActive(t.db),
+      queued: (await jobs.listQueued(t.db, 100)).length,
+      spend: await agentRuns.spendSince(t.db, new Date(Date.now() - 60_000)),
+    }
+    const { job } = await makeJob(t.db)
+    await t.db.execute(sql`update public.jobs set is_sample = true where id = ${job.id}`)
+    expect((await jobs.listQueued(t.db, 100)).length).toBe(before.queued)
+    await jobs.transition(t.db, { jobId: job.id, to: "intake", actor: "system" })
+    expect(await jobs.countActive(t.db)).toBe(before.active)
+    const run = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "intake",
+      model: null,
+    })
+    await agentRuns.finish(t.db, run.id, { status: "succeeded", costUsd: 3 })
+    expect(await agentRuns.spendSince(t.db, new Date(Date.now() - 60_000))).toBe(before.spend)
+  })
+})
+
+describe("job lookups by pull request and branch", () => {
+  it("finds the live job of a PR, and the latest job of a branch", async () => {
+    const { repo, job } = await makeJob(t.db)
+    await jobs.update(t.db, job.id, { prNumber: 501, branch: "factory/x" })
+    expect((await jobs.findLiveByPr(t.db, repo.id, 501))?.id).toBe(job.id)
+    expect(await jobs.findLiveByPr(t.db, repo.id, 502)).toBeUndefined()
+    expect((await jobs.findLatestByBranch(t.db, repo.id, "factory/x"))?.id).toBe(job.id)
+    expect(await jobs.findLatestByBranch(t.db, repo.id, "factory/y")).toBeUndefined()
   })
 })
 
@@ -139,6 +173,34 @@ describe("agent runs and cost", () => {
     await expect(t.db.transaction((tx) => agentRuns.lockById(tx, MISSING))).rejects.toThrow(
       /not found/,
     )
+  })
+})
+
+describe("agent run lookups", () => {
+  it("finds a run by its GitHub run, and lists runs that never started", async () => {
+    const { job } = await makeJob(t.db)
+    const run = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "intake",
+      model: null,
+    })
+    await agentRuns.markRunning(t.db, run.id, { runId: 7001, runUrl: "https://x" })
+    expect((await agentRuns.findByGithubRunId(t.db, 7001))?.id).toBe(run.id)
+    expect(await agentRuns.findByGithubRunId(t.db, 7002)).toBeUndefined()
+
+    const stale = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "spec_writer",
+      model: null,
+    })
+    await t.db.execute(
+      sql`update public.agent_runs set created_at = now() - interval '30 minutes' where id = ${stale.id}`,
+    )
+    const ids = (await agentRuns.listNeverStarted(t.db, 20)).map((r) => r.id)
+    expect(ids).toContain(stale.id)
+    expect(ids).not.toContain(run.id)
   })
 })
 

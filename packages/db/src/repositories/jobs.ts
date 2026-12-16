@@ -1,5 +1,5 @@
 import type { Stage } from "@shipyard/core"
-import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm"
 import type { Database } from "../client"
 import { DatabaseError, postgresMessage } from "../errors"
 import type { JobRow, NewJob } from "../rows"
@@ -38,6 +38,33 @@ export async function findLiveByIssue(db: Database, repositoryId: string, issueN
         notInArray(jobs.stage, ["merged", "rejected"]),
       ),
     )
+    .limit(1)
+  return row
+}
+
+/** The live job whose pull request is `prNumber`. */
+export async function findLiveByPr(db: Database, repositoryId: string, prNumber: number) {
+  const [row] = await db
+    .select()
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.repositoryId, repositoryId),
+        eq(jobs.prNumber, prNumber),
+        notInArray(jobs.stage, ["merged", "rejected"]),
+      ),
+    )
+    .limit(1)
+  return row
+}
+
+/** The most recent job built on `branch` (deployments report a branch, not a job). */
+export async function findLatestByBranch(db: Database, repositoryId: string, branch: string) {
+  const [row] = await db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.repositoryId, repositoryId), eq(jobs.branch, branch)))
+    .orderBy(desc(jobs.createdAt))
     .limit(1)
   return row
 }
@@ -108,21 +135,21 @@ export async function transition(db: Database, input: TransitionInput): Promise<
   return row
 }
 
-/** Jobs currently using a concurrency slot. */
+/** Real jobs currently using a concurrency slot. Sample jobs never hold one. */
 export async function countActive(db: Database): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(jobs)
-    .where(inArray(jobs.stage, ACTIVE_STAGES))
+    .where(and(inArray(jobs.stage, ACTIVE_STAGES), eq(jobs.isSample, false)))
   return row?.count ?? 0
 }
 
-/** Oldest queued jobs first. */
+/** Oldest real queued jobs first. */
 export async function listQueued(db: Database, limit: number): Promise<JobRow[]> {
   return db
     .select()
     .from(jobs)
-    .where(eq(jobs.stage, "queued"))
+    .where(and(eq(jobs.stage, "queued"), eq(jobs.isSample, false)))
     .orderBy(asc(jobs.queuedAt))
     .limit(limit)
 }
