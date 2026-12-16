@@ -1,0 +1,73 @@
+{
+  "concurrency": 2,
+  "max_rounds": 3,
+  "base_branch": "main",
+  "merge_method": "squash",
+  "labels": {
+    "queue": "factory",
+    "needs_info": "factory:needs-info",
+    "needs_human": "factory:needs-human"
+  },
+  "models": {
+    "intake": "claude-opus-5-5",
+    "spec": "claude-sonnet-5-5",
+    "builder": "claude-sonnet-5-5",
+    "approver": "claude-opus-5-5"
+  },
+  "routing": {
+    "low": {
+      "code": "claude-haiku-5-5"
+    },
+    "medium": {
+      "code": "claude-sonnet-5-5"
+    },
+    "high": {
+      "code": "claude-sonnet-5-5"
+    }
+  },
+  "surface_reviewers": {
+    "ui": {
+      "ux": "claude-sonnet-5-5",
+      "ui": "claude-haiku-5-5"
+    },
+    "security": {
+      "security": "claude-opus-5-5"
+    }
+  },
+  "protected_paths": ["factory/**", ".factory/**", ".github/workflows/**"],
+  "timeouts_minutes": {
+    "intake": 10,
+    "spec_writer": 15,
+    "builder": 45,
+    "gate": 20,
+    "reviewer_code": 15,
+    "reviewer_security": 20,
+    "reviewer_ux": 20,
+    "reviewer_ui": 15,
+    "approver": 15
+  },
+  "daily_budget_usd": 5,
+  "prices_usd_per_mtok": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 20,
+      "cache_write_5m": 5,
+      "cache_write_1h": 8,
+      "cache_read": 0.2
+    },
+    "claude-sonnet-5-5": {
+      "input": 2,
+      "output": 10,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4,
+      "cache_read": 0.1
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2,
+      "cache_read": 0.01
+    }
+  }
+}

@@ -1,0 +1,188 @@
+# Shipyard execution plane. The control plane dispatches one run per agent run; every run
+# authenticates back with its OIDC token (no shared secret) and runs the base branch's runner,
+# prompts and checks, so a job branch can never change how it is built or judged.
+name: factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Shipyard job id
+        required: true
+        type: string
+      agent_run_id:
+        description: Shipyard agent run id
+        required: true
+        type: string
+      role:
+        description: Agent role
+        required: true
+        type: string
+      round:
+        description: Round number
+        required: true
+        type: string
+      mode:
+        description: normal or merge
+        required: true
+        type: string
+      branch:
+        description: Job branch (empty before the first build)
+        required: false
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: shipyard-${{ inputs.job_id }}-${{ inputs.role }}
+  cancel-in-progress: false
+
+env:
+  SHIPYARD_URL: ${{ vars.SHIPYARD_URL }}
+  SHIPYARD_JOB_ID: ${{ inputs.job_id }}
+  SHIPYARD_AGENT_RUN_ID: ${{ inputs.agent_run_id }}
+  SHIPYARD_MODEL_CLIENT: ${{ vars.SHIPYARD_MODEL_CLIENT || 'fake' }}
+  SHIPYARD_BASE_DIR: .shipyard/base
+  SHIPYARD_WORK_DIR: .shipyard
+  RUNNER: .shipyard/base/factory/runner.mjs
+  CLAUDE_CODE_VERSION: 2.1.351
+
+jobs:
+  # Intake, spec writer, reviewers and approver: read the repo, never write to it.
+  agent:
+    if: inputs.role != 'builder' && inputs.role != 'gate'
+    name: ${{ inputs.role }} · round ${{ inputs.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the job
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .shipyard/base/.nvmrc
+      - name: Start
+        run: node "$RUNNER" start
+      - name: Read the job context
+        run: node "$RUNNER" context
+      - name: Install Claude Code
+        if: env.SHIPYARD_MODEL_CLIENT == 'claude'
+        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Run the agent
+        env:
+          ANTHROPIC_API_KEY: ${{ env.SHIPYARD_MODEL_CLIENT == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: node "$RUNNER" agent
+      - name: Report the result
+        run: node "$RUNNER" complete
+      - name: Report a failed step
+        if: failure()
+        env:
+          ROLE: ${{ inputs.role }}
+        run: node "$RUNNER" fail "The $ROLE workflow failed before it could report"
+
+  # The builder is the only role that may push, and only its own branch.
+  builder:
+    if: inputs.role == 'builder'
+    name: builder · round ${{ inputs.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Switch to the job branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          case "$BRANCH" in factory/*) ;; *) echo "Not a factory branch: $BRANCH"; exit 1 ;; esac
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -B "$BRANCH"
+          fi
+          git config user.name "shipyard-factory[bot]"
+          git config user.email "shipyard-factory@users.noreply.github.com"
+      - name: Start
+        run: node "$RUNNER" start
+      - name: Read the job context
+        run: node "$RUNNER" context
+      - name: Install Claude Code
+        if: env.SHIPYARD_MODEL_CLIENT == 'claude'
+        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Build
+        env:
+          ANTHROPIC_API_KEY: ${{ env.SHIPYARD_MODEL_CLIENT == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: node "$RUNNER" agent
+      - name: Report the result
+        run: node "$RUNNER" complete
+      - name: Report a failed step
+        if: failure()
+        run: node "$RUNNER" fail "The builder workflow failed before it could report"
+
+  # The gate runs the base branch's checks.sh inside the job's tree. No model, no write access.
+  gate:
+    if: inputs.role == 'gate'
+    name: gate · round ${{ inputs.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the job
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .shipyard/base/.nvmrc
+          cache: pnpm
+      - name: Start
+        run: node "$RUNNER" start
+      - name: Read the job context
+        run: node "$RUNNER" context
+      # The branch's own code runs here, so this step starts without the OIDC request
+      # credentials: nothing it runs can mint a token and speak for the gate.
+      - name: Run the gate
+        run: exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$RUNNER" gate
+      - name: Report the result
+        run: node "$RUNNER" complete
+      - name: Report a failed step
+        if: failure()
+        run: node "$RUNNER" fail "The gate workflow failed before it could report"
