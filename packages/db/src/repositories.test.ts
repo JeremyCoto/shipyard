@@ -90,6 +90,44 @@ describe("sample jobs stay out of capacity and spend", () => {
   })
 })
 
+describe("total spend", () => {
+  it("adds up every real run ever finished, ignoring samples and unfinished runs", async () => {
+    const before = await agentRuns.spendTotal(t.db)
+    const { job } = await makeJob(t.db)
+    const old = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "intake",
+      model: null,
+    })
+    await agentRuns.finish(t.db, old.id, { status: "succeeded", costUsd: 1.5 })
+    // A run from long ago still counts: the cap is lifetime, not daily.
+    await t.db.execute(
+      sql`update public.agent_runs set finished_at = now() - interval '400 days' where id = ${old.id}`,
+    )
+    const failed = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "spec_writer",
+      model: null,
+    })
+    await agentRuns.finish(t.db, failed.id, { status: "failed", costUsd: 0.25 })
+    await agentRuns.create(t.db, { jobId: job.id, round: 1, role: "builder", model: null })
+    expect(await agentRuns.spendTotal(t.db)).toBeCloseTo(before + 1.75, 6)
+
+    const { job: sample } = await makeJob(t.db)
+    await t.db.execute(sql`update public.jobs set is_sample = true where id = ${sample.id}`)
+    const sampleRun = await agentRuns.create(t.db, {
+      jobId: sample.id,
+      round: 1,
+      role: "intake",
+      model: null,
+    })
+    await agentRuns.finish(t.db, sampleRun.id, { status: "succeeded", costUsd: 9 })
+    expect(await agentRuns.spendTotal(t.db)).toBeCloseTo(before + 1.75, 6)
+  })
+})
+
 describe("admission lock", () => {
   it("is taken inside a transaction and released with it", async () => {
     await t.db.transaction(async (tx) => {
@@ -362,6 +400,7 @@ describe("deliveries, settings and repositories", () => {
       paused: false,
       concurrency: 2,
       dailyBudgetUsd: 10,
+      totalBudgetUsd: 5,
     })
     expect(
       await settings.update(t.db, { paused: true, dailyBudgetUsd: 12.5 }, "JeremyCoto"),
@@ -373,7 +412,21 @@ describe("deliveries, settings and repositories", () => {
     expect(await settings.update(t.db, { concurrency: 3 }, "JeremyCoto")).toMatchObject({
       concurrency: 3,
       dailyBudgetUsd: 12.5,
+      totalBudgetUsd: 5,
     })
+    expect(await settings.update(t.db, { totalBudgetUsd: 7.25 }, "JeremyCoto")).toMatchObject({
+      totalBudgetUsd: 7.25,
+    })
+    expect(await settings.update(t.db, { totalBudgetUsd: null }, "JeremyCoto")).toMatchObject({
+      totalBudgetUsd: null,
+    })
+    await settings.update(t.db, { totalBudgetUsd: 5 }, "JeremyCoto")
+  })
+
+  it("refuses a total cap that is not positive", async () => {
+    await expect(
+      t.db.execute(sql`update public.factory_settings set total_budget_usd = 0`),
+    ).rejects.toThrow()
   })
 
   it("fails loudly when the settings row is missing", async () => {

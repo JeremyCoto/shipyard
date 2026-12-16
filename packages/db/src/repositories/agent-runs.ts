@@ -164,6 +164,16 @@ export async function listTimedOut(
 }
 
 /** USD spent by real runs that finished at or after `since`. Sample runs cost nothing. */
+/** Every real run's cost since the factory started: what the lifetime cap is checked against. */
+export async function spendTotal(db: Database): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${agentRuns.costUsd}), 0)` })
+    .from(agentRuns)
+    .innerJoin(jobs, eq(jobs.id, agentRuns.jobId))
+    .where(eq(jobs.isSample, false))
+  return Number(row?.total ?? 0)
+}
+
 export async function spendSince(db: Database, since: Date): Promise<number> {
   const [row] = await db
     .select({ total: sql<string>`coalesce(sum(${agentRuns.costUsd}), 0)` })
