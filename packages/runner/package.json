@@ -12,13 +12,20 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests",
-    "test:coverage": "vitest run --coverage --passWithNoTests"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "bundle": "node scripts/bundle.mjs",
+    "check:bundle": "node scripts/bundle.mjs --check"
+  },
+  "dependencies": {
+    "@shipyard/core": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@shipyard/config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "esbuild": "0.28.2",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

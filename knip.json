@@ -16,6 +16,9 @@
     "packages/config": {
       "entry": ["test/**/*.test.ts"]
     },
+    "packages/runner": {
+      "entry": ["src/bin.ts", "src/**/*.test.ts", "scripts/*.mjs"]
+    },
     "packages/*": {
       "entry": ["src/**/*.test.ts", "scripts/**/*.{ts,mts}"]
     }
