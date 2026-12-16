@@ -1,4 +1,4 @@
-import { desc, eq, gte, sql } from "drizzle-orm"
+import { and, desc, eq, gte, sql } from "drizzle-orm"
 import type { Database } from "../client"
 import type { WebhookDeliveryRow } from "../rows"
 import { webhookDeliveries } from "../schema"
@@ -12,6 +12,21 @@ export async function recordIfNew(
     .insert(webhookDeliveries)
     .values(delivery)
     .onConflictDoNothing({ target: webhookDeliveries.deliveryId })
+    .returning({ id: webhookDeliveries.deliveryId })
+  return rows.length === 1
+}
+
+/**
+ * Takes back a delivery whose handler failed, so a manual redelivery from GitHub runs it again.
+ * Only one concurrent redelivery wins; processed and ignored deliveries are never taken back.
+ */
+export async function reclaimFailed(db: Database, deliveryId: string): Promise<boolean> {
+  const rows = await db
+    .update(webhookDeliveries)
+    .set({ status: "received", error: null, processedAt: null })
+    .where(
+      and(eq(webhookDeliveries.deliveryId, deliveryId), eq(webhookDeliveries.status, "failed")),
+    )
     .returning({ id: webhookDeliveries.deliveryId })
   return rows.length === 1
 }

@@ -399,3 +399,16 @@ describe("deliveries, settings and repositories", () => {
     expect((await repositories.findById(t.db, first.id))?.name).toBe("renamed")
   })
 })
+
+describe("failed deliveries", () => {
+  it("lets a failed delivery be taken back once, and never a processed one", async () => {
+    const d = { deliveryId: "reclaim-1", event: "issues", action: "labeled" }
+    expect(await deliveries.recordIfNew(t.db, d)).toBe(true)
+    expect(await deliveries.reclaimFailed(t.db, d.deliveryId)).toBe(false)
+    await deliveries.markProcessed(t.db, d.deliveryId, "failed", "boom")
+    expect(await deliveries.reclaimFailed(t.db, d.deliveryId)).toBe(true)
+    expect(await deliveries.reclaimFailed(t.db, d.deliveryId)).toBe(false)
+    await deliveries.markProcessed(t.db, d.deliveryId, "processed")
+    expect(await deliveries.reclaimFailed(t.db, d.deliveryId)).toBe(false)
+  })
+})
