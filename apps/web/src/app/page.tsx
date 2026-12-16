@@ -22,10 +22,12 @@ export default function OverviewPage() {
   return (
     <PageContainer>
       <JsonLd data={siteJsonLd({ siteUrl: env.NEXT_PUBLIC_SITE_URL, sourceUrl: SOURCE_URL })} />
-      {/* Same columns as the bands below, so the summary lines up with "Needs a person". */}
-      <header className="grid border-b lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-        <div className="flex flex-col gap-4 gutter-x py-6 lg:py-8">
-          <p className="inline-flex h-6 w-fit items-center gap-2 rounded-full border border-(--hairline-strong) px-3 font-mono text-caption text-text-muted">
+      {/* Same columns as the bands below, so the summary lines up with "Waiting on a person".
+          No panels: the statement and the numbers sit on the page, lit by one faint glow. */}
+      <header className="relative isolate grid border-b lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div aria-hidden className="hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="flex flex-col gap-4 gutter-x pt-8 pb-6 lg:pt-10 lg:pb-10">
+          <p className="flex h-6 items-center gap-2 font-mono text-caption tracking-wide text-text-muted uppercase">
             <span aria-hidden className="size-1.5 rounded-full bg-success" />
             AI software factory
           </p>
@@ -52,7 +54,7 @@ export default function OverviewPage() {
             <TourButton />
           </div>
         </div>
-        <div className="border-t gutter-x py-6 lg:border-t-0 lg:border-l lg:py-8">
+        <div className="gutter-x pb-8 lg:pt-10 lg:pb-10">
           <Suspense fallback={<LineSummarySkeleton />}>
             <LineSummary />
           </Suspense>

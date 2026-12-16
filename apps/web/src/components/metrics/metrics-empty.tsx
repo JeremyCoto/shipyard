@@ -28,12 +28,12 @@ export function MetricsEmpty() {
       {/* Hairlines between cells come from the 1px gaps over a hairline-colored backdrop. */}
       <ul
         aria-label="What the metrics will show"
-        className="grid gap-px border-t bg-(--hairline) sm:grid-cols-2 xl:grid-cols-5 xl:border-t-0 xl:border-l"
+        className="grid grid-cols-2 gap-px border-t bg-(--hairline) xl:grid-cols-5 xl:border-t-0 xl:border-l"
       >
         {METRICS.map(({ id, label, hint, icon: Icon }) => (
           <li
             key={id}
-            className="flex flex-col gap-3 bg-bg px-5 py-5 sm:last:col-span-2 xl:last:col-span-1"
+            className="flex flex-col gap-3 bg-bg gutter-x py-5 last:col-span-2 xl:px-5 xl:last:col-span-1"
           >
             <Icon aria-hidden className="size-4 text-text-faint" />
             <div className="flex flex-col gap-1">

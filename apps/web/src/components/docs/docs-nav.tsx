@@ -64,13 +64,13 @@ function Group({ title, href, current, children }: GroupProps) {
         href={href as Route}
         aria-current={current ? "page" : undefined}
         className={cn(
-          "rounded-md px-2 py-1 text-label font-semibold transition-colors hover:text-text",
+          "-mx-2 rounded-md px-2 py-1 text-label font-semibold transition-colors hover:text-text",
           current ? "text-text" : "text-text-muted",
         )}
       >
         {title}
       </IntentLink>
-      <ul className="ml-2 flex flex-col border-l">{children}</ul>
+      <ul className="flex flex-col border-l">{children}</ul>
     </div>
   )
 }

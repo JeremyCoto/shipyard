@@ -43,7 +43,7 @@ export async function LineSummary() {
             <dd
               data-stat-value
               className={cn(
-                "col-start-2 row-span-2 row-start-1 font-mono text-headline tabular-nums",
+                "col-start-2 row-span-2 row-start-1 text-title-2 tabular-nums",
                 stat.alert ? "text-danger" : "text-text",
               )}
             >
@@ -97,7 +97,9 @@ export function LineSummarySkeleton() {
                 <Skeleton className="h-3 w-40" />
               </div>
             </div>
-            <Skeleton className="h-6 w-6" />
+            <div className="flex h-7 items-center">
+              <Skeleton className="h-6 w-6" />
+            </div>
           </div>
         ))}
       </div>

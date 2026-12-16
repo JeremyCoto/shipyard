@@ -35,6 +35,11 @@ export function AppSidebar() {
             <SidebarStages />
           </Suspense>
         </SidebarSection>
+        {/* On a short screen the stages scroll; a fade at the bottom says there is more. */}
+        <div
+          aria-hidden
+          className="pointer-events-none sticky bottom-0 -mt-8 h-6 shrink-0 bg-linear-to-t from-surface to-transparent"
+        />
       </div>
 
       <div className="mt-auto flex flex-col gap-1 border-t pt-4">

@@ -7,8 +7,8 @@ import { GUIDE } from "@/content/docs.generated"
 export default function DocsLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <aside aria-label="Documentation index" className="hidden w-72 shrink-0 border-r lg:block">
-        <div className="sticky top-(--topbar-height) max-h-[calc(100dvh-var(--topbar-height))] [scrollbar-width:thin] overflow-y-auto px-5 py-6">
+      <aside aria-label="Documentation index" className="hidden w-76 shrink-0 border-r lg:block">
+        <div className="sticky top-(--topbar-height) max-h-[calc(100dvh-var(--topbar-height))] [scrollbar-width:thin] overflow-y-auto gutter-x py-6">
           <DocsNav toc={GUIDE.toc} />
         </div>
       </aside>
