@@ -18,11 +18,18 @@ interface PipelineFilterProps {
   maxRounds: number
   /** Current board query string; selecting a node keeps the other filters. */
   query?: string
+  narrow?: "grid" | "strip"
   className?: string
 }
 
 /** The live diagram as a board filter: picking a node opens the board on that column. */
-export function PipelineFilter({ state, maxRounds, query = "", className }: PipelineFilterProps) {
+export function PipelineFilter({
+  state,
+  maxRounds,
+  query = "",
+  narrow = "grid",
+  className,
+}: PipelineFilterProps) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const filters = parseBoardFilters(Object.fromEntries(new URLSearchParams(query)))
@@ -39,6 +46,7 @@ export function PipelineFilter({ state, maxRounds, query = "", className }: Pipe
         state={state}
         maxRounds={maxRounds}
         selected={columnToNode(filters.column)}
+        narrow={narrow}
         // Warm the filtered board the moment a node is pointed at, so the click opens it at once.
         onIntent={(node) => {
           router.prefetch(hrefFor(node), { kind: "full" })

@@ -191,7 +191,7 @@ test.describe("architecture", () => {
     await expect(page.getByText("Step 2 of 7")).toBeVisible()
     await expect(
       page.getByRole("region", { name: "Decisions" }).getByRole("link", { name: /^ADR-\d{3}/ }),
-    ).toHaveCount(12)
+    ).toHaveCount(13)
     await expectNoAxeViolations(page)
   })
 })
@@ -273,7 +273,7 @@ test.describe("layout", () => {
   })
 
   test("board columns scroll sideways with the arrow buttons", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 1024, height: 800 })
     await page.goto("/board")
     const columns = page.getByRole("region", { name: "Board columns" })
     const left = page.getByRole("button", { name: "Scroll columns left" })
@@ -295,7 +295,7 @@ test("the sitemap lists every public page and robots points to it", async ({ req
   for (const path of ["/", "/board", "/architecture", "/docs/usage", "/docs/decisions"]) {
     expect(urls).toContain(path)
   }
-  expect(urls.filter((u) => u.startsWith("/docs/decisions/"))).toHaveLength(12)
+  expect(urls.filter((u) => u.startsWith("/docs/decisions/"))).toHaveLength(13)
   expect(urls.filter((u) => u.startsWith("/jobs/"))).toHaveLength(8)
   expect(urls.filter((u) => u.startsWith("/replay/"))).toHaveLength(8)
   // A URL whose page names another canonical does not belong in a sitemap.

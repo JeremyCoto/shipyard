@@ -98,7 +98,15 @@ export function PipelineNode({
           )}
           <span className={cn("relative size-2 rounded-full", DOT_TONE[state.tone])} />
         </span>
-        <span className="truncate text-footnote font-semibold whitespace-nowrap">{label}</span>
+        <span
+          className={cn(
+            "text-footnote font-semibold",
+            // Two to a row on a phone: a long name wraps rather than losing its end.
+            compact ? "leading-tight text-balance" : "truncate whitespace-nowrap",
+          )}
+        >
+          {label}
+        </span>
         <motion.span
           key={state.count}
           initial={reduce ? false : { scale: 0.6, opacity: 0 }}

@@ -79,10 +79,10 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         </ul>
       )}
 
-      <div className="flex items-center gap-2 text-footnote text-text-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-muted">
         <AuthorAvatar login={job.issueAuthor} />
         <CostPill usd={job.costUsd} />
-        <span data-volatile className="font-mono tabular-nums">
+        <span data-volatile className="font-mono whitespace-nowrap tabular-nums">
           <span className="sr-only">Elapsed </span>
           {elapsed}
         </span>

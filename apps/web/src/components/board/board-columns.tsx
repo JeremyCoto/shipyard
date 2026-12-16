@@ -11,6 +11,8 @@ import { StageColumn } from "./stage-column"
 
 interface BoardColumnsProps {
   groups: Record<BoardColumnId, JobCardView[]>
+  /** The columns to draw, in pipeline order: the ones with jobs. */
+  columns: readonly BoardColumnId[]
   /** Server render time, so the elapsed counters match between server and client. */
   now: Date
 }
@@ -20,7 +22,7 @@ interface BoardColumnsProps {
  * edge when they do not all fit; the toolbar holds the arrows. Cards glide to their new
  * column when a job moves (instantly with reduced motion).
  */
-export function BoardColumns({ groups, now }: BoardColumnsProps) {
+export function BoardColumns({ groups, columns, now }: BoardColumnsProps) {
   const own = useScrollEdges<HTMLDivElement>()
   const { ref, edges } = useBoardScroll() ?? own
   const mask = edgeMask(edges)
@@ -37,7 +39,7 @@ export function BoardColumns({ groups, now }: BoardColumnsProps) {
           style={{ maskImage: mask, WebkitMaskImage: mask }}
           className="relative flex min-h-96 flex-1 snap-x scroll-px-4 overflow-x-auto overscroll-x-contain gutter-x outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:scroll-px-6 lg:scroll-px-8"
         >
-          {BOARD_COLUMNS.map((column) => {
+          {BOARD_COLUMNS.filter((c) => columns.includes(c.id)).map((column) => {
             const jobs = groups[column.id]
             const copy = COLUMN_COPY[column.id]
             return (

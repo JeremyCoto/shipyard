@@ -16,6 +16,11 @@ interface PipelineDiagramProps {
   onSelect?: (id: PipelineNodeId | null) => void
   /** The node a click would select, as soon as the visitor points at it. */
   onIntent?: (id: PipelineNodeId | null) => void
+  /**
+   * How a narrow container lays the stages out: a two-column grid that also shows the rework
+   * loop, or one row that scrolls sideways when the jobs below matter more (the board).
+   */
+  narrow?: "grid" | "strip"
   className?: string
 }
 
@@ -41,6 +46,7 @@ export function PipelineDiagram({
   selected = null,
   onSelect,
   onIntent,
+  narrow = "grid",
   className,
 }: PipelineDiagramProps) {
   const node = (id: PipelineNodeId, compact = false) => {
@@ -91,7 +97,7 @@ export function PipelineDiagram({
           className="-my-3 overflow-x-auto overscroll-x-contain px-1 py-3"
           style={{ maskImage: edgeMask(edges, 32), WebkitMaskImage: edgeMask(edges, 32) }}
         >
-          <div className="min-w-[65rem]">
+          <div className="min-w-[69rem]">
             <div className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] items-center gap-x-4">
               {(["intake", "spec", "build", "gate", "review"] as const).map((id) => (
                 <div key={id} className="relative">
@@ -127,19 +133,29 @@ export function PipelineDiagram({
 
       {/* Narrow containers: the same stages in reading order, two to a row, so the jobs below
           stay on the first screen of a phone. */}
-      <div className="flex flex-col gap-3 @min-[40rem]:hidden">
-        <ol className="grid grid-cols-2 gap-2">
+      {narrow === "strip" ? (
+        <ol className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 @min-[40rem]:hidden">
           {PIPELINE_NODES.map((meta) => (
-            <li key={meta.id} className="min-w-0">
+            <li key={meta.id} className="shrink-0 snap-start">
               {node(meta.id, true)}
             </li>
           ))}
         </ol>
-        <p className="flex items-center gap-2 font-mono text-caption text-warning">
-          <RotateCcw aria-hidden className="size-3 shrink-0" />
-          {loopLabel} · back to Builder
-        </p>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-3 @min-[40rem]:hidden">
+          <ol className="grid grid-cols-2 gap-2">
+            {PIPELINE_NODES.map((meta) => (
+              <li key={meta.id} className="min-w-0">
+                {node(meta.id, true)}
+              </li>
+            ))}
+          </ol>
+          <p className="flex items-center gap-2 font-mono text-caption text-warning">
+            <RotateCcw aria-hidden className="size-3 shrink-0" />
+            {loopLabel} · back to Builder
+          </p>
+        </div>
+      )}
     </div>
   )
 }

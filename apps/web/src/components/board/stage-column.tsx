@@ -15,8 +15,8 @@ interface StageColumnProps {
 }
 
 /**
- * One board column, separated from its neighbours by a hairline. An empty column folds into a
- * slim rail with its name running down, so the stages with work get the width.
+ * One board column, separated from its neighbours by a hairline. Only stages with jobs get a
+ * column; the empty ones are listed on one line above the board.
  */
 export function StageColumn({
   id,
@@ -29,25 +29,6 @@ export function StageColumn({
 }: StageColumnProps) {
   const headingId = `column-${id}`
   const alert = urgent && count > 0
-  if (count === 0) {
-    return (
-      <section
-        aria-labelledby={headingId}
-        title={`${label}: ${hint}`}
-        data-empty
-        className="relative flex w-11 flex-none snap-start flex-col items-center gap-3 border-l py-4 first:border-l-0"
-      >
-        <Count count={0} alert={false} />
-        <h2
-          id={headingId}
-          className="text-label font-medium whitespace-nowrap text-text-muted [writing-mode:vertical-rl]"
-        >
-          {label}
-        </h2>
-        <p className="sr-only">Nothing here right now. {hint}</p>
-      </section>
-    )
-  }
   return (
     <section
       aria-labelledby={headingId}
