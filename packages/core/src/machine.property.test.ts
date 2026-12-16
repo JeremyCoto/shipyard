@@ -62,48 +62,60 @@ const jobState: fc.Arbitrary<JobState> = fc
   .tuple(stage, fc.integer({ min: 1, max: 5 }), fc.integer({ min: 0, max: 3 }))
   .map(([s, r, extra]) => ({ stage: s, round: r, maxRounds: r + extra }))
 
-describe("state machine properties", () => {
-  it("never produces an illegal transition, whatever the evidence", () => {
-    fc.assert(
-      fc.property(jobState, stage, evidence, (job, to, ev) => {
-        const result = planTransition(job, to, ev)
-        if (!result.ok) return
-        const plan = result.value
-        expect(isTerminal(job.stage)).toBe(false)
-        expect(isLegalTransition(plan.from, plan.to)).toBe(true)
-        const increments =
-          to === "build" && (ROUND_INCREMENTING_SOURCES as readonly Stage[]).includes(job.stage)
-        expect(plan.round).toBe(increments ? job.round + 1 : job.round)
-        expect(plan.maxRounds).toBeGreaterThanOrEqual(job.maxRounds)
-        expect(plan.round).toBeLessThanOrEqual(plan.maxRounds)
-      }),
-      { numRuns: 5000 },
-    )
-  })
+// Thousands of generated cases per property: a fixed amount of work that finishes in well under a
+// second alone, but can take several on a CI runner shared with the PGlite suites under coverage.
+const PROPERTY_TIMEOUT_MS = 30_000
 
-  it("keeps every walk inside the graph and within its round budget", () => {
-    fc.assert(
-      fc.property(fc.array(fc.tuple(stage, evidence), { maxLength: 40 }), (events) => {
-        let job: JobState = { stage: "queued", round: 1, maxRounds: 3 }
-        let feedbacks = 0
-        for (const [to, ev] of events) {
+describe("state machine properties", () => {
+  it(
+    "never produces an illegal transition, whatever the evidence",
+    () => {
+      fc.assert(
+        fc.property(jobState, stage, evidence, (job, to, ev) => {
           const result = planTransition(job, to, ev)
-          if (!result.ok) continue
-          expect(isLegalTransition(job.stage, result.value.to)).toBe(true)
-          if (job.stage === "needs_human" && to === "build") feedbacks++
-          job = {
-            stage: result.value.to,
-            round: result.value.round,
-            maxRounds: result.value.maxRounds,
+          if (!result.ok) return
+          const plan = result.value
+          expect(isTerminal(job.stage)).toBe(false)
+          expect(isLegalTransition(plan.from, plan.to)).toBe(true)
+          const increments =
+            to === "build" && (ROUND_INCREMENTING_SOURCES as readonly Stage[]).includes(job.stage)
+          expect(plan.round).toBe(increments ? job.round + 1 : job.round)
+          expect(plan.maxRounds).toBeGreaterThanOrEqual(job.maxRounds)
+          expect(plan.round).toBeLessThanOrEqual(plan.maxRounds)
+        }),
+        { numRuns: 5000 },
+      )
+    },
+    PROPERTY_TIMEOUT_MS,
+  )
+
+  it(
+    "keeps every walk inside the graph and within its round budget",
+    () => {
+      fc.assert(
+        fc.property(fc.array(fc.tuple(stage, evidence), { maxLength: 40 }), (events) => {
+          let job: JobState = { stage: "queued", round: 1, maxRounds: 3 }
+          let feedbacks = 0
+          for (const [to, ev] of events) {
+            const result = planTransition(job, to, ev)
+            if (!result.ok) continue
+            expect(isLegalTransition(job.stage, result.value.to)).toBe(true)
+            if (job.stage === "needs_human" && to === "build") feedbacks++
+            job = {
+              stage: result.value.to,
+              round: result.value.round,
+              maxRounds: result.value.maxRounds,
+            }
+            expect(job.round).toBeLessThanOrEqual(job.maxRounds)
+            expect(job.maxRounds).toBe(3 + feedbacks)
           }
-          expect(job.round).toBeLessThanOrEqual(job.maxRounds)
-          expect(job.maxRounds).toBe(3 + feedbacks)
-        }
-        if (isTerminal(job.stage)) {
-          for (const to of STAGES) expect(planTransition(job, to, {}).ok).toBe(false)
-        }
-      }),
-      { numRuns: 2000 },
-    )
-  })
+          if (isTerminal(job.stage)) {
+            for (const to of STAGES) expect(planTransition(job, to, {}).ok).toBe(false)
+          }
+        }),
+        { numRuns: 2000 },
+      )
+    },
+    PROPERTY_TIMEOUT_MS,
+  )
 })
