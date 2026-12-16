@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import type { ReactNode } from "react"
 import { JobStory } from "@/components/job/job-story"
+import { QueuedPanel } from "@/components/job/queued-panel"
 import { RiskBadge } from "@/components/job/risk-badge"
 import { RunTable } from "@/components/job/run-table"
 import { SampleBadge } from "@/components/job/sample-badge"
@@ -18,8 +19,9 @@ import { Button } from "@/components/ui/button"
 import { elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
 import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
+import { queueNotice } from "@/lib/queue"
 import { waitingAsk } from "@/lib/waiting"
-import { getJobDetail } from "@/server/dashboard"
+import { getFactorySettings, getJobDetail } from "@/server/dashboard"
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -158,6 +160,9 @@ export default async function JobPage({ params }: Params) {
       {ask && job.updatedAt ? (
         <WaitingPanel ask={ask} since={toIso(job.updatedAt)} now={now} />
       ) : null}
+      {job.stage === "queued" && queuedAt ? (
+        <QueuedPanel notice={queueNotice(await getFactorySettings())} since={queuedAt} now={now} />
+      ) : null}
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <aside
@@ -180,7 +185,9 @@ export default async function JobPage({ params }: Params) {
               <Fact label="Tokens">
                 <span className="font-mono tabular-nums">{tokens.format(totalTokens)}</span>
               </Fact>
-              <Fact label={finishedAt ? "Took" : "Running for"}>
+              <Fact
+                label={finishedAt ? "Took" : job.stage === "queued" ? "Waiting for" : "Running for"}
+              >
                 <span data-volatile className="font-mono tabular-nums">
                   {queuedAt ? formatDuration(elapsedSeconds(queuedAt, finishedAt, now)) : "—"}
                 </span>
