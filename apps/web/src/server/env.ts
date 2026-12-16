@@ -18,6 +18,33 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().startsWith("sb_publishable_"),
   /** Serves the internal /design catalog in production builds (for e2e only). */
   SHIPYARD_DESIGN_PAGE: z.enum(["0", "1"]).default("0"),
+
+  // Control plane (Phase 5+). Optional so the read-only dashboard runs without them; the
+  // endpoints that need them answer 503 until they are set (see requireFactoryEnv).
+  /** Set by Vercel: production, preview or development. Only production acts (ADR-013). */
+  VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  /** Lets a local server act against an in-memory database (tests, local runs). */
+  SHIPYARD_ACT: z.enum(["0", "1"]).default("0"),
+  GITHUB_APP_ID: z.coerce.number().int().positive().optional(),
+  GITHUB_APP_SLUG: z.string().min(1).optional(),
+  GITHUB_APP_PRIVATE_KEY: z.string().includes("PRIVATE KEY").optional(),
+  GITHUB_WEBHOOK_SECRET: z.string().min(20).optional(),
+  /** Base URL of the GitHub API; tests point it at a mock server. */
+  GITHUB_API_URL: z.url().default("https://api.github.com"),
+  FACTORY_REPO_OWNER: z.string().min(1).optional(),
+  FACTORY_REPO_NAME: z.string().min(1).optional(),
+  /** The workflow file the factory dispatches in the target repository. */
+  FACTORY_WORKFLOW: z
+    .string()
+    .regex(/^[\w.-]+\.ya?ml$/)
+    .default("factory.yml"),
+  /** Audience the Actions runner requests in its OIDC token. */
+  OIDC_AUDIENCE: z.string().min(1).default("shipyard"),
+  /** Issuer and key set for runner tokens; overridden only by tests. */
+  OIDC_ISSUER: z.url().default("https://token.actions.githubusercontent.com"),
+  OIDC_JWKS_URL: z.url().default("https://token.actions.githubusercontent.com/.well-known/jwks"),
+  INTERNAL_SWEEP_SECRET: z.string().min(32).optional(),
+  OPERATOR_GITHUB_LOGIN: z.string().min(1).optional(),
 })
 
 // CI builds and typechecks without credentials; runtime never sets this.
@@ -40,6 +67,63 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 }
 
 export const env: ServerEnv = parseServerEnv(process.env)
+
+/** Side effects (webhooks, runner calls, the sweeper) run only in production or when opted in. */
+export function canAct(source: Pick<ServerEnv, "VERCEL_ENV" | "SHIPYARD_ACT"> = env): boolean {
+  return source.VERCEL_ENV === "production" || source.SHIPYARD_ACT === "1"
+}
+
+export interface FactoryEnv {
+  appId: number
+  privateKey: string
+  webhookSecret: string
+  apiUrl: string
+  owner: string
+  repo: string
+  workflow: string
+  oidc: { audience: string; issuer: string; jwksUrl: string }
+  sweepSecret: string
+  siteUrl: string
+}
+
+const factorySchema = z.object({
+  GITHUB_APP_ID: z.number(),
+  GITHUB_APP_PRIVATE_KEY: z.string(),
+  GITHUB_WEBHOOK_SECRET: z.string(),
+  FACTORY_REPO_OWNER: z.string(),
+  FACTORY_REPO_NAME: z.string(),
+  INTERNAL_SWEEP_SECRET: z.string(),
+})
+
+/** The control-plane settings, or the names of the ones still missing. */
+export function factoryEnv(
+  source: ServerEnv = env,
+): { ok: true; value: FactoryEnv } | { ok: false; missing: string[] } {
+  const parsed = factorySchema.safeParse(source)
+  if (!parsed.success) {
+    return { ok: false, missing: parsed.error.issues.map((issue) => issue.path.join(".")) }
+  }
+  const required = parsed.data
+  return {
+    ok: true,
+    value: {
+      appId: required.GITHUB_APP_ID,
+      privateKey: required.GITHUB_APP_PRIVATE_KEY,
+      webhookSecret: required.GITHUB_WEBHOOK_SECRET,
+      apiUrl: source.GITHUB_API_URL,
+      owner: required.FACTORY_REPO_OWNER,
+      repo: required.FACTORY_REPO_NAME,
+      workflow: source.FACTORY_WORKFLOW,
+      oidc: {
+        audience: source.OIDC_AUDIENCE,
+        issuer: source.OIDC_ISSUER,
+        jwksUrl: source.OIDC_JWKS_URL,
+      },
+      sweepSecret: required.INTERNAL_SWEEP_SECRET,
+      siteUrl: source.NEXT_PUBLIC_SITE_URL,
+    },
+  }
+}
 
 export const isDesignPageEnabled = (): boolean =>
   env.NODE_ENV !== "production" || env.SHIPYARD_DESIGN_PAGE === "1"
