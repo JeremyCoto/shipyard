@@ -14,3 +14,4 @@ Format: [MADR](https://adr.github.io/madr/). One file per decision, numbered, ne
 - [ADR-010: Risk-based routing to control cost](010-risk-based-model-routing.md)
 - [ADR-011: Prompt-injection defense](011-prompt-injection-defense.md)
 - [ADR-012: Daily budget, concurrency cap and kill switch](012-budget-and-kill-switch.md)
+- [ADR-013: Isolated tests, production-only effects](013-isolated-tests-production-only-effects.md)
