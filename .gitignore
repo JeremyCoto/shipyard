@@ -37,3 +37,6 @@ supabase/.temp/
 
 # claude code local settings
 .claude/settings.local.json
+
+# vercel cli link (project id, local oidc token)
+.vercel/
