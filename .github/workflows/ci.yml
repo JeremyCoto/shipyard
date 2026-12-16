@@ -31,6 +31,7 @@ jobs:
       - run: pnpm --filter @shipyard/core check:transitions
       - run: pnpm --filter @shipyard/db check:seed
       - run: pnpm --filter @shipyard/web check:docs
+      - run: pnpm --filter @shipyard/runner check:bundle
       - name: Drizzle schema matches the SQL migrations
         run: pnpm --filter @shipyard/db db:introspect && git diff --exit-code packages/db/src/schema
       - run: pnpm lint
