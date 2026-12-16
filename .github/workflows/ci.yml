@@ -42,3 +42,32 @@ jobs:
       - run: pnpm --filter @shipyard/web e2e
       - run: pnpm knip
       - run: pnpm audit --audit-level=high
+
+  # Migrations reach production only from here, after every check above passed on main
+  # (ADR-013). The database URL lives in the `production` environment's secrets.
+  migrate:
+    name: Apply migrations to production
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Preview the migrations to apply
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --dry-run --skip-vault
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Apply them
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --skip-vault --yes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
