@@ -4,7 +4,7 @@
 export type TransactionExec = (sql: string) => Promise<unknown>
 
 /**
- * Puts the sample jobs back exactly as the seed defines them, e.g. after a live demo moved one.
+ * Puts the sample jobs back exactly as the seed defines them, e.g. after a live Realtime check moved one.
  * Only rows of `is_sample` jobs are touched. job_events is append-only, so its guard is lifted
  * for this transaction alone; any failure rolls everything back, guard included.
  */

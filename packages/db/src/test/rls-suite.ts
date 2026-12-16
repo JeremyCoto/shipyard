@@ -20,7 +20,7 @@ const PUBLIC_READS = [
 const PRIVATE_TABLES = [
   "outbox",
   "webhook_deliveries",
-  "demo_requests",
+  "try_requests",
   "factory_settings",
   "allowed_transitions",
 ]

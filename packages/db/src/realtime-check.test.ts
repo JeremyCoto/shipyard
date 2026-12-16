@@ -1,11 +1,11 @@
 import { parseArtifact } from "@shipyard/core"
 import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { REALTIME_DEMO_PATH, SEED_PATH } from "./test/migrations"
+import { REALTIME_CHECK_PATH, SEED_PATH } from "./test/migrations"
 import { createTestDatabase, type TestDatabase } from "./test/pglite"
 
 const seed = readFileSync(SEED_PATH, "utf8")
-const demo = readFileSync(REALTIME_DEMO_PATH, "utf8")
+const check = readFileSync(REALTIME_CHECK_PATH, "utf8")
 const JOB = "5a000000-0000-4000-8000-000000000908"
 
 // Which agent role may still be working while a job sits in each stage.
@@ -46,9 +46,9 @@ describe("stage and run coherence", () => {
   })
 })
 
-describe("realtime demo script", () => {
+describe("realtime check script", () => {
   it("finishes the review the way the orchestrator would and approves #908", async () => {
-    await t.pg.exec(demo)
+    await t.pg.exec(check)
 
     const job = await t.pg.query<{ stage: string; cost: string; runs: string }>(
       "select j.stage, j.cost_usd::text as cost, (select sum(cost_usd) from public.agent_runs where job_id = j.id)::text as runs from public.jobs j where j.id = $1",
@@ -83,8 +83,8 @@ describe("realtime demo script", () => {
   })
 
   it("refuses to run twice and changes nothing the second time", async () => {
-    await t.pg.exec(demo)
-    await expect(t.pg.exec(demo)).rejects.toThrow(/not in review/)
+    await t.pg.exec(check)
+    await expect(t.pg.exec(check)).rejects.toThrow(/not in review/)
     await t.pg.exec("rollback")
     const { rows } = await t.pg.query<{ n: number }>(
       "select count(*)::int as n from public.artifacts where job_id = $1 and kind = 'review_ux'",

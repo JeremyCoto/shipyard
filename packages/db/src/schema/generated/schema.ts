@@ -176,24 +176,6 @@ export const webhookDeliveries = pgTable("webhook_deliveries", {
 	check("webhook_deliveries_status_check", sql`status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text])`),
 ]);
 
-export const demoRequests = pgTable("demo_requests", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	userId: uuid("user_id").notNull(),
-	githubLogin: text("github_login").notNull(),
-	templateId: text("template_id").notNull(),
-	issueNumber: integer("issue_number"),
-	jobId: uuid("job_id"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("demo_requests_created_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
-	index("demo_requests_user_idx").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
-	foreignKey({
-			columns: [table.jobId],
-			foreignColumns: [jobs.id],
-			name: "demo_requests_job_id_fkey"
-		}).onDelete("set null"),
-]);
-
 export const factorySettings = pgTable("factory_settings", {
 	id: boolean().default(true).primaryKey().notNull(),
 	paused: boolean().default(false).notNull(),
@@ -225,6 +207,24 @@ export const jobEvents = pgTable("job_events", {
 		}).onDelete("restrict"),
 	pgPolicy("public read", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
 	check("job_events_actor_check", sql`actor ~ '^(system|github|agent:[a-z_]+|human:[A-Za-z0-9-]+)$'::text`),
+]);
+
+export const tryRequests = pgTable("try_requests", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	githubLogin: text("github_login").notNull(),
+	templateId: text("template_id").notNull(),
+	issueNumber: integer("issue_number"),
+	jobId: uuid("job_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("try_requests_created_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("try_requests_user_idx").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.jobId],
+			foreignColumns: [jobs.id],
+			name: "try_requests_job_id_fkey"
+		}).onDelete("set null"),
 ]);
 
 export const allowedTransitions = pgTable("allowed_transitions", {

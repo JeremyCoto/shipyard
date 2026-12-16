@@ -1,4 +1,4 @@
--- Realtime demo: finish the review of sample job #908 the way the orchestrator would, then
+-- Realtime check: finish the review of sample job #908 the way the orchestrator would, then
 -- move it to approve. Run it in the Supabase SQL editor with /board open and watch the card
 -- move without a reload. Undo with: pnpm --filter @shipyard/db db:reseed-samples
 --

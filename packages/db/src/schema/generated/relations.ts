@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { repositories, jobs, agentRuns, artifacts, outbox, demoRequests, jobEvents } from "./schema";
+import { repositories, jobs, agentRuns, artifacts, outbox, jobEvents, tryRequests } from "./schema";
 
 export const jobsRelations = relations(jobs, ({one, many}) => ({
 	repository: one(repositories, {
@@ -9,8 +9,8 @@ export const jobsRelations = relations(jobs, ({one, many}) => ({
 	agentRuns: many(agentRuns),
 	artifacts: many(artifacts),
 	outboxes: many(outbox),
-	demoRequests: many(demoRequests),
 	jobEvents: many(jobEvents),
+	tryRequests: many(tryRequests),
 }));
 
 export const repositoriesRelations = relations(repositories, ({many}) => ({
@@ -43,16 +43,16 @@ export const outboxRelations = relations(outbox, ({one}) => ({
 	}),
 }));
 
-export const demoRequestsRelations = relations(demoRequests, ({one}) => ({
+export const jobEventsRelations = relations(jobEvents, ({one}) => ({
 	job: one(jobs, {
-		fields: [demoRequests.jobId],
+		fields: [jobEvents.jobId],
 		references: [jobs.id]
 	}),
 }));
 
-export const jobEventsRelations = relations(jobEvents, ({one}) => ({
+export const tryRequestsRelations = relations(tryRequests, ({one}) => ({
 	job: one(jobs, {
-		fields: [jobEvents.jobId],
+		fields: [tryRequests.jobId],
 		references: [jobs.id]
 	}),
 }));

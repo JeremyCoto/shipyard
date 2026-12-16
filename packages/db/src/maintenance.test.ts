@@ -33,7 +33,7 @@ afterAll(async () => {
 describe("reseedSamples", () => {
   it("restores moved sample jobs and leaves real jobs alone", async () => {
     const original = await snapshot(t)
-    await jobs.transition(t.db, { jobId: SAMPLE_IN_REVIEW, to: "approve", actor: "human:demo" })
+    await jobs.transition(t.db, { jobId: SAMPLE_IN_REVIEW, to: "approve", actor: "human:operator" })
     const { job: real } = await makeJob(t.db)
     await jobs.transition(t.db, { jobId: real.id, to: "intake", actor: "system" })
     expect(await snapshot(t)).not.toBe(original)
