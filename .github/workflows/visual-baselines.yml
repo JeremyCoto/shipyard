@@ -1,0 +1,39 @@
+name: Visual baselines (Linux)
+
+# Screenshots differ by OS (font hinting, anti-aliasing), so CI compares against baselines
+# rendered on the same Ubuntu runner. Run this by hand after an intended visual change, review
+# the uploaded images, and commit them next to the macOS ones.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render visual baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SKIP_ENV_VALIDATION: "1"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter @shipyard/web exec playwright install --with-deps chromium webkit
+      - name: Render every screenshot
+        run: >-
+          pnpm --filter @shipyard/web exec playwright test e2e/visual.spec.ts
+          --project=chromium --project=webkit --update-snapshots=all
+      - uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines-linux
+          path: apps/web/e2e/visual.spec.ts-snapshots/*-linux.png
+          if-no-files-found: error
+          retention-days: 7
