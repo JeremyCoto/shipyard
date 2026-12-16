@@ -27,6 +27,20 @@ try {
       body.includes("table.") ? block : block.replace("(table) =>", "(_table) =>"),
     )
   writeFileSync(schemaFile, generated)
+  // Format like the rest of the repo, so regenerating is byte-identical to what is committed.
+  execFileSync(
+    "pnpm",
+    [
+      "exec",
+      "prettier",
+      "--write",
+      "src/schema/generated/schema.ts",
+      "src/schema/generated/relations.ts",
+    ],
+    {
+      stdio: "inherit",
+    },
+  )
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
