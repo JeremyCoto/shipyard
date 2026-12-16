@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { GitHubClient } from "./client"
 import { githubStatus, isNotFound } from "./errors"
-import { hasKey, withMarkers } from "./marker"
+import { COMMENT_MARKER, hasKey, withMarkers } from "./marker"
 
 export interface RepoRef {
   owner: string
@@ -131,6 +131,48 @@ export async function readIssue(
 ): Promise<{ title: string; body: string; author: string }> {
   const { data } = await gh.rest.issues.get({ ...repo, issue_number: issue })
   return { title: data.title, body: data.body ?? "", author: data.user?.login ?? "ghost" }
+}
+
+export interface IssueComment {
+  author: string
+  body: string
+  createdAt: string
+}
+
+export interface IssueThread {
+  title: string
+  body: string
+  author: string
+  comments: IssueComment[]
+}
+
+function clip(text: string, maxChars: number): string {
+  return text.length > maxChars ? `${text.slice(0, maxChars)}…` : text
+}
+
+/**
+ * An issue and what people said on it, for an agent to read as quoted data. The factory's own
+ * comments and other bots are left out; long text is clipped and only the latest comments kept.
+ */
+export async function readIssueThread(
+  gh: GitHubClient,
+  repo: RepoRef,
+  issue: number,
+  limits: { maxComments: number; maxChars: number },
+): Promise<IssueThread> {
+  const [head, comments] = await Promise.all([
+    readIssue(gh, repo, issue),
+    gh.paginate(gh.rest.issues.listComments, { ...repo, issue_number: issue, per_page: 100 }),
+  ])
+  const people = comments
+    .filter((c) => c.user?.type !== "Bot" && !c.body?.includes(COMMENT_MARKER) && c.body)
+    .slice(-limits.maxComments)
+    .map((c) => ({
+      author: c.user?.login ?? "ghost",
+      body: clip(c.body ?? "", limits.maxChars),
+      createdAt: c.created_at,
+    }))
+  return { ...head, body: clip(head.body, limits.maxChars), comments: people }
 }
 
 // ---------------------------------------------------------------------------------------------

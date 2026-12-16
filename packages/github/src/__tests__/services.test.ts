@@ -13,6 +13,7 @@ import {
   permissionOf,
   publishCheckRun,
   readIssue,
+  readIssueThread,
   removeLabel,
   updateBranch,
   upsertComment,
@@ -517,6 +518,50 @@ describe("reading issues and PRs", () => {
       title: "Dark mode",
       body: "",
       author: "ghost",
+    })
+  })
+
+  it("reads an issue thread with people's comments only, newest last and capped", async () => {
+    server.use(
+      http.get(`${R}/issues/7`, () =>
+        HttpResponse.json({
+          number: 7,
+          title: "Stats",
+          body: "Better stats",
+          user: { login: "ana" },
+        }),
+      ),
+      http.get(`${R}/issues/7/comments`, () =>
+        HttpResponse.json([
+          {
+            body: "<!-- shipyard -->\nIntake needs more detail",
+            user: { login: "app", type: "Bot" },
+            created_at: "2026-12-16T10:00:00Z",
+          },
+          {
+            body: "From the bot",
+            user: { login: "dependabot[bot]", type: "Bot" },
+            created_at: "2026-12-16T10:01:00Z",
+          },
+          {
+            body: "A weekly chart, please",
+            user: { login: "ana", type: "User" },
+            created_at: "2026-12-16T10:02:00Z",
+          },
+          { body: "x".repeat(5000), user: null, created_at: "2026-12-16T10:03:00Z" },
+          { body: null, user: { login: "bo", type: "User" }, created_at: "2026-12-16T10:04:00Z" },
+        ]),
+      ),
+    )
+    const thread = await readIssueThread(await client(), REPO, 7, { maxComments: 2, maxChars: 100 })
+    expect(thread).toEqual({
+      title: "Stats",
+      body: "Better stats",
+      author: "ana",
+      comments: [
+        { author: "ana", body: "A weekly chart, please", createdAt: "2026-12-16T10:02:00Z" },
+        { author: "ghost", body: `${"x".repeat(100)}…`, createdAt: "2026-12-16T10:03:00Z" },
+      ],
     })
   })
 
