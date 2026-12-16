@@ -125,20 +125,26 @@ export async function findByGithubRunId(db: Database, githubRunId: number) {
   return row
 }
 
-/** Runs dispatched but never started within `minutes`: the workflow failed before reporting in. */
+/**
+ * Real runs dispatched but never started within `minutes`: the workflow failed before reporting
+ * in. Sample jobs are frozen examples and never time out.
+ */
 export async function listNeverStarted(db: Database, minutes: number): Promise<AgentRunRow[]> {
-  return db
-    .select()
+  const rows = await db
+    .select({ run: agentRuns })
     .from(agentRuns)
+    .innerJoin(jobs, eq(jobs.id, agentRuns.jobId))
     .where(
       and(
         eq(agentRuns.status, "queued"),
+        eq(jobs.isSample, false),
         lt(agentRuns.createdAt, sql`now() - make_interval(mins => ${minutes})`),
       ),
     )
+  return rows.map((r) => r.run)
 }
 
-/** Running runs that exceeded their role's timeout. */
+/** Real running runs that exceeded their role's timeout. Sample jobs never time out. */
 export async function listTimedOut(
   db: Database,
   timeoutsMinutes: Readonly<Record<AgentRole, number>>,
@@ -149,10 +155,12 @@ export async function listTimedOut(
       lt(agentRuns.startedAt, sql`now() - make_interval(mins => ${minutes})`),
     ),
   )
-  return db
-    .select()
+  const rows = await db
+    .select({ run: agentRuns })
     .from(agentRuns)
-    .where(and(eq(agentRuns.status, "running"), or(...conditions)))
+    .innerJoin(jobs, eq(jobs.id, agentRuns.jobId))
+    .where(and(eq(agentRuns.status, "running"), eq(jobs.isSample, false), or(...conditions)))
+  return rows.map((r) => r.run)
 }
 
 /** USD spent by real runs that finished at or after `since`. Sample runs cost nothing. */

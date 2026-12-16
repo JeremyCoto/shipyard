@@ -412,3 +412,43 @@ describe("failed deliveries", () => {
     expect(await deliveries.reclaimFailed(t.db, d.deliveryId)).toBe(false)
   })
 })
+
+describe("sample runs never time out", () => {
+  it("leaves stale runs of sample jobs out of the sweeper's lists", async () => {
+    const { job } = await makeJob(t.db)
+    const running = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "intake",
+      model: null,
+    })
+    await agentRuns.markRunning(t.db, running.id, { runId: 9101, runUrl: "https://x" })
+    const queued = await agentRuns.create(t.db, {
+      jobId: job.id,
+      round: 1,
+      role: "spec_writer",
+      model: null,
+    })
+    await t.db.execute(
+      sql`update public.agent_runs set started_at = now() - interval '5 hours', created_at = now() - interval '5 hours' where job_id = ${job.id}`,
+    )
+    const timeouts = {
+      intake: 1,
+      spec_writer: 1,
+      builder: 1,
+      gate: 1,
+      reviewer_code: 1,
+      reviewer_security: 1,
+      reviewer_ux: 1,
+      reviewer_ui: 1,
+      approver: 1,
+    }
+    expect((await agentRuns.listTimedOut(t.db, timeouts)).map((r) => r.id)).toContain(running.id)
+    expect((await agentRuns.listNeverStarted(t.db, 1)).map((r) => r.id)).toContain(queued.id)
+    await t.db.execute(sql`update public.jobs set is_sample = true where id = ${job.id}`)
+    expect((await agentRuns.listTimedOut(t.db, timeouts)).map((r) => r.id)).not.toContain(
+      running.id,
+    )
+    expect((await agentRuns.listNeverStarted(t.db, 1)).map((r) => r.id)).not.toContain(queued.id)
+  })
+})
