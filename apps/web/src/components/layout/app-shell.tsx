@@ -2,14 +2,22 @@
 
 import { X } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type TouchEvent,
+} from "react"
 import { isModShortcut, isRichTextTarget } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 import { TourProvider } from "@/components/tour/tour"
 import { CommandPaletteProvider } from "./command-palette"
 import { sidebarCookie } from "./sidebar-state"
 import { SiteFooter } from "./site-footer"
-import { TopBar } from "./top-bar"
+import { MENU_BUTTON_ID, TopBar } from "./top-bar"
 
 const SIDEBAR_ID = "app-sidebar"
 
@@ -55,6 +63,10 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
     if (event.target instanceof Element && event.target.closest("a")) setDrawerOpen(false)
   }
 
+  const swipeToClose = useSwipeRight(() => {
+    setDrawerOpen(false)
+  })
+
   return (
     <CommandPaletteProvider>
       <TourProvider>
@@ -73,10 +85,16 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
 
           <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
             <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm md:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm motion-reduce:animate-none md:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
               <DialogPrimitive.Content
                 onClickCapture={closeOnLink}
-                className="fixed inset-y-0 left-0 z-50 w-(--sidebar-width) max-w-[85vw] border-r glass p-4 shadow-overlay outline-none md:hidden data-open:animate-in data-open:duration-300 data-open:ease-(--ease-spring) data-open:slide-in-from-left data-closed:animate-out data-closed:duration-200 data-closed:slide-out-to-left"
+                {...swipeToClose}
+                // The menu button is not a Radix trigger, so focus is handed back by hand.
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault()
+                  document.getElementById(MENU_BUTTON_ID)?.focus()
+                }}
+                className="fixed inset-y-0 right-0 z-50 w-(--sidebar-width) max-w-[85vw] touch-pan-y border-l glass bg-(--bar-bg) p-4 shadow-overlay outline-none motion-reduce:animate-none md:hidden data-open:animate-in data-open:duration-300 data-open:ease-(--ease-spring) data-open:slide-in-from-right data-closed:animate-out data-closed:duration-200 data-closed:slide-out-to-right"
               >
                 <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
                 <DialogPrimitive.Description className="sr-only">
@@ -116,4 +134,26 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
       </TourProvider>
     </CommandPaletteProvider>
   )
+}
+
+const SWIPE_CLOSE_PX = 64
+
+/** A rightward swipe across the drawer, which opens from the right, closes it. */
+function useSwipeRight(onSwipe: () => void) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  return {
+    onTouchStart: (event: TouchEvent<HTMLDivElement>) => {
+      const touch = event.touches[0]
+      start.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+    },
+    onTouchEnd: (event: TouchEvent<HTMLDivElement>) => {
+      const from = start.current
+      const touch = event.changedTouches[0]
+      start.current = null
+      if (!from || !touch) return
+      const dx = touch.clientX - from.x
+      // Mostly sideways, far enough: a vertical scroll never closes the menu.
+      if (dx > SWIPE_CLOSE_PX && Math.abs(touch.clientY - from.y) < dx / 2) onSwipe()
+    },
+  }
 }

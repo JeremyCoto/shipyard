@@ -1,7 +1,7 @@
 "use client"
 
 import { RISK_LEVELS, SURFACES } from "@shipyard/core"
-import { ChevronDown, Search, X } from "lucide-react"
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react"
 import type { Route } from "next"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ComponentProps } from "react"
@@ -67,8 +67,21 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState(filters.query)
   const searchId = useId()
+  const moreId = useId()
+  // Phones show the search alone; the other filters open from one button.
+  const [moreOpen, setMoreOpen] = useState(false)
+  const activeCount = [filters.risk, filters.surface, filters.outcome].filter(Boolean).length
 
-  const apply = (next: BoardFilters) => {
+  // Two quick changes must both stick: each one builds on the last one applied, not on the
+  // props, which only catch up once the URL has changed.
+  const latest = useRef(filters)
+  useEffect(() => {
+    latest.current = filters
+  }, [filters])
+
+  const apply = (patch: Partial<BoardFilters>) => {
+    const next = { ...latest.current, ...patch }
+    latest.current = next
     const qs = serializeBoardFilters(next)
     startTransition(() => {
       router.replace((qs ? `${pathname}?${qs}` : pathname) as Route, { scroll: false })
@@ -87,7 +100,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
     setQuery(value)
     clearTimeout(searchTimer.current)
     searchTimer.current = setTimeout(() => {
-      apply({ ...filters, query: value.trim() })
+      apply({ query: value.trim() })
     }, SEARCH_DEBOUNCE_MS)
   }
 
@@ -99,14 +112,19 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
       onSubmit={(e) => {
         e.preventDefault()
         clearTimeout(searchTimer.current)
-        apply({ ...filters, query: query.trim() })
+        apply({ query: query.trim() })
       }}
       className={cn(
         "flex min-w-0 flex-wrap items-center gap-2 transition-opacity",
         pending && "opacity-80",
       )}
     >
-      <span className={cn(CONTROL, "relative inline-flex w-full items-center sm:w-56")}>
+      <span
+        className={cn(
+          CONTROL,
+          "relative inline-flex min-w-0 flex-1 items-center md:w-56 md:flex-none",
+        )}
+      >
         <label htmlFor={searchId} className="sr-only">
           Search
         </label>
@@ -126,79 +144,108 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
           className="h-full w-full rounded-lg bg-transparent pr-3 pl-9 outline-none placeholder:text-text-faint"
         />
       </span>
-      <FilterSelect
-        label="Risk"
-        value={filters.risk ?? ""}
-        onChange={(e) => {
-          apply({ ...filters, risk: RISK_LEVELS.find((r) => r === e.target.value) ?? null })
+      <button
+        type="button"
+        aria-expanded={moreOpen}
+        aria-controls={moreId}
+        onClick={() => {
+          setMoreOpen((open) => !open)
         }}
+        className={cn(
+          CONTROL,
+          "inline-flex shrink-0 items-center gap-2 px-3 font-medium md:hidden",
+        )}
       >
-        <option value="">Any</option>
-        {RISK_LEVELS.map((r) => (
-          <option key={r} value={r}>
-            {r[0]?.toUpperCase()}
-            {r.slice(1)}
-          </option>
-        ))}
-      </FilterSelect>
-      <FilterSelect
-        label="Surface"
-        value={filters.surface ?? ""}
-        onChange={(e) => {
-          apply({ ...filters, surface: SURFACES.find((s) => s === e.target.value) ?? null })
-        }}
+        <SlidersHorizontal aria-hidden className="size-4 text-text-muted" />
+        Filters
+        {activeCount > 0 ? (
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-mono text-caption text-accent-foreground tabular-nums">
+            {activeCount}
+            <span className="sr-only"> active</span>
+          </span>
+        ) : null}
+      </button>
+      <div
+        id={moreId}
+        className={cn(
+          "w-full flex-wrap items-center gap-2 md:contents",
+          moreOpen ? "flex" : "hidden",
+        )}
       >
-        <option value="">Any</option>
-        <option value="ui">UI</option>
-        <option value="security">Security</option>
-      </FilterSelect>
-      <FilterSelect
-        label="Outcome"
-        value={filters.outcome ?? ""}
-        onChange={(e) => {
-          apply({ ...filters, outcome: OUTCOMES.find((o) => o === e.target.value) ?? null })
-        }}
-      >
-        <option value="">Any</option>
-        {OUTCOMES.map((o) => (
-          <option key={o} value={o}>
-            {OUTCOME_LABEL[o]}
-          </option>
-        ))}
-      </FilterSelect>
-      <label className="flex h-8 touch-target cursor-pointer items-center gap-2 rounded-lg px-2 text-label text-text-muted transition-colors hover:text-text">
-        <input
-          type="checkbox"
-          checked={showingSamples}
+        <FilterSelect
+          label="Risk"
+          value={filters.risk ?? ""}
           onChange={(e) => {
-            apply({ ...filters, samples: e.target.checked })
-          }}
-          className="size-4 accent-accent"
-        />
-        Show sample jobs
-      </label>
-      {hasActiveFilters(filters) ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setQuery("")
-            clearTimeout(searchTimer.current)
-            apply({
-              risk: null,
-              surface: null,
-              outcome: null,
-              column: null,
-              query: "",
-              samples: filters.samples,
-            })
+            apply({ risk: RISK_LEVELS.find((r) => r === e.target.value) ?? null })
           }}
         >
-          <X aria-hidden />
-          Clear filters
-        </Button>
-      ) : null}
+          <option value="">Any</option>
+          {RISK_LEVELS.map((r) => (
+            <option key={r} value={r}>
+              {r[0]?.toUpperCase()}
+              {r.slice(1)}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          label="Surface"
+          value={filters.surface ?? ""}
+          onChange={(e) => {
+            apply({ surface: SURFACES.find((s) => s === e.target.value) ?? null })
+          }}
+        >
+          <option value="">Any</option>
+          <option value="ui">UI</option>
+          <option value="security">Security</option>
+        </FilterSelect>
+        <FilterSelect
+          label="Outcome"
+          value={filters.outcome ?? ""}
+          onChange={(e) => {
+            apply({ outcome: OUTCOMES.find((o) => o === e.target.value) ?? null })
+          }}
+        >
+          <option value="">Any</option>
+          {OUTCOMES.map((o) => (
+            <option key={o} value={o}>
+              {OUTCOME_LABEL[o]}
+            </option>
+          ))}
+        </FilterSelect>
+        <label className="flex h-8 touch-target cursor-pointer items-center gap-2 rounded-lg px-2 text-label text-text-muted transition-colors hover:text-text">
+          <input
+            type="checkbox"
+            checked={showingSamples}
+            onChange={(e) => {
+              apply({ samples: e.target.checked })
+            }}
+            className="size-4 accent-accent"
+          />
+          Show sample jobs
+        </label>
+        {hasActiveFilters(filters) ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setQuery("")
+              clearTimeout(searchTimer.current)
+              apply({
+                risk: null,
+                surface: null,
+                outcome: null,
+                column: null,
+                query: "",
+                samples: filters.samples,
+              })
+            }}
+          >
+            <X aria-hidden />
+            Clear filters
+          </Button>
+        ) : null}
+      </div>
     </form>
   )
 }

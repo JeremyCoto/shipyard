@@ -58,3 +58,37 @@ for (const width of WIDTHS) {
     })
   })
 }
+
+// The sticky top bar over scrolled content: nothing behind it may read through, and its
+// hairline appears once the page moves under it.
+for (const width of [1440, 390] as const) {
+  test(`top bar over scrolled content at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/")
+    await settle(page)
+    const bar = page.locator("[data-topbar]")
+    await expect(bar).not.toHaveAttribute("data-scrolled")
+    await page.mouse.wheel(0, 480)
+    await expect(bar).toHaveAttribute("data-scrolled", "")
+    await expect
+      .poll(() =>
+        bar.evaluate((el) => {
+          const s = getComputedStyle(el)
+          return { border: s.borderBottomColor, alpha: s.backgroundColor }
+        }),
+      )
+      .not.toMatchObject({ border: "rgba(0, 0, 0, 0)" })
+    const alpha = await bar.evaluate((el) => {
+      const match = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor)
+      return Number(match?.[1]?.split(",")[3] ?? 1)
+    })
+    expect(alpha).toBeGreaterThanOrEqual(0.95)
+    // Chromium reads only the unprefixed property; it must survive the CSS build.
+    expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur(24px)")
+    await settle(page)
+    await expect(bar).toHaveScreenshot(`topbar-scrolled-${String(width)}.png`, {
+      mask: [page.locator("[data-volatile]")],
+      maxDiffPixelRatio: 0.001,
+    })
+  })
+}
