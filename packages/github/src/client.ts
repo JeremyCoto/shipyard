@@ -25,6 +25,11 @@ export interface GitHubAppOptions {
   retries?: number
   /** One "retry-after" second, in milliseconds. Tests shrink it; production keeps 1000. */
   retryAfterBaseMs?: number
+  /**
+   * Spaces writes one second apart and honours rate limits, as GitHub asks of integrations.
+   * Only tests against a local fake turn it off.
+   */
+  throttle?: boolean
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -63,6 +68,7 @@ function clientClass(options: GitHubAppOptions) {
       retryAfterBaseValue: options.retryAfterBaseMs ?? 1000,
     },
     throttle: {
+      enabled: options.throttle ?? true,
       retryAfterBaseValue: options.retryAfterBaseMs ?? 1000,
       // Both hooks honour GitHub's retry-after; returning true schedules the retry.
       onRateLimit: (
