@@ -1,0 +1,124 @@
+import { agentRunsRepo, type Database } from "@shipyard/db"
+import type { NextResponse } from "next/server"
+import { z } from "zod"
+import type { RunnerIdentity, RunnerTokenError } from "../oidc/runner-token"
+import type { FactoryContext } from "../factory/context"
+import {
+  completeRun,
+  completeSchema,
+  runContext,
+  startRun,
+  type RunnerResult,
+} from "../factory/runner"
+import { apiError, apiOk, readJson } from "./api"
+
+const MAX_COMPLETE_BYTES = 512 * 1024
+const uuid = z.uuid()
+
+export interface RunnerEndpointDeps {
+  readonly db: Database
+  readonly verify: (
+    authorization: string | null,
+    baseBranch: string,
+  ) => Promise<{ ok: true; identity: RunnerIdentity } | { ok: false; error: RunnerTokenError }>
+  /** The factory context of the one repository this deployment serves. */
+  readonly context: () => Promise<FactoryContext>
+  readonly afterResponse: (task: () => Promise<void>) => void
+  readonly drainOutbox: () => Promise<void>
+  readonly log: { info(o: object, m: string): void; warn(o: object, m: string): void }
+}
+
+type Authorized =
+  | { ok: true; ctx: FactoryContext; identity: RunnerIdentity }
+  | { ok: false; response: NextResponse }
+
+/** Every runner call carries the run's GitHub OIDC token (ADR-006); no shared secret exists. */
+async function authorize(
+  request: Request,
+  deps: RunnerEndpointDeps,
+  requestId: string,
+): Promise<Authorized> {
+  const ctx = await deps.context()
+  const verified = await deps.verify(
+    request.headers.get("authorization"),
+    ctx.repository.defaultBranch,
+  )
+  if (!verified.ok) {
+    deps.log.warn({ requestId, reason: verified.error }, "runner token rejected")
+    return {
+      ok: false,
+      response: apiError(401, verified.error, "The runner token was not accepted", requestId),
+    }
+  }
+  return { ok: true, ctx, identity: verified.identity }
+}
+
+function fromResult<T>(result: RunnerResult<T>, requestId: string): NextResponse {
+  return result.ok
+    ? apiOk(result.value, requestId)
+    : apiError(result.status, result.code, result.message, requestId)
+}
+
+/** POST /api/runner/agent-runs/[id]/start */
+export async function startEndpoint(
+  request: Request,
+  id: string,
+  deps: RunnerEndpointDeps,
+  requestId: string,
+) {
+  if (!uuid.safeParse(id).success)
+    return apiError(404, "run_not_found", "No such agent run", requestId)
+  const auth = await authorize(request, deps, requestId)
+  if (!auth.ok) return auth.response
+  return fromResult(await startRun(auth.ctx, id, auth.identity), requestId)
+}
+
+/** GET /api/runner/jobs/[id]/context?agent_run_id=… — only for the run this Actions run started. */
+export async function contextEndpoint(
+  request: Request,
+  jobId: string,
+  deps: RunnerEndpointDeps,
+  requestId: string,
+) {
+  const runId = new URL(request.url).searchParams.get("agent_run_id") ?? ""
+  if (!uuid.safeParse(jobId).success || !uuid.safeParse(runId).success) {
+    return apiError(404, "run_not_found", "No such agent run", requestId)
+  }
+  const auth = await authorize(request, deps, requestId)
+  if (!auth.ok) return auth.response
+  const run = await agentRunsRepo.findById(deps.db, runId)
+  if (run?.jobId !== jobId)
+    return apiError(404, "run_not_found", "No such agent run for this job", requestId)
+  return fromResult(await runContext(auth.ctx, runId, auth.identity), requestId)
+}
+
+/** POST /api/runner/agent-runs/[id]/complete — idempotent; the job moves on in one transaction. */
+export async function completeEndpoint(
+  request: Request,
+  id: string,
+  deps: RunnerEndpointDeps,
+  requestId: string,
+) {
+  if (!uuid.safeParse(id).success)
+    return apiError(404, "run_not_found", "No such agent run", requestId)
+  const auth = await authorize(request, deps, requestId)
+  if (!auth.ok) return auth.response
+  const body = completeSchema.safeParse(await readJson(request, MAX_COMPLETE_BYTES))
+  if (!body.success) {
+    return apiError(
+      422,
+      "invalid_report",
+      body.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+      requestId,
+    )
+  }
+  const result = await completeRun(auth.ctx, id, auth.identity, body.data)
+  if (result.ok) {
+    deps.log.info(
+      { requestId, agentRunId: id, githubRunId: auth.identity.runId, ...result.value },
+      "agent run completed",
+    )
+    deps.afterResponse(deps.drainOutbox)
+  }
+  return fromResult(result, requestId)
+}

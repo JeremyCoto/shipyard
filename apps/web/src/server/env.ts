@@ -20,9 +20,11 @@ const serverEnvSchema = z.object({
   SHIPYARD_DESIGN_PAGE: z.enum(["0", "1"]).default("0"),
 
   // Control plane (Phase 5+). Optional so the read-only dashboard runs without them; the
-  // endpoints that need them answer 503 until they are set (see requireFactoryEnv).
+  // endpoints that need them answer 503 until they are set (see factoryEnv).
   /** Set by Vercel: production, preview or development. Only production acts (ADR-013). */
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  // Vercel sets it on every build; the health check reports which commit is live.
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   /** Lets a local server act against an in-memory database (tests, local runs). */
   SHIPYARD_ACT: z.enum(["0", "1"]).default("0"),
   GITHUB_APP_ID: z.coerce.number().int().positive().optional(),
