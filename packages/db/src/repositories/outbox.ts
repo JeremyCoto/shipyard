@@ -54,16 +54,23 @@ export async function claimDue(
       .limit(limit)
       .for("update", { skipLocked: true })
     if (due.length === 0) return []
-    return tx
-      .update(outbox)
-      .set({ status: "processing", attempts: sql`${outbox.attempts} + 1` })
-      .where(
-        inArray(
-          outbox.id,
-          due.map((d) => d.id),
-        ),
-      )
-      .returning()
+    return (
+      tx
+        .update(outbox)
+        // next_attempt_at doubles as the claim time while a row is processing.
+        .set({
+          status: "processing",
+          attempts: sql`${outbox.attempts} + 1`,
+          nextAttemptAt: sql`now()`,
+        })
+        .where(
+          inArray(
+            outbox.id,
+            due.map((d) => d.id),
+          ),
+        )
+        .returning()
+    )
   })
 }
 
@@ -94,7 +101,7 @@ export async function markFailed(
   return dead ? "dead" : "failed"
 }
 
-/** Rows stuck in processing (a crashed processor) go back to failed so they are retried. */
+/** Rows claimed long ago and still processing (a crashed processor) go back to failed for a retry. */
 export async function releaseStuck(db: Database, olderThanMinutes: number): Promise<number> {
   const rows = await db
     .update(outbox)
@@ -102,7 +109,7 @@ export async function releaseStuck(db: Database, olderThanMinutes: number): Prom
     .where(
       and(
         eq(outbox.status, "processing"),
-        lt(outbox.createdAt, sql`now() - make_interval(mins => ${olderThanMinutes})`),
+        lt(outbox.nextAttemptAt, sql`now() - make_interval(mins => ${olderThanMinutes})`),
       ),
     )
     .returning({ id: outbox.id })

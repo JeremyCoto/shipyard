@@ -322,8 +322,13 @@ describe("outbox", () => {
     ])
     const claimed = await outbox.claimDue(t.db, 50)
     expect(claimed.length).toBeGreaterThan(0)
+    // Freshly claimed rows are not stuck, however old the row itself is.
     await t.pg.exec(
       "update public.outbox set created_at = now() - interval '1 hour' where status = 'processing'",
+    )
+    expect(await outbox.releaseStuck(t.db, 5)).toBe(0)
+    await t.pg.exec(
+      "update public.outbox set next_attempt_at = now() - interval '1 hour' where status = 'processing'",
     )
     expect(await outbox.releaseStuck(t.db, 5)).toBe(claimed.length)
   })
