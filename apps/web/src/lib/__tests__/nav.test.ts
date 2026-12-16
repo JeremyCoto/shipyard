@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { breadcrumbsFor, isActivePath, NAV_ITEMS, parseSourceUrl, RESOURCE_LINKS } from "../nav"
 
 describe("isActivePath", () => {
@@ -87,5 +87,26 @@ describe("navigation data", () => {
         expect(link.href.startsWith("/docs/")).toBe(true)
       }
     }
+  })
+})
+
+describe("SOURCE_URL", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it("loads with the variable set and exposes the repository link", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SOURCE_URL", "https://github.com/JeremyCoto/shipyard/")
+    vi.resetModules()
+    const nav = await import("../nav")
+    expect(nav.SOURCE_URL).toBe("https://github.com/JeremyCoto/shipyard")
+    expect(nav.RESOURCE_LINKS.find((link) => link.kind === "source")?.href).toBe(nav.SOURCE_URL)
+  })
+
+  it("stays disabled for any other repository", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SOURCE_URL", "https://github.com/someone/else")
+    vi.resetModules()
+    expect((await import("../nav")).SOURCE_URL).toBeNull()
   })
 })

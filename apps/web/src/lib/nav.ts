@@ -14,12 +14,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/architecture", label: "Architecture", description: "How the planes fit together" },
 ]
 
-/**
- * The public repository. Set NEXT_PUBLIC_SOURCE_URL once github.com/JeremyCoto/shipyard is
- * public; until then source links render disabled instead of pointing at a 404.
- */
-export const SOURCE_URL: string | null = parseSourceUrl(process.env.NEXT_PUBLIC_SOURCE_URL)
-
 const SOURCE_PATTERN = /^https:\/\/github\.com\/JeremyCoto\/shipyard$/
 
 /** Only the project's own repository is accepted as a source link. */
@@ -27,6 +21,12 @@ export function parseSourceUrl(value: string | undefined): string | null {
   const trimmed = value?.trim().replace(/\/$/, "")
   return trimmed && SOURCE_PATTERN.test(trimmed) ? trimmed : null
 }
+
+/**
+ * The public repository. Set NEXT_PUBLIC_SOURCE_URL once github.com/JeremyCoto/shipyard is
+ * public; until then source links render disabled instead of pointing at a 404.
+ */
+export const SOURCE_URL: string | null = parseSourceUrl(process.env.NEXT_PUBLIC_SOURCE_URL)
 
 export const SOURCE_UNAVAILABLE = "Available when the repo is public"
 
