@@ -23,4 +23,5 @@ The repository variable `SHIPYARD_MODEL_CLIENT` picks who answers agent roles:
 pnpm --filter @shipyard/runner bundle
 ```
 
-CI fails when the committed `runner.mjs` is out of date.
+CI fails when the committed `runner.mjs` is out of date. Target repositories should exclude it from
+their linter and formatter: it is generated, and checked here.

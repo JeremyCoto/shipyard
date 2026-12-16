@@ -41,7 +41,8 @@ fi
 cat <<'NEXT'
 
 Next steps:
-  1. Review factory/config.json and factory/checks.sh for this repository.
+  1. Review factory/config.json and factory/checks.sh for this repository, and exclude the
+     generated factory/runner.mjs from your linter and formatter.
   2. Set the repository variable SHIPYARD_URL to the control plane's URL.
   3. Leave SHIPYARD_MODEL_CLIENT unset (simulated client, no cost) until you add the
      ANTHROPIC_API_KEY secret and set it to "claude".
