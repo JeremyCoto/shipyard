@@ -21,7 +21,7 @@ import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
 import { queueNotice } from "@/lib/queue"
 import { waitingAsk } from "@/lib/waiting"
-import { getFactorySettings, getJobDetail } from "@/server/dashboard"
+import { getJobDetail, getQueueState } from "@/server/dashboard"
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -161,7 +161,7 @@ export default async function JobPage({ params }: Params) {
         <WaitingPanel ask={ask} since={toIso(job.updatedAt)} now={now} />
       ) : null}
       {job.stage === "queued" && queuedAt ? (
-        <QueuedPanel notice={queueNotice(await getFactorySettings())} since={queuedAt} now={now} />
+        <QueuedPanel notice={queueNotice(await getQueueState())} since={queuedAt} now={now} />
       ) : null}
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem]">

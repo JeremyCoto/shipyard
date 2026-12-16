@@ -7,7 +7,7 @@ describe("QueuedPanel", () => {
   it("names the reason and how long the job has waited, as a labelled region", () => {
     const html = renderToStaticMarkup(
       <QueuedPanel
-        notice={queueNotice({ paused: true, concurrency: 2 })}
+        notice={queueNotice({ paused: true, concurrency: 2, spendCapReached: false })}
         since="2026-12-16T10:00:00Z"
         now={new Date("2026-12-16T10:05:00Z")}
       />,

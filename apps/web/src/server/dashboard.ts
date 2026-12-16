@@ -3,7 +3,9 @@ import { readModel, settingsRepo } from "@shipyard/db"
 import { cache } from "react"
 import { isStage } from "@shipyard/core"
 import { toJobCardViews, toNumber } from "@/lib/job-mapping"
+import type { QueueState } from "@/lib/queue"
 import { waitingAsk, type WaitingAsk } from "@/lib/waiting"
+import { spendCapReached } from "./factory/budget"
 import type { JobCardView } from "@/lib/view-models"
 import { getDb } from "./db"
 
@@ -90,4 +92,12 @@ export const getJobCards = cache(
 export const getJobDetail = cache((slug: string) => readModel.getJobDetail(getDb(), slug))
 
 /** The factory's switches, for explaining why a queued job waits. */
-export const getFactorySettings = cache(() => settingsRepo.get(getDb()))
+export const getQueueState = cache(async (): Promise<QueueState> => {
+  const db = getDb()
+  const [settings, capReached] = await Promise.all([settingsRepo.get(db), spendCapReached(db)])
+  return {
+    paused: settings.paused,
+    concurrency: settings.concurrency,
+    spendCapReached: capReached,
+  }
+})
