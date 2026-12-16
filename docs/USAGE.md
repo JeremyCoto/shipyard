@@ -86,7 +86,11 @@ Todas las páginas comparten el mismo marco:
 - **Barra superior:** dónde estás (migas de pan), el indicador de conexión y la búsqueda que
   abre la paleta de comandos. El indicador dice **Connecting** mientras se conecta por primera
   vez, **Live** cuando ya recibe cambios y **Reconnecting** solo si la conexión se cae después.
-- **En el celular:** el sidebar se vuelve un menú (ícono de tres líneas arriba a la izquierda).
+- **En el celular:** el sidebar se vuelve un menú (ícono de tres líneas arriba a la derecha).
+  El panel entra desde la derecha y se cierra con Escape, tocando fuera o deslizando a la
+  derecha.
+- **Al bajar por la página** la barra superior se queda fija, casi sólida, y aparece una línea
+  fina debajo: nada del contenido se lee a través de ella.
 
 ### Overview — `/`
 
@@ -123,15 +127,18 @@ Todas las páginas comparten el mismo marco:
   - el pipeline como una franja a todo el ancho; en pantallas de 1440 px cabe entero y no hay
     flechas. Si la ventana es más angosta, aparecen las flechas ‹ › junto al título
     **Pipeline**, nunca encima de una etapa;
-  - debajo, una sola fila con la búsqueda, los filtros, **Show sample jobs** y el texto
-    "Showing 8 of 8 jobs";
-  - las 8 columnas separadas por líneas finas. Las que están vacías se pliegan en una franja
-    angosta con el nombre en vertical, para dejar espacio a las que tienen trabajo;
+  - debajo, una sola fila con la búsqueda, los filtros y **Show sample jobs**; luego una línea
+    "Empty right now: Spec · Build · Gate · Approve" con las etapas sin jobs (cada nombre se
+    puede pulsar y tiene su explicación al pasar el cursor) y el texto "Showing 8 of 8 jobs";
+  - solo las etapas con jobs como columnas, repartidas en todo el ancho y separadas por líneas
+    finas. Si eliges una etapa vacía, el board lo dice ("Nothing in Spec right now") y ofrece
+    **Show every stage**;
   - **#905** en **Intake** con el badge **Needs info** y la línea "Asks the author: …" con la
     pregunta. **Needs human** se resalta en rojo y su tarjeta (**#907**) dice "Asks: …" con la
     pregunta para la persona. La URL cambia con cada filtro;
-  - en el celular, el pipeline es una rejilla compacta de dos columnas y los primeros jobs
-    aparecen en la primera pantalla.
+  - en el celular, el pipeline es una franja que se desliza de lado, solo queda visible la
+    búsqueda y los filtros Risk, Surface, Outcome y Show sample jobs se abren con el botón
+    **Filters**, que muestra cuántos hay activos. El primer job se ve sin bajar.
 - **Qué significa:** el board es el estado real de la base de datos. Como los filtros viven en
   la URL, puedes compartir una vista filtrada. Si las columnas no caben, se desplazan de lado
   dentro de su propia zona (con las flechas de la barra) y la página nunca se corta.

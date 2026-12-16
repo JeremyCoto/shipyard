@@ -72,8 +72,10 @@ Issue labeled "factory"
   remembered between visits.
 - **Top bar.** Where you are (for example `Shipyard / Board / 903-…`), the **Live** badge and
   the search box that opens the command palette.
-- **On a phone** the sidebar becomes a menu: tap the menu icon at the top left, and it closes by
-  itself when you pick a page.
+- **On a phone** the sidebar becomes a menu: tap the menu icon at the top right. The panel slides
+  in from the right and closes when you pick a page, press Escape, tap outside or swipe right.
+  On the board only the search stays in view; the other filters sit behind **Filters**, which
+  shows how many are on.
 
 All pages update live. When a job changes in the database, the page refreshes itself within a
 second. The badge shows the connection: **Connecting** on the first attempt, **Live** once
