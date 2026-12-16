@@ -324,11 +324,12 @@ describe("failures, retries and idempotency", () => {
       ok: false,
       code: "run_bound_elsewhere",
     })
-    expect(await runContext(ctx, run.id, other)).toMatchObject({
+    const thread = () => Promise.resolve({ title: "t", body: "b", author: "octocat", comments: [] })
+    expect(await runContext(ctx, run.id, other, thread)).toMatchObject({
       ok: false,
       code: "run_not_started_here",
     })
-    const context = await runContext(ctx, run.id, mine)
+    const context = await runContext(ctx, run.id, mine, thread)
     expect(context.ok && context.value.run.artifactKind).toBe("intake")
     expect(await completeRun(ctx, run.id, other, ok(fx.intakeAccept))).toMatchObject({ ok: false })
     expect(await completeRun(ctx, run.id, mine, ok(fx.intakeAccept))).toMatchObject({

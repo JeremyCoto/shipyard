@@ -1,4 +1,5 @@
 import { agentRunsRepo, type Database } from "@shipyard/db"
+import type { IssueThread } from "@shipyard/github"
 import type { NextResponse } from "next/server"
 import { z } from "zod"
 import type { RunnerIdentity, RunnerTokenError } from "../oidc/runner-token"
@@ -23,6 +24,8 @@ export interface RunnerEndpointDeps {
   ) => Promise<{ ok: true; identity: RunnerIdentity } | { ok: false; error: RunnerTokenError }>
   /** The factory context of the one repository this deployment serves. */
   readonly context: () => Promise<FactoryContext>
+  /** The issue and people's comments on it, read with the App's installation token. */
+  readonly issueThread: (ctx: FactoryContext, issue: number) => Promise<IssueThread>
   readonly afterResponse: (task: () => Promise<void>) => void
   readonly drainOutbox: () => Promise<void>
   readonly log: { info(o: object, m: string): void; warn(o: object, m: string): void }
@@ -89,7 +92,10 @@ export async function contextEndpoint(
   const run = await agentRunsRepo.findById(deps.db, runId)
   if (run?.jobId !== jobId)
     return apiError(404, "run_not_found", "No such agent run for this job", requestId)
-  return fromResult(await runContext(auth.ctx, runId, auth.identity), requestId)
+  return fromResult(
+    await runContext(auth.ctx, runId, auth.identity, (issue) => deps.issueThread(auth.ctx, issue)),
+    requestId,
+  )
 }
 
 /** POST /api/runner/agent-runs/[id]/complete — idempotent; the job moves on in one transaction. */

@@ -7,6 +7,7 @@ import {
   type ReviewerKind,
 } from "@shipyard/core"
 import { agentRunsRepo, artifactsRepo, jobsRepo, type AgentRunRow, type JobRow } from "@shipyard/db"
+import type { IssueThread } from "@shipyard/github"
 import { z } from "zod"
 import type { RunnerIdentity } from "../oidc/runner-token"
 import { advance } from "./advance"
@@ -115,6 +116,8 @@ export interface RunContext {
     prNumber: number | null
     headSha: string | null
   }
+  /** What people wrote on the issue. Untrusted: agents read it as quoted data (ADR-011). */
+  issue: IssueThread
   artifacts: { kind: string; round: number; markdown: string }[]
   config: {
     protectedPaths: string[]
@@ -127,6 +130,7 @@ export async function runContext(
   ctx: FactoryContext,
   agentRunId: string,
   identity: RunnerIdentity,
+  readThread: (issue: number) => Promise<IssueThread>,
 ): Promise<RunnerResult<RunContext>> {
   const run = await agentRunsRepo.findById(ctx.db, agentRunId)
   if (!run) return refuse(404, "run_not_found", "No such agent run")
@@ -135,7 +139,10 @@ export async function runContext(
   }
   const job = await jobsRepo.findById(ctx.db, run.jobId)
   if (!job) return refuse(404, "job_not_found", "No such job")
-  const artifacts = await artifactsRepo.listByJob(ctx.db, job.id)
+  const [artifacts, issue] = await Promise.all([
+    artifactsRepo.listByJob(ctx.db, job.id),
+    readThread(job.issueNumber),
+  ])
   return {
     ok: true,
     value: {
@@ -163,6 +170,7 @@ export async function runContext(
         prNumber: job.prNumber,
         headSha: job.headSha,
       },
+      issue,
       artifacts: artifacts.map((a) => ({ kind: a.kind, round: a.round, markdown: a.contentMd })),
       config: {
         protectedPaths: ctx.config.protected_paths,

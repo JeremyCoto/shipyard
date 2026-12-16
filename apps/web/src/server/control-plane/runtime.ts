@@ -1,6 +1,6 @@
 import "server-only"
 import { repositoriesRepo, type Database } from "@shipyard/db"
-import { createGitHubApp, type GitHubApp } from "@shipyard/github"
+import { createGitHubApp, readIssueThread, type GitHubApp } from "@shipyard/github"
 import { after } from "next/server"
 import { getDb } from "../db"
 import { canAct, factoryEnv, type FactoryEnv } from "../env"
@@ -121,6 +121,9 @@ async function drainOutbox(rt: Runtime): Promise<void> {
   }
 }
 
+/** Enough of the issue for an agent to judge it, without letting a long thread flood its context. */
+const THREAD_LIMITS = { maxComments: 20, maxChars: 8000 }
+
 const schedule = (task: () => Promise<void>) => {
   after(task)
 }
@@ -155,6 +158,13 @@ export function runnerDeps(): RunnerEndpointDeps {
     db: rt.db,
     verify: rt.verifyRunner,
     context: () => factoryContext(rt),
+    issueThread: async (ctx, issue) =>
+      readIssueThread(
+        await rt.app.forInstallation(ctx.repository.installationId),
+        { owner: ctx.repository.owner, repo: ctx.repository.name },
+        issue,
+        THREAD_LIMITS,
+      ),
     afterResponse: schedule,
     drainOutbox: () => drainOutbox(rt),
     log: logger.child({ component: "runner" }),

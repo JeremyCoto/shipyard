@@ -8,6 +8,8 @@ export interface FakeComment {
   id: number
   issue: number
   body: string
+  /** A person's login; comments without one were written by the factory's app. */
+  author?: string
 }
 
 export interface FakePull {
@@ -34,6 +36,8 @@ export class FakeGitHub {
   labels = new Set<string>()
   issueLabels = new Map<number, Set<string>>()
   comments: FakeComment[] = []
+  /** Issue text served by GET /issues/:n; any other issue reads as a short default. */
+  issues = new Map<number, { title: string; body: string; author: string }>()
   pulls: FakePull[] = []
   dispatches: Record<string, string>[] = []
   checkRuns: { headSha: string; conclusion: string; title: string }[] = []
@@ -147,9 +151,28 @@ export class FakeGitHub {
       }),
       http.get(`${B}/issues/:n/comments`, ({ params }) =>
         HttpResponse.json(
-          this.commentsOn(Number(params.n)).map((c) => ({ id: c.id, body: c.body })),
+          this.commentsOn(Number(params.n)).map((c) => ({
+            id: c.id,
+            body: c.body,
+            created_at: "2026-12-16T10:00:00Z",
+            user: c.author ? { login: c.author, type: "User" } : { login: "app[bot]", type: "Bot" },
+          })),
         ),
       ),
+      http.get(`${B}/issues/:n`, ({ params }) => {
+        const n = Number(params.n)
+        const issue = this.issues.get(n) ?? {
+          title: `Issue ${String(n)}`,
+          body: "",
+          author: "octocat",
+        }
+        return HttpResponse.json({
+          number: n,
+          title: issue.title,
+          body: issue.body,
+          user: { login: issue.author },
+        })
+      }),
       http.post(`${B}/issues/:n/comments`, async ({ params, request }) => {
         const tripped = this.trip("comment")
         if (tripped) return tripped

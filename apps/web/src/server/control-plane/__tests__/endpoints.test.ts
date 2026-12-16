@@ -1,6 +1,6 @@
 import * as fx from "@shipyard/core/fixtures"
 import { agentRunsRepo, deliveriesRepo, outboxRepo } from "@shipyard/db"
-import { signWebhookBody } from "@shipyard/github"
+import { readIssueThread, signWebhookBody } from "@shipyard/github"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from "jose"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Harness, quiet } from "../../factory/__tests__/harness"
@@ -197,6 +197,13 @@ describe("runner endpoints", () => {
         workflow: "factory.yml",
       }),
       context: () => h.ctx(),
+      issueThread: async (_ctx, issue) =>
+        readIssueThread(
+          await h.app.forInstallation(h.gh.installationId),
+          { owner: h.gh.owner, repo: h.gh.repo },
+          issue,
+          { maxComments: 20, maxChars: 8000 },
+        ),
       afterResponse: () => undefined,
       drainOutbox: () => Promise.resolve(),
       log: quiet,
@@ -229,9 +236,15 @@ describe("runner endpoints", () => {
     })
 
   it("runs start → context → complete with the run's OIDC token, and nothing without it", async () => {
+    h.gh.issues.set(50, {
+      title: "Weekly stats",
+      body: "Show focus minutes per day for the last 7 days.",
+      author: "octocat",
+    })
     await h.label(50)
     const job = await h.job(50)
     await h.drain()
+    h.gh.comments.push({ id: 9050, issue: 50, body: "A bar per day is enough.", author: "octocat" })
     const run = await h.pending(job.id, "intake")
     const deps = runnerDeps()
     const auth = await bearer("777001")
@@ -258,8 +271,15 @@ describe("runner endpoints", () => {
     const body = (await ctxRes.json()) as {
       job: { slug: string; baseBranch: string }
       run: { artifactKind: string }
+      issue: { title: string; body: string; comments: { author: string; body: string }[] }
     }
     expect(body.job).toMatchObject({ slug: job.slug, baseBranch: "main" })
+    // The issue text and the author's replies, never the factory's own comments.
+    expect(body.issue).toMatchObject({
+      title: "Weekly stats",
+      body: "Show focus minutes per day for the last 7 days.",
+      comments: [{ author: "octocat", body: "A bar per day is enough." }],
+    })
     expect(body.run.artifactKind).toBe("intake")
     // The run must belong to the job in the path.
     const other = await h.job(41)
