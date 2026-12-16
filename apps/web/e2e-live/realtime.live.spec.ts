@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import postgres from "postgres"
 
-const DEMO_SQL = fileURLToPath(
-  new URL("../../../supabase/snippets/realtime-demo.sql", import.meta.url),
+const CHECK_SQL = fileURLToPath(
+  new URL("../../../supabase/snippets/realtime-check.sql", import.meta.url),
 )
 
 function reseedSamples() {
@@ -38,7 +38,7 @@ test.describe("Realtime against the real project", () => {
 
     const sql = postgres(process.env.DATABASE_URL ?? "", { prepare: false, max: 1 })
     try {
-      await sql.unsafe(readFileSync(DEMO_SQL, "utf8")).simple()
+      await sql.unsafe(readFileSync(CHECK_SQL, "utf8")).simple()
     } finally {
       await sql.end()
     }

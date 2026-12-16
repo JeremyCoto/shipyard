@@ -46,10 +46,10 @@ El CLI de Supabase viene con el proyecto y no hace falta Docker.
 4. Compila y levanta la versión de producción en <http://localhost:3200> con un solo comando:
 
    ```bash
-   pnpm demo
+   pnpm preview:prod
    ```
 
-   **Usa `pnpm demo` para presentar el proyecto.** En producción cada página abre al instante;
+   **Usa `pnpm preview:prod` para presentar el proyecto.** En producción cada página abre al instante;
    el servidor de desarrollo compila cada página la primera vez que la abres (unos 3 s).
 
 5. Para desarrollar (recarga al guardar), usa el servidor de desarrollo, en el mismo puerto:
@@ -58,7 +58,7 @@ El CLI de Supabase viene con el proyecto y no hace falta Docker.
    pnpm --filter @shipyard/web dev
    ```
 
-   Todo usa el puerto **3200**: `pnpm demo`, el servidor de desarrollo y la prueba en vivo de
+   Todo usa el puerto **3200**: `pnpm preview:prod`, el servidor de desarrollo y la prueba en vivo de
    Realtime. Las pruebas e2e usan su propio servidor en el 3100 para no chocar con el tuyo.
 
 ### Comprobar que todo está bien
@@ -187,7 +187,7 @@ Todas las páginas comparten el mismo marco:
   system**; en el celular los planos se apilan y las conexiones aparecen como lista en **How
   they talk**. Debajo, **What it does** en dos columnas: la responsabilidad de la caja
   elegida a la izquierda y la leyenda de los planos a la derecha. Luego la secuencia de una
-  etapa en 7 pasos, las 12 decisiones como lista con divisores y los créditos.
+  etapa en 7 pasos, las decisiones de arquitectura como lista con divisores y los créditos.
 - **Qué significa:** es la explicación técnica para un ingeniero. Cada decisión enlaza a su
   registro completo dentro de la app.
 
@@ -196,7 +196,7 @@ Todas las páginas comparten el mismo marco:
 - **Qué haces:** abre **Usage guide** en el sidebar y salta entre secciones con el índice de la
   izquierda; luego abre **Decision records**, entra a un registro y usa **Previous** / **Next**
   al final.
-- **Qué debes ver:** un índice fijo a la izquierda con las secciones de la guía y los 12 ADR (la
+- **Qué debes ver:** un índice fijo a la izquierda con las secciones de la guía y todos los ADR (la
   sección que estás leyendo se marca sola mientras bajas) y el texto a un ancho cómodo de
   lectura. En el celular el índice se abre con **Contents**. Cada ADR tiene contexto, decisión,
   alternativas y consecuencias.
@@ -238,7 +238,7 @@ Todas las páginas comparten el mismo marco:
    debe decir **Live** con un punto verde. **#908 Add keyboard shortcuts** está en **Review**.
 2. En el dashboard de Supabase, entra al proyecto **shipyard**. En el menú izquierdo haz clic en
    **SQL Editor** y luego en **+ New query**.
-3. Abre el archivo `supabase/snippets/realtime-demo.sql`, copia todo su contenido, pégalo en el
+3. Abre el archivo `supabase/snippets/realtime-check.sql`, copia todo su contenido, pégalo en el
    editor y haz clic en **Run**.
    - El script cierra las dos revisiones pendientes de #908 (UX y UI) con PASS, igual que lo
      haría el orquestador, y luego mueve el job a **Approve**. Todo en una sola transacción.
@@ -254,13 +254,13 @@ Todas las páginas comparten el mismo marco:
 
 ### La misma prueba, automática
 
-Con la app corriendo con tu `.env.local` (por ejemplo con `pnpm demo`, en el puerto 3200):
+Con la app corriendo con tu `.env.local` (por ejemplo con `pnpm preview:prod`, en el puerto 3200):
 
 ```bash
 pnpm --filter @shipyard/web e2e:live
 ```
 
-Abre el board en un navegador, ejecuta el mismo `realtime-demo.sql` contra tu base de datos y
+Abre el board en un navegador, ejecuta el mismo `realtime-check.sql` contra tu base de datos y
 comprueba que **#908** pasa de **Review** a **Approve** sin recargar. Restaura las muestras antes
 y después, pase lo que pase. Si tu app corre en otro puerto, antepón
 `LIVE_BASE_URL=http://localhost:<puerto>`. No forma parte de `pnpm e2e` ni del CI, porque
@@ -272,7 +272,7 @@ actualiza sola.
 
 ---
 
-## 4. Guion de demo de 3 minutos para un reclutador
+## 4. Guion de presentación de 3 minutos para un reclutador
 
 | Tiempo    | Dónde        | Qué hacer y qué decir                                                                                                                                                                                                              |
 | --------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,7 +284,7 @@ actualiza sola.
 | 2:20–2:50 | Architecture | Pasa por las cajas: "Control plane en Vercel, ejecución en GitHub Actions con identidad OIDC, datos en Supabase con outbox transaccional y webhooks idempotentes. Cada decisión está escrita como ADR."                            |
 | 2:50–3:00 | Cierre       | "Es accesible (WCAG 2.2 AA, verificado con axe), responsive desde 320 px y con Lighthouse 100. Los datos de ejemplo siempre están marcados como Sample: las métricas nunca mienten."                                               |
 
-**Antes de empezar:** levanta `pnpm demo` para que cada página abra al instante. Si prefieres que
+**Antes de empezar:** levanta `pnpm preview:prod` para que cada página abra al instante. Si prefieres que
 la app se explique sola, pulsa **Take the tour** en el Overview: recorre las mismas paradas en un
 minuto.
 
@@ -302,7 +302,7 @@ Board y el Job (añade unos 30 segundos).
 | GitHub App, webhooks, API del runner y procesamiento del outbox              | Fase 5  |
 | Playground "Focus", factory kit y agente de intake en vivo                   | Fase 6  |
 | Pipeline completo hasta merge o needs human, con los 6 escenarios reales     | Fase 7  |
-| Demo pública "Try it" y panel del operador                                   | Fase 8  |
+| "Try it" público y panel del operador                                        | Fase 8  |
 | Endurecimiento para producción: CSP, rate limits, runbooks y métricas reales | Fase 9  |
 | README final, GIF, case study y guion de video                               | Fase 10 |
 

@@ -13,7 +13,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "demo": "turbo run build --filter=@shipyard/web && pnpm --filter @shipyard/web start",
+    "preview:prod": "turbo run build --filter=@shipyard/web && pnpm --filter @shipyard/web start",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

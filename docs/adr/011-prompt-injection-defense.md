@@ -17,12 +17,12 @@ Layered defense:
 3. Intake has no shell; each role gets the minimum tools (reviewers read-only, only the builder may edit and push, only its own branch).
 4. The gate and protected paths are enforced by code, not by agents.
 5. The approver escalates anything touching auth, money, permissions, CI or dependencies.
-6. The public demo (`/try`) offers curated templates only — no free text.
+6. The public entry point (`/try`) offers curated templates only — no free text.
 
 ## Alternatives considered
 
 - **Rely on the model to refuse**: necessary but insufficient.
-- **Free-text public demo with moderation**: larger attack surface for little portfolio value.
+- **Free-text public requests with moderation**: larger attack surface for little portfolio value.
 
 ## Consequences
 

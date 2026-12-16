@@ -97,6 +97,14 @@ export const ADR_INDEX: readonly AdrSummary[] = [
     "title": "Daily budget, concurrency cap and kill switch",
     "status": "accepted",
     "date": "2026-12-10",
-    "summary": "Agent runs cost real money and a public demo can be abused."
+    "summary": "Agent runs cost real money and a public entry point can be abused."
+  },
+  {
+    "slug": "013-isolated-tests-production-only-effects",
+    "number": "013",
+    "title": "Isolated tests, production-only effects",
+    "status": "accepted",
+    "date": "2026-12-16",
+    "summary": "There is one Supabase project, one GitHub App, one playground repository and one production deployment."
   }
 ]

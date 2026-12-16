@@ -6,7 +6,7 @@
 
 ## Context and problem statement
 
-Agent runs cost real money and a public demo can be abused. The operator needs an immediate way to stop new work.
+Agent runs cost real money and a public entry point can be abused. The operator needs an immediate way to stop new work.
 
 ## Decision
 
@@ -15,7 +15,7 @@ Agent runs cost real money and a public demo can be abused. The operator needs a
 ## Alternatives considered
 
 - **Provider-side spend limits only**: coarse, and they fail jobs mid-flight instead of queueing them.
-- **No limits**: unacceptable for a public demo.
+- **No limits**: unacceptable for a public service.
 
 ## Consequences
 

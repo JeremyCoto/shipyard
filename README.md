@@ -5,7 +5,7 @@ come out, and humans make the judgment calls.
 
 > Work in progress. Start with the [usage guide](docs/GUIDE.md) (also served in the app at
 > `/docs/usage`), then [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the
-> [ADRs](docs/adr/). A Spanish walkthrough and demo script live in [`docs/USAGE.md`](docs/USAGE.md).
+> [ADRs](docs/adr/). A Spanish walkthrough and a 3-minute presentation script live in [`docs/USAGE.md`](docs/USAGE.md).
 > The full README lands with the final phase.
 
 ## Credits

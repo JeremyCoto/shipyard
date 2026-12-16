@@ -89,7 +89,7 @@ interface PullRequestProps {
   isSample: boolean
 }
 
-/** The job's pull request. A sample's exists only in this demo, so it is not a link. */
+/** The job's pull request. A sample's exists only in the sample data, so it is not a link. */
 function PullRequest({ number, url, merged, isSample }: PullRequestProps) {
   if (number === null) return <span className="text-text-muted">Not opened yet</span>
   const label = (
@@ -102,7 +102,7 @@ function PullRequest({ number, url, merged, isSample }: PullRequestProps) {
   if (isSample || !url) {
     return (
       <span
-        title="Sample job: this pull request exists only in the demo data"
+        title="Sample job: this pull request exists only in the sample data"
         className="inline-flex items-center gap-1"
       >
         {label}

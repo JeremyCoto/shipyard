@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { ErrorState } from "@/components/states/error-state"
 import { Button } from "@/components/ui/button"
 
-export function ErrorDemo() {
+export function ErrorExample() {
   return (
     <ErrorState
       message="The board could not reach the database. Your filters are kept."
@@ -13,7 +13,7 @@ export function ErrorDemo() {
   )
 }
 
-export function ToastDemo() {
+export function ToastExample() {
   return (
     <Button
       variant="outline"

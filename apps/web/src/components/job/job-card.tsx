@@ -89,7 +89,7 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         <span className="ml-auto flex items-center">
           {job.isSample && job.prNumber !== undefined ? (
             <span
-              title="Sample job: this pull request exists only in the demo data"
+              title="Sample job: this pull request exists only in the sample data"
               className="flex h-7 items-center gap-1 px-1 font-mono text-caption tabular-nums"
             >
               <GitPullRequest aria-hidden className="size-4" />

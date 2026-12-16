@@ -21,9 +21,9 @@ import { contrastRatio } from "@/lib/contrast"
 import { BOARD_COLUMNS, COLUMN_COPY } from "@/lib/stages"
 import { isDesignPageEnabled } from "@/server/env"
 import { DESIGN_JOBS, DESIGN_NOW, DESIGN_TIMELINE } from "./fixtures"
-import { ErrorDemo, ToastDemo } from "./interactive-demos"
+import { ErrorExample, ToastExample } from "./interactive-examples"
 import { PALETTE } from "@/lib/palette"
-import { PipelineDemo } from "./pipeline-demo"
+import { PipelineExample } from "./pipeline-example"
 
 export const metadata: Metadata = {
   title: "Design system",
@@ -86,7 +86,7 @@ export default async function DesignPage() {
       </Section>
 
       <Section id="pipeline" title="Pipeline diagram">
-        <PipelineDemo jobs={DESIGN_JOBS} />
+        <PipelineExample jobs={DESIGN_JOBS} />
       </Section>
 
       <Section id="badges" title="Badges and chips">
@@ -126,7 +126,7 @@ export default async function DesignPage() {
           <Button>Watch a replay</Button>
           <Button variant="outline">Try it</Button>
           <Button variant="ghost">Cancel</Button>
-          <ToastDemo />
+          <ToastExample />
         </div>
       </Section>
 
@@ -232,7 +232,7 @@ export default async function DesignPage() {
               </Button>
             }
           />
-          <ErrorDemo />
+          <ErrorExample />
         </div>
       </Section>
     </div>
