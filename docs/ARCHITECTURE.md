@@ -106,9 +106,34 @@ sequenceDiagram
 ```
 
 **Failure handling.** A `workflow_run.completed` webhook with `failure`, `cancelled`
-or `timed_out` marks the agent run failed. It is re-dispatched **once**; a second
-failure moves the job to `needs_human` with reason `infra`. The sweeper fails any
-agent run still `running` past its role timeout.
+or `timed_out` marks the agent run failed, and so does an artifact that breaks its
+contract. It is re-dispatched **once**; a second failure moves the job to `needs_human`
+with reason `infra`. Intake and spec have no `needs_human` edge in the graph, so there
+the job stays put, the issue gets the `factory:needs-human` label and a comment, and an
+operator resumes it with `/factory retry`. The sweeper fails any agent run still
+`running` past its role timeout, and any run dispatched more than 20 minutes ago that
+never called `start`.
+
+### Implementation notes
+
+- **Workflows run from the base branch.** Every dispatch targets `factory.yml` on the base
+  branch and passes the job branch as an input, so a job branch can never change the
+  workflow, the checks or the OIDC identity it is judged by.
+- **One run per reviewer.** Each routed reviewer is its own agent run and its own dispatch
+  (rather than one matrix run), so a reviewer can be retried, timed out and priced on its
+  own. The job leaves `review` when the last routed reviewer reports.
+- **A run belongs to the Actions run that started it.** `start` binds the agent run to the
+  OIDC token's `run_id`; `context` and `complete` refuse any other run.
+- **The PR leaves draft before the merge.** GitHub refuses to merge a draft, so entering
+  `merging` marks it ready, merges `main` into it (update-branch), runs the gate in merge
+  mode on the result and merges exactly the commit that gate passed. A moved head or a
+  conflict goes to a person instead.
+- **Config comes from the base branch.** `factory/config.json` is read from the base
+  branch (defaults when absent, an error when invalid) and cached for five minutes.
+- **Webhook deliveries.** A repeat delivery returns 200 and changes nothing; a delivery
+  whose handler failed is processed again when GitHub redelivers it.
+- **Sample jobs are inert.** Seeded examples never take a concurrency slot, never count
+  toward the daily budget and never time out.
 
 ## 5. Decisions
 
@@ -126,3 +151,4 @@ agent run still `running` past its role timeout.
 | [010](adr/010-risk-based-model-routing.md)                         | Risk-based routing to control cost                                    |
 | [011](adr/011-prompt-injection-defense.md)                         | Prompt-injection defense                                              |
 | [012](adr/012-budget-and-kill-switch.md)                           | Daily budget, concurrency cap and kill switch                         |
+| [013](adr/013-isolated-tests-production-only-effects.md)           | Isolated tests; only production has side effects                      |
