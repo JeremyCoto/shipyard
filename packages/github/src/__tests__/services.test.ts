@@ -6,11 +6,13 @@ import {
   dispatchWorkflow,
   ensureLabels,
   hasAtLeast,
+  isPullRequestMerged,
   markReadyForReview,
   mergePullRequest,
   openDraftPullRequest,
   permissionOf,
   publishCheckRun,
+  readIssue,
   removeLabel,
   updateBranch,
   upsertComment,
@@ -501,5 +503,29 @@ describe("checks, workflows and issues", () => {
       number: 31,
       url: "https://github.com/acme/playground/issues/31",
     })
+  })
+})
+
+describe("reading issues and PRs", () => {
+  it("reads an issue, with an empty body and a deleted author handled", async () => {
+    server.use(
+      http.get(`${R}/issues/7`, () =>
+        HttpResponse.json({ number: 7, title: "Dark mode", body: null, user: null }),
+      ),
+    )
+    expect(await readIssue(await client(), REPO, 7)).toEqual({
+      title: "Dark mode",
+      body: "",
+      author: "ghost",
+    })
+  })
+
+  it("reports whether a PR was merged", async () => {
+    server.use(
+      http.get(`${R}/pulls/:n`, ({ params }) => HttpResponse.json({ merged: params.n === "4" })),
+    )
+    const gh = await client()
+    expect(await isPullRequestMerged(gh, REPO, 4)).toBe(true)
+    expect(await isPullRequestMerged(gh, REPO, 5)).toBe(false)
   })
 })

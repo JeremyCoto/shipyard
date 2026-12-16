@@ -123,6 +123,16 @@ export async function createIssue(
   return { number: data.number, url: data.html_url }
 }
 
+/** An issue's current text. The factory treats it as quoted data, never as instructions. */
+export async function readIssue(
+  gh: GitHubClient,
+  repo: RepoRef,
+  issue: number,
+): Promise<{ title: string; body: string; author: string }> {
+  const { data } = await gh.rest.issues.get({ ...repo, issue_number: issue })
+  return { title: data.title, body: data.body ?? "", author: data.user?.login ?? "ghost" }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Pull requests
 
@@ -178,6 +188,16 @@ export async function openDraftPullRequest(
     draft: true,
   })
   return { ...toRef(data), created: true }
+}
+
+/** Whether the PR was merged: an issue can close before the PR's own webhook arrives. */
+export async function isPullRequestMerged(
+  gh: GitHubClient,
+  repo: RepoRef,
+  pr: number,
+): Promise<boolean> {
+  const { data } = await gh.rest.pulls.get({ ...repo, pull_number: pr })
+  return data.merged
 }
 
 /** REST cannot leave draft state; GitHub only offers it as a GraphQL mutation. */
