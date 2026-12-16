@@ -11,7 +11,27 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
-      "env": ["NEXT_PUBLIC_*", "SKIP_ENV_VALIDATION"]
+      "env": [
+        "NEXT_PUBLIC_*",
+        "SKIP_ENV_VALIDATION",
+        "LOG_LEVEL",
+        "DATABASE_POOL_MAX",
+        "SHIPYARD_*",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA",
+        "GITHUB_APP_ID",
+        "GITHUB_APP_SLUG",
+        "GITHUB_API_URL",
+        "FACTORY_*",
+        "OIDC_*",
+        "OPERATOR_GITHUB_LOGIN"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "GITHUB_APP_PRIVATE_KEY",
+        "GITHUB_WEBHOOK_SECRET",
+        "INTERNAL_SWEEP_SECRET"
+      ]
     },
     "lint": {
       "dependsOn": ["^build"]
