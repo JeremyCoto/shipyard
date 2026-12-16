@@ -452,3 +452,24 @@ describe("sample runs never time out", () => {
     expect((await agentRuns.listNeverStarted(t.db, 1)).map((r) => r.id)).not.toContain(queued.id)
   })
 })
+
+describe("installed repository lookup", () => {
+  it("finds the real repository by name, never the sample one", async () => {
+    await repositories.upsert(t.db, {
+      githubRepoId: -77,
+      owner: "Acme",
+      name: "Lookup",
+      installationId: 0,
+      defaultBranch: "main",
+    })
+    expect(await repositories.findInstalled(t.db, "acme", "lookup")).toBeUndefined()
+    const real = await repositories.upsert(t.db, {
+      githubRepoId: 7777,
+      owner: "Acme",
+      name: "Lookup",
+      installationId: 5,
+      defaultBranch: "main",
+    })
+    expect((await repositories.findInstalled(t.db, "ACME", "lookup"))?.id).toBe(real.id)
+  })
+})

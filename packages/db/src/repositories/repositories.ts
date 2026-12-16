@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { and, eq, gt, sql } from "drizzle-orm"
 import type { Database } from "../client"
 import { DatabaseError } from "../errors"
 import type { RepositoryRow } from "../rows"
@@ -43,5 +43,24 @@ export async function findByGithubId(db: Database, githubRepoId: number) {
 
 export async function findById(db: Database, id: string) {
   const [row] = await db.select().from(repositories).where(eq(repositories.id, id)).limit(1)
+  return row
+}
+
+/**
+ * The installed repository `owner/name` (case-insensitive). The seed's sample repository shares
+ * the name but has no real GitHub id, so it never matches.
+ */
+export async function findInstalled(db: Database, owner: string, name: string) {
+  const [row] = await db
+    .select()
+    .from(repositories)
+    .where(
+      and(
+        gt(repositories.githubRepoId, 0),
+        sql`lower(${repositories.owner}) = lower(${owner})`,
+        sql`lower(${repositories.name}) = lower(${name})`,
+      ),
+    )
+    .limit(1)
   return row
 }
