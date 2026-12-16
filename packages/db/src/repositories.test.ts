@@ -90,6 +90,17 @@ describe("sample jobs stay out of capacity and spend", () => {
   })
 })
 
+describe("admission lock", () => {
+  it("is taken inside a transaction and released with it", async () => {
+    await t.db.transaction(async (tx) => {
+      await settings.lockAdmission(tx)
+    })
+    await t.db.transaction(async (tx) => {
+      await settings.lockAdmission(tx)
+    })
+  })
+})
+
 describe("job lookups by pull request and branch", () => {
   it("finds the live job of a PR, and the latest job of a branch", async () => {
     const { repo, job } = await makeJob(t.db)

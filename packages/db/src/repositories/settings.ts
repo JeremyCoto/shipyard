@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import type { Database } from "../client"
 import { DatabaseError } from "../errors"
 import { factorySettings } from "../schema"
@@ -32,4 +32,12 @@ export async function update(
     })
     .where(eq(factorySettings.id, true))
   return get(db)
+}
+
+/**
+ * Serialises job admission until the surrounding transaction ends, so concurrent requests cannot
+ * both take the last concurrency slot. Use inside `db.transaction`.
+ */
+export async function lockAdmission(db: Database): Promise<void> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext('shipyard:admission'))`)
 }
