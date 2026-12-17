@@ -2,12 +2,14 @@ import { isTerminal, parseArtifact, reviewerRole, type AgentRole } from "@shipya
 import {
   agentRunsRepo,
   artifactsRepo,
+  eventsRepo,
   jobsRepo,
   outboxRepo,
   type Database,
   type JobRow,
 } from "@shipyard/db"
 import { randomUUID } from "node:crypto"
+import { latestEscalation } from "@/lib/waiting"
 import type { FactoryContext } from "./context"
 import { toOutbox, type Effect } from "./effects"
 import { loadEvidence } from "./evidence"
@@ -75,19 +77,29 @@ export async function feedbackJob(
   if (text.trim().length === 0) return "ignored"
   return ctx.db.transaction(async (tx) => {
     const job = await jobsRepo.lockById(tx, jobId)
-    if (job.stage !== "needs_human") return "ignored"
-    const markdown = humanArtifact(login, text)
-    const parsed = parseArtifact("feedback", markdown)
-    if (!parsed.ok) return "ignored"
-    const moved = await moveJob(tx, ctx, job, {
-      to: "build",
-      actor: `human:${login}`,
-      evidence: { newFeedback: parsed.value },
-      payload: { feedback: text.trim().slice(0, 2000) },
-    })
-    await storeHuman(tx, moved, moved.round, "feedback", login, text)
-    return "processed"
+    return job.stage === "needs_human" ? buildAgain(tx, ctx, job, login, text) : "ignored"
   })
+}
+
+/** Sends a job waiting for a person back to build, one more round, with the person's words. */
+async function buildAgain(
+  tx: Database,
+  ctx: FactoryContext,
+  job: JobRow,
+  login: string,
+  text: string,
+): Promise<CommandOutcome> {
+  const markdown = humanArtifact(login, text)
+  const parsed = parseArtifact("feedback", markdown)
+  if (!parsed.ok) return "ignored"
+  const moved = await moveJob(tx, ctx, job, {
+    to: "build",
+    actor: `human:${login}`,
+    evidence: { newFeedback: parsed.value },
+    payload: { feedback: text.trim().slice(0, 2000) },
+  })
+  await storeHuman(tx, moved, moved.round, "feedback", login, text)
+  return "processed"
 }
 
 const STAGE_ROLE: Partial<Record<JobRow["stage"], AgentRole>> = {
@@ -100,11 +112,28 @@ const STAGE_ROLE: Partial<Record<JobRow["stage"], AgentRole>> = {
 
 /**
  * `/factory retry`: starts again whatever the current stage is missing, after a run that failed
- * twice. Stages with a run still in flight are left alone, so a retry never doubles work.
+ * twice. Stages with a run still in flight are left alone, so a retry never doubles work. A job
+ * that was handed to a person because its runs kept failing goes back to build for a new round.
  */
-export async function retryJob(ctx: FactoryContext, jobId: string): Promise<CommandOutcome> {
+export async function retryJob(
+  ctx: FactoryContext,
+  jobId: string,
+  login: string,
+): Promise<CommandOutcome> {
   return ctx.db.transaction(async (tx) => {
     const job = await jobsRepo.lockById(tx, jobId)
+    if (job.stage === "needs_human") {
+      const escalation = latestEscalation(await eventsRepo.listByJob(tx, job.id))
+      if (escalation?.reason !== "infra") return "ignored"
+      const role = (escalation.role ?? "agent").replace("_", " ")
+      return buildAgain(
+        tx,
+        ctx,
+        job,
+        login,
+        `Retry after the ${role} run failed twice outside the issue.`,
+      )
+    }
     const effects = await missingWork(tx, ctx, job)
     if (effects.length === 0) return "ignored"
     effects.push({

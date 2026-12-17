@@ -267,7 +267,7 @@ async function onIssueComment(scope: Scope, p: IssueCommentPayload): Promise<Web
     if (verb === "feedback") return feedbackJob(ctx, job.id, login, text)
     if (verb === "reject")
       return rejectJob(ctx, job.id, `human:${login}`, login, text || `Rejected by @${login}.`)
-    return retryJob(ctx, job.id)
+    return retryJob(ctx, job.id, login)
   }
 
   // The author answered intake's questions: read the issue again.

@@ -76,6 +76,7 @@ export async function failRun(
     payload: { reason: "infra", role: run.role, error: error.slice(0, 500) },
     notice: {
       why: `The ${run.role.replace("_", " ")} run failed twice for reasons outside the issue (the runner or GitHub).`,
+      retry: true,
     },
   })
   return "escalated"

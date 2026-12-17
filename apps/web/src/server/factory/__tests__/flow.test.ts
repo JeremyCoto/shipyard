@@ -289,6 +289,51 @@ describe("failures, retries and idempotency", () => {
     expect(await h.comment(8, "/factory retry", "maintainer")).toBe("ignored")
   })
 
+  it("hands a job whose builds keep failing to a person, and /factory retry builds it again", async () => {
+    await h.label(14)
+    const job = await h.job(14)
+    await h.drain()
+    await h.run(job.id, "intake", ok(fx.intakeAccept))
+    await h.drain()
+    await h.run(job.id, "spec_writer", ok(fx.spec))
+    await h.drain()
+    await h.run(job.id, "builder", { status: "failed", error: "runner crashed" })
+    await h.drain()
+    await h.run(job.id, "builder", { status: "failed", error: "runner crashed again" })
+    await h.drain()
+    expect((await h.job(14)).stage).toBe("needs_human")
+
+    // Nothing to merge or judge yet: the comment offers retry and reject, not a merge.
+    const asked = h.gh.commentsOn(14).at(-1)?.body ?? ""
+    expect(asked).toContain("The builder run failed twice")
+    expect(asked).toContain("/factory retry")
+    expect(asked).not.toContain("Merge the pull request")
+
+    expect(await h.comment(14, "/factory retry", "triager")).toBe("ignored")
+    expect(await h.comment(14, "/factory retry", "maintainer")).toBe("processed")
+    const retried = await h.job(14)
+    expect(retried.stage).toBe("build")
+    expect(retried.round).toBe(2)
+    expect(await agentRunsRepo.listActive(h.t.db, job.id, "builder", 2)).toHaveLength(1)
+    // Retrying again while the new build runs changes nothing.
+    expect(await h.comment(14, "/factory retry", "maintainer")).toBe("ignored")
+  })
+
+  it("ignores /factory retry on a job waiting for a judgment, not a retry", async () => {
+    await h.label(15)
+    const job = await h.job(15)
+    await h.drain()
+    await h.run(job.id, "intake", ok(fx.intakeAccept))
+    await h.drain()
+    await h.run(job.id, "spec_writer", ok(fx.spec))
+    await h.drain()
+    await h.run(job.id, "builder", ok(fx.buildBlocked))
+    await h.drain()
+    expect((await h.job(15)).stage).toBe("needs_human")
+    expect(await h.comment(15, "/factory retry", "maintainer")).toBe("ignored")
+    expect((await h.job(15)).stage).toBe("needs_human")
+  })
+
   it("marks a run failed when its workflow fails, and ignores runs it does not know", async () => {
     await h.label(9)
     const job = await h.job(9)

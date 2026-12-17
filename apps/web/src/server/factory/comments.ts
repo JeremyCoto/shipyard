@@ -60,12 +60,17 @@ export function needsHumanComment(
   slug: string,
   why: string,
   question: string | null,
+  retry = false,
 ) {
   const ask = question ? `\n\n**Question for you:** ${question}` : ""
+  // A job stopped by failing runs has nothing to judge yet: the useful moves are retry or reject.
+  const options = retry
+    ? "- Comment `/factory retry` to run the build again in a new round.\n"
+    : "- Merge the pull request if it is right as it is.\n" +
+      "- Comment `/factory feedback <what to change>` for another round.\n"
   return (
     `**Waiting on a person.** ${why}${ask}\n\n` +
-    "- Merge the pull request if it is right as it is.\n" +
-    "- Comment `/factory feedback <what to change>` for another round.\n" +
+    options +
     "- Comment `/factory reject <reason>` to close it.\n\n" +
     link(siteUrl, slug)
   )

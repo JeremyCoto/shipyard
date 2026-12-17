@@ -16,6 +16,8 @@ export interface Notice {
   readonly why: string
   readonly question?: string | null
   readonly questions?: readonly string[]
+  /** The job stopped because its runs kept failing, not because something needs judging. */
+  readonly retry?: boolean
 }
 
 async function startRun(
@@ -112,6 +114,7 @@ export async function enterStage(
             job.slug,
             notice?.why ?? "A person needs to decide.",
             notice?.question ?? null,
+            notice?.retry ?? false,
           ),
         },
         { kind: "add_labels", issue, labels: [labels.needs_human] },
