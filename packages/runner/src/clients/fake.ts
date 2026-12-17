@@ -14,6 +14,13 @@ async function pushBuildNote(task: AgentTask, run: Exec): Promise<void> {
   await mkdir(dirname(join(cwd, path)), { recursive: true })
   await writeFile(join(cwd, path), buildNote(context))
   await git(run, cwd, ["add", "--", path])
+  // A retried run finds its note already committed; it only needs to push.
+  const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd })
+  if (staged.code !== 0) await commitNote(run, cwd, context)
+  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`])
+}
+
+async function commitNote(run: Exec, cwd: string, context: AgentTask["context"]): Promise<void> {
   await git(run, cwd, [
     "commit",
     "-m",
@@ -21,7 +28,6 @@ async function pushBuildNote(task: AgentTask, run: Exec): Promise<void> {
     "-m",
     `Round ${context.run.round}, written by the simulated model client.`,
   ])
-  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`])
 }
 
 /**

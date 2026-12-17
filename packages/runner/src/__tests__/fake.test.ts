@@ -111,7 +111,7 @@ describe("simulated spec, build, reviews and approval", () => {
 describe("the simulated client", () => {
   it("commits and pushes the build note for a builder run, and nothing else", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "runner-"))
-    const { calls, run } = scriptedExec()
+    const { calls, run } = scriptedExec((call) => (call.args[0] === "diff" ? { code: 1 } : {}))
     const result = await fakeClient(run).run({
       context: makeContext({ role: "builder", kind: "build" }),
       systemPrompt: "",
@@ -125,10 +125,11 @@ describe("the simulated client", () => {
     expect(note).toContain("Issue #4, round 1.")
     expect(calls.map((c) => c.args.slice(0, 2).join(" "))).toEqual([
       "add --",
+      "diff --cached",
       "commit -m",
       "push origin",
     ])
-    expect(calls[2]?.args).toEqual([
+    expect(calls[3]?.args).toEqual([
       "push",
       "origin",
       "HEAD:refs/heads/factory/004-show-weekly-focus-stats",

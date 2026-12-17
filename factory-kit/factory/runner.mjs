@@ -19842,21 +19842,26 @@ import { dirname, join } from "node:path";
 // src/exec.ts
 import { spawn } from "node:child_process";
 var exec = (command, args, options) => new Promise((resolve2, reject) => {
+  const hasInput = options.input !== void 0;
   const child = spawn(command, args, {
     cwd: options.cwd,
     env: { ...process.env, ...options.env },
-    stdio: ["pipe", "pipe", "pipe"],
+    // No input means no stdin pipe: a program that exits at once cannot break a write to it.
+    stdio: [hasInput ? "pipe" : "ignore", "pipe", "pipe"],
     ...options.timeoutMs === void 0 ? {} : { timeout: options.timeoutMs }
   });
   let stdout = "";
   let stderr = "";
-  child.stdout.setEncoding("utf8").on("data", (chunk) => stdout += chunk);
-  child.stderr.setEncoding("utf8").on("data", (chunk) => stderr += chunk);
+  child.stdout?.setEncoding("utf8").on("data", (chunk) => stdout += chunk);
+  child.stderr?.setEncoding("utf8").on("data", (chunk) => stderr += chunk);
   child.on("error", reject);
   child.on("close", (code) => {
     resolve2({ code: code ?? 1, stdout, stderr });
   });
-  child.stdin.end(options.input ?? "");
+  if (child.stdin) {
+    child.stdin.on("error", () => void 0);
+    child.stdin.end(options.input);
+  }
 });
 async function git(run, cwd, args) {
   const result = await run("git", args, { cwd });
@@ -20111,6 +20116,11 @@ async function pushBuildNote(task, run) {
   await mkdir(dirname(join(cwd, path)), { recursive: true });
   await writeFile(join(cwd, path), buildNote(context2));
   await git(run, cwd, ["add", "--", path]);
+  const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd });
+  if (staged.code !== 0) await commitNote(run, cwd, context2);
+  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`]);
+}
+async function commitNote(run, cwd, context2) {
   await git(run, cwd, [
     "commit",
     "-m",
@@ -20118,7 +20128,6 @@ async function pushBuildNote(task, run) {
     "-m",
     `Round ${context2.run.round}, written by the simulated model client.`
   ]);
-  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`]);
 }
 function fakeClient(run) {
   return {
