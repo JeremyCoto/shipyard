@@ -4,9 +4,17 @@ import type { ModelClient } from "./clients/types"
 import { readEnv, type RunnerEnv } from "./env"
 import { exec, type Exec } from "./exec"
 import { controlPlane, requestOidcToken, type Fetch } from "./http"
-import { agent, complete, context, gate, start, type StepDeps } from "./steps"
+import { agent, checks, complete, context, judge, start, type StepDeps } from "./steps"
 
-export const COMMANDS = ["start", "context", "agent", "gate", "complete", "fail"] as const
+export const COMMANDS = [
+  "start",
+  "context",
+  "agent",
+  "checks",
+  "verdict",
+  "complete",
+  "fail",
+] as const
 type Command = (typeof COMMANDS)[number]
 
 /** Upper bound on one model run's spend, on top of the factory's own caps (ADR-012). */
@@ -36,9 +44,9 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     return 2
   }
   const env = readEnv(io.env)
-  // Only steps that talk to the control plane ask for a token; the gate runs branch code and never
-  // holds one.
-  const needsApi = command !== "agent" && command !== "gate"
+  // Only steps that talk to the control plane ask for a token. `checks` runs the branch's code in a
+  // job that cannot mint one at all.
+  const needsApi = command !== "agent" && command !== "checks" && command !== "verdict"
   const token = needsApi ? await requestOidcToken(env, io.fetch) : ""
   const deps: StepDeps = {
     env,
@@ -60,8 +68,11 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`)
       await agent(deps)
       break
-    case "gate":
-      await gate(deps)
+    case "checks":
+      await checks(deps)
+      break
+    case "verdict":
+      await judge(deps)
       break
     case "complete":
       io.log(JSON.stringify(await complete(deps)))

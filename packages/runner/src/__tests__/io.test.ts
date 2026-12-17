@@ -268,27 +268,33 @@ describe("the CLI, end to end", () => {
     })
   })
 
-  it("runs the gate with the base branch's checks and reports the commit", async () => {
-    const root = await workspace()
-    const sha = "5ab9cce24525bddb2af2ab8bf263808806e6d809"
-    const ctx = makeContext({ role: "gate", kind: "checks", model: null })
-    const { posts, fetcher } = server(ctx)
-    const { calls, run } = scriptedExec((call) => {
-      if (call.args[0] === "rev-parse") return { stdout: `${sha}\n` }
-      if (call.args[0] === "diff") return { stdout: "src/a.ts\nfactory/checks.sh\n" }
-      if (call.command === "bash") return { stdout: "Test Files 4 passed\n" }
+  const SHA = "5ab9cce24525bddb2af2ab8bf263808806e6d809"
+  const gitAnswers = (changed: string, checksOutput = "Test Files 4 passed\n", code = 0) =>
+    scriptedExec((call) => {
+      if (call.args[0] === "rev-parse") return { stdout: `${SHA}\n` }
+      if (call.args[0] === "diff") return { stdout: changed }
+      if (call.command === "bash") return { stdout: checksOutput, code }
       return {}
     })
+
+  it("runs the base branch's checks, then judges them from trusted code", async () => {
+    const root = await workspace()
+    const ctx = makeContext({ role: "gate", kind: "checks", model: null })
+    const { posts, fetcher } = server(ctx)
+    const { calls, run } = gitAnswers("src/a.ts\n")
     const { io: cli } = io(root, fetcher, run)
     await main(["context"], cli)
-    await main(["gate"], cli)
-    await main(["complete"], cli)
+    await main(["checks"], cli)
     const bash = calls.find((c) => c.command === "bash")
     expect(bash?.args).toEqual([
       "-c",
       'bash "$0" 2>&1',
       join(root, ".shipyard/base/factory/checks.sh"),
     ])
+    // The checks step runs no git: only the verdict reads the commit and the diff.
+    expect(calls.filter((c) => c.command === "git")).toHaveLength(0)
+    await main(["verdict"], cli)
+    await main(["complete"], cli)
     expect(calls.find((c) => c.args[0] === "diff")?.args).toEqual([
       "diff",
       "--name-only",
@@ -296,9 +302,47 @@ describe("the CLI, end to end", () => {
     ])
     expect(posts[0]?.body).toMatchObject({
       status: "succeeded",
-      headSha: sha,
-      artifact: expect.stringContaining("GATE: FAIL") as string,
+      headSha: SHA,
+      artifact: expect.stringContaining("GATE: PASS") as string,
     })
+  })
+
+  it("fails the gate for a protected change even when the checks passed", async () => {
+    const root = await workspace()
+    const { posts, fetcher } = server(makeContext({ role: "gate", kind: "checks", model: null }))
+    const { io: cli } = io(root, fetcher, gitAnswers("src/a.ts\nfactory/checks.sh\n").run)
+    await main(["context"], cli)
+    await main(["checks"], cli)
+    await main(["verdict"], cli)
+    await main(["complete"], cli)
+    const artifact = (posts[0]?.body as { artifact: string }).artifact
+    expect(artifact).toContain("GATE: FAIL")
+    expect(artifact).toContain("- `factory/checks.sh`")
+  })
+
+  it("reports failing checks as a FAIL with the log, not as a broken run", async () => {
+    const root = await workspace()
+    const { posts, fetcher } = server(makeContext({ role: "gate", kind: "checks", model: null }))
+    const { io: cli } = io(root, fetcher, gitAnswers("src/a.ts\n", "1 test failed\n", 1).run)
+    await main(["context"], cli)
+    await main(["checks"], cli)
+    await main(["verdict"], cli)
+    await main(["complete"], cli)
+    expect(posts[0]?.body).toMatchObject({ status: "succeeded" })
+    const artifact = (posts[0]?.body as { artifact: string }).artifact
+    expect(artifact).toContain("checks.sh failed with exit 1")
+    expect(artifact).toContain("1 test failed")
+  })
+
+  it("refuses a missing or malformed checks result", async () => {
+    const root = await workspace()
+    const { fetcher } = server(makeContext({ role: "gate", kind: "checks", model: null }))
+    const { io: cli } = io(root, fetcher, gitAnswers("").run)
+    await main(["context"], cli)
+    await expect(main(["verdict"], cli)).rejects.toThrow("left no result")
+    await mkdir(join(root, ".shipyard/out"), { recursive: true })
+    await writeFile(join(root, ".shipyard/out/checks.json"), JSON.stringify({ exitCode: "0" }))
+    await expect(main(["verdict"], cli)).rejects.toThrow("malformed result")
   })
 
   it("never asks for a token in the steps that run code", async () => {
@@ -312,7 +356,7 @@ describe("the CLI, end to end", () => {
       return fetcher(input, init)
     }
     await main(["agent"], { ...cli, fetch: watching })
-    await main(["gate"], { ...cli, fetch: watching })
+    await main(["checks"], { ...cli, fetch: watching })
     expect(asked).toEqual([])
   })
 

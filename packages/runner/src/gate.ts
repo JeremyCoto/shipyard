@@ -1,16 +1,11 @@
 import { join, resolve } from "node:path"
+import { z } from "zod"
 import type { RunContext } from "./context"
 import { git, type Exec } from "./exec"
 import { protectedChanges } from "./glob"
 
 const LOG_LINES = 80
-
-export interface GateOutcome {
-  passed: boolean
-  commit: string
-  artifact: string
-  durationMs: number
-}
+const LOG_MAX_CHARS = 200_000
 
 /** The last lines of a log, made safe to sit inside a Markdown fence. */
 export function logTail(log: string, lines = LOG_LINES): string {
@@ -58,14 +53,50 @@ ${logTail(input.log) || "(no output)"}
 `
 }
 
+/** What the checks job hands to the verdict: untrusted, since the branch's code produced it. */
+export const checksResultSchema = z.object({
+  exitCode: z.number().int(),
+  durationMs: z.number().int().min(0),
+  log: z.string().max(LOG_MAX_CHARS),
+})
+
+export type ChecksResult = z.infer<typeof checksResultSchema>
+
 /**
- * Runs the base branch's checks.sh inside the job's tree (ADR-008): the branch cannot change the
- * script that judges it, and any change under a protected path fails the gate on its own.
+ * Runs the base branch's checks.sh inside the job's tree (ADR-008). This is the only step that
+ * runs the branch's code, so it runs in a job with no OIDC token and no write access.
  */
-export async function runGate(
+export async function runChecks(options: {
+  cwd: string
+  baseDir: string
+  run: Exec
+  timeoutMs: number
+}): Promise<ChecksResult> {
+  const script = resolve(join(options.baseDir, "factory", "checks.sh"))
+  const started = Date.now()
+  // One stream, in order: stderr folded into stdout. The path is an argument, never shell text.
+  const result = await options.run("bash", ["-c", 'bash "$0" 2>&1', script], {
+    cwd: options.cwd,
+    timeoutMs: options.timeoutMs,
+    env: { CI: "true" },
+  })
+  return {
+    exitCode: result.code,
+    durationMs: Date.now() - started,
+    log: logTail(result.stdout + result.stderr).slice(-LOG_MAX_CHARS),
+  }
+}
+
+/**
+ * The gate's verdict, from trusted code only: it reads the commit and the changed paths with git
+ * (which runs nothing from the branch) and fails any change under a protected path, whatever the
+ * checks reported.
+ */
+export async function verdict(
   ctx: RunContext,
-  options: { cwd: string; baseDir: string; run: Exec; timeoutMs: number },
-): Promise<GateOutcome> {
+  checks: ChecksResult,
+  options: { cwd: string; run: Exec },
+): Promise<{ artifact: string; passed: boolean }> {
   const { cwd, run } = options
   const base = ctx.job.baseBranch
   await git(run, cwd, ["fetch", "--no-tags", "origin", base])
@@ -74,27 +105,16 @@ export async function runGate(
     .split("\n")
     .filter(Boolean)
   const protectedHits = protectedChanges(changed, ctx.config.protectedPaths)
-  const started = Date.now()
-  const script = resolve(join(options.baseDir, "factory", "checks.sh"))
-  // One stream, in order: stderr folded into stdout. The path is an argument, never shell text.
-  const result = await run("bash", ["-c", 'bash "$0" 2>&1', script], {
-    cwd,
-    timeoutMs: options.timeoutMs,
-    env: { CI: "true" },
-  })
-  const durationMs = Date.now() - started
-  const passed = result.code === 0 && protectedHits.length === 0
+  const passed = checks.exitCode === 0 && protectedHits.length === 0
   return {
     passed,
-    commit,
-    durationMs,
     artifact: checksArtifact({
       passed,
       commit,
       protectedHits,
-      exitCode: result.code,
-      seconds: Math.round(durationMs / 1000),
-      log: result.stdout + result.stderr,
+      exitCode: checks.exitCode,
+      seconds: Math.round(checks.durationMs / 1000),
+      log: checks.log,
     }),
   }
 }

@@ -5,7 +5,7 @@ import type { ModelClient, Usage } from "./clients/types"
 import { artifactFileName, issueMarkdown, runContextSchema, type RunContext } from "./context"
 import type { RunnerEnv } from "./env"
 import { git, type Exec } from "./exec"
-import { runGate } from "./gate"
+import { checksResultSchema, runChecks, verdict } from "./gate"
 import type { ControlPlane } from "./http"
 import { userPrompt } from "./prompt"
 
@@ -30,6 +30,7 @@ export interface StepDeps {
 const jobDir = (env: RunnerEnv) => join(env.SHIPYARD_WORK_DIR, "job")
 const outDir = (env: RunnerEnv) => join(env.SHIPYARD_WORK_DIR, "out")
 const MINUTE_MS = 60_000
+const CHECKS_FILE = "checks.json"
 
 async function writeOut(env: RunnerEnv, artifact: string | null, result: StepResult) {
   await mkdir(outDir(env), { recursive: true })
@@ -90,21 +91,34 @@ export async function agent(deps: StepDeps): Promise<void> {
   })
 }
 
-/** Runs the gate and records its checks artifact. A failing gate is a result, not an error. */
-export async function gate(deps: StepDeps): Promise<void> {
+/** Runs the base branch's checks.sh on the job's tree and records the raw result. */
+export async function checks(deps: StepDeps): Promise<void> {
   const { env } = deps
   const ctx = await loadContext(env)
-  const outcome = await runGate(ctx, {
+  const result = await runChecks({
     cwd: deps.cwd,
     baseDir: env.SHIPYARD_BASE_DIR,
     run: deps.run,
     timeoutMs: ctx.config.timeoutMinutes * MINUTE_MS,
   })
+  await mkdir(outDir(env), { recursive: true })
+  await writeFile(join(outDir(env), CHECKS_FILE), JSON.stringify(result))
+}
+
+/** Turns the checks job's result into the gate's artifact. A failing gate is a result, not an error. */
+export async function judge(deps: StepDeps): Promise<void> {
+  const { env } = deps
+  const ctx = await loadContext(env)
+  const raw = await readFile(join(outDir(env), CHECKS_FILE), "utf8").catch(() => null)
+  if (raw === null) throw new Error("The checks job left no result")
+  const parsed = checksResultSchema.safeParse(JSON.parse(raw))
+  if (!parsed.success) throw new Error("The checks job left a malformed result")
+  const outcome = await verdict(ctx, parsed.data, { cwd: deps.cwd, run: deps.run })
   await writeOut(env, outcome.artifact, {
     status: "succeeded",
     costUsd: 0,
     usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
-    durationMs: outcome.durationMs,
+    durationMs: parsed.data.durationMs,
   })
 }
 
