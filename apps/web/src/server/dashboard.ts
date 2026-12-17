@@ -4,7 +4,7 @@ import { cache } from "react"
 import { isStage } from "@shipyard/core"
 import { toJobCardViews, toNumber } from "@/lib/job-mapping"
 import type { QueueState } from "@/lib/queue"
-import { waitingAsk, type WaitingAsk } from "@/lib/waiting"
+import { latestEscalation, waitingAsk, type WaitingAsk } from "@/lib/waiting"
 import { spendCapReached } from "./factory/budget"
 import type { JobCardView } from "@/lib/view-models"
 import { getDb } from "./db"
@@ -66,15 +66,14 @@ export const getJobCards = cache(
       ...(limit === undefined ? {} : { limit }),
     })
     const waitingRows = rows.filter((r) => r.stage === "needs_human" || r.stage === "needs_info")
-    const [runs, askSources] = await Promise.all([
+    const waitingIds = waitingRows.flatMap((r) => (r.id ? [r.id] : []))
+    const [runs, askSources, escalations] = await Promise.all([
       readModel.listRunSummaries(
         db,
         rows.flatMap((r) => (r.id ? [r.id] : [])),
       ),
-      readModel.listAskSources(
-        db,
-        waitingRows.flatMap((r) => (r.id ? [r.id] : [])),
-      ),
+      readModel.listAskSources(db, waitingIds),
+      readModel.listEscalations(db, waitingIds),
     ])
     const asks = new Map<string, WaitingAsk>()
     for (const row of waitingRows) {
@@ -82,6 +81,7 @@ export const getJobCards = cache(
       const ask = waitingAsk(
         row.stage,
         askSources.filter((source) => source.jobId === row.id),
+        latestEscalation(escalations.filter((event) => event.jobId === row.id)),
       )
       if (ask) asks.set(row.id, ask)
     }
