@@ -1044,8 +1044,8 @@ var BIGINT_FORMAT_RANGES = {
 };
 function pick(schema, mask) {
   const currDef = schema._zod.def;
-  const checks = currDef.checks;
-  const hasChecks = checks && checks.length > 0;
+  const checks2 = currDef.checks;
+  const hasChecks = checks2 && checks2.length > 0;
   if (hasChecks) {
     throw new Error(".pick() cannot be used on object schemas containing refinements");
   }
@@ -1067,8 +1067,8 @@ function maskedKeys(schema, mask) {
 }
 function omit(schema, mask) {
   const currDef = schema._zod.def;
-  const checks = currDef.checks;
-  const hasChecks = checks && checks.length > 0;
+  const checks2 = currDef.checks;
+  const hasChecks = checks2 && checks2.length > 0;
   if (hasChecks) {
     throw new Error(".omit() cannot be used on object schemas containing refinements");
   }
@@ -1081,8 +1081,8 @@ function extend(schema, shape) {
   if (!isPlainObject(shape)) {
     throw new Error("Invalid input to extend: expected a plain object");
   }
-  const checks = schema._zod.def.checks;
-  const hasChecks = checks && checks.length > 0;
+  const checks2 = schema._zod.def.checks;
+  const hasChecks = checks2 && checks2.length > 0;
   if (hasChecks) {
     const existingShape = sourceShape(schema);
     for (const key of Reflect.ownKeys(shape)) {
@@ -1126,8 +1126,8 @@ function merge(a, b) {
 }
 function partial(Class2, schema, mask, name = "partial") {
   const currDef = schema._zod.def;
-  const checks = currDef.checks;
-  const hasChecks = checks && checks.length > 0;
+  const checks2 = currDef.checks;
+  const hasChecks = checks2 && checks2.length > 0;
   if (hasChecks) {
     throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
   }
@@ -2619,24 +2619,24 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   inst._zod.bag = inst._zod.bag || {};
   inst._zod.version = version;
   const defChecks = inst._zod.def.checks;
-  const checks = inst._zod.traits.has("$ZodCheck") ? [inst, ...defChecks ?? []] : defChecks?.length ? [...defChecks] : [];
-  for (const ch of checks) {
+  const checks2 = inst._zod.traits.has("$ZodCheck") ? [inst, ...defChecks ?? []] : defChecks?.length ? [...defChecks] : [];
+  for (const ch of checks2) {
     for (const fn of ch._zod.onattach) {
       fn(inst);
     }
   }
-  if (checks.length === 0) {
+  if (checks2.length === 0) {
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred?.push(() => {
       inst._zod.run = inst._zod.parse;
     });
   } else {
-    const runChecks = (payload, checks2, ctx) => {
+    const runChecks2 = (payload, checks3, ctx) => {
       if (payload.memo)
         return payload;
       let isAborted = aborted(payload);
       let asyncResult;
-      for (const ch of checks2) {
+      for (const ch of checks3) {
         if (ch._zod.def.when) {
           if (explicitlyAborted(payload))
             continue;
@@ -2682,7 +2682,7 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
         canary.aborted = true;
         return canary;
       }
-      const checkResult = runChecks(payload, checks, ctx);
+      const checkResult = runChecks2(payload, checks2, ctx);
       if (checkResult instanceof Promise) {
         if (ctx.async === false)
           throw new $ZodAsyncError();
@@ -2707,9 +2707,9 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
       if (result instanceof Promise) {
         if (ctx.async === false)
           throw new $ZodAsyncError();
-        return result.then((result2) => runChecks(result2, checks, ctx));
+        return result.then((result2) => runChecks2(result2, checks2, ctx));
       }
-      return runChecks(result, checks, ctx);
+      return runChecks2(result, checks2, ctx);
     };
   }
 }, {
@@ -19668,11 +19668,11 @@ function deepPartial(schema) {
 }
 
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/in-out.js
-function withChecks(side, checks) {
-  if (!checks?.length)
+function withChecks(side, checks2) {
+  if (!checks2?.length)
     return side;
   const def = side._zod.def;
-  return clone(side, mergeDefs(def, { checks: [...def.checks ?? [], ...checks] }), { parent: true });
+  return clone(side, mergeDefs(def, { checks: [...def.checks ?? [], ...checks2] }), { parent: true });
 }
 function outSide(def) {
   return withChecks(def.out, def.checks);
@@ -20659,18 +20659,19 @@ function protectedChanges(changed, patterns) {
 
 // src/gate.ts
 var LOG_LINES = 80;
+var LOG_MAX_CHARS = 2e5;
 function logTail(log, lines = LOG_LINES) {
   return log.replace(/\r\n?/g, "\n").trimEnd().split("\n").slice(-lines).map((line) => line.replaceAll("```", "\u02CB\u02CB\u02CB")).join("\n");
 }
 function checksArtifact(input2) {
-  const verdict = input2.passed ? "PASS" : "FAIL";
-  const checks = input2.exitCode === 0 ? `checks.sh passed in ${input2.seconds}s` : `checks.sh failed with exit ${input2.exitCode} after ${input2.seconds}s`;
+  const verdict2 = input2.passed ? "PASS" : "FAIL";
+  const checks2 = input2.exitCode === 0 ? `checks.sh passed in ${input2.seconds}s` : `checks.sh failed with exit ${input2.exitCode} after ${input2.seconds}s`;
   const guarded = input2.protectedHits.length === 0 ? "Protected paths: none changed" : `Protected paths changed: ${input2.protectedHits.length}, which fails the gate`;
-  return `GATE: ${verdict}
+  return `GATE: ${verdict2}
 COMMIT: ${input2.commit}
 
 ## Summary
-- ${checks}
+- ${checks2}
 - ${guarded}
 - Commit ${input2.commit.slice(0, 7)}
 
@@ -20683,33 +20684,42 @@ ${logTail(input2.log) || "(no output)"}
 \`\`\`
 `;
 }
-async function runGate(ctx, options) {
+var checksResultSchema = external_exports.object({
+  exitCode: external_exports.number().int(),
+  durationMs: external_exports.number().int().min(0),
+  log: external_exports.string().max(LOG_MAX_CHARS)
+});
+async function runChecks(options) {
+  const script = resolve(join2(options.baseDir, "factory", "checks.sh"));
+  const started = Date.now();
+  const result = await options.run("bash", ["-c", 'bash "$0" 2>&1', script], {
+    cwd: options.cwd,
+    timeoutMs: options.timeoutMs,
+    env: { CI: "true" }
+  });
+  return {
+    exitCode: result.code,
+    durationMs: Date.now() - started,
+    log: logTail(result.stdout + result.stderr).slice(-LOG_MAX_CHARS)
+  };
+}
+async function verdict(ctx, checks2, options) {
   const { cwd, run } = options;
   const base2 = ctx.job.baseBranch;
   await git(run, cwd, ["fetch", "--no-tags", "origin", base2]);
   const commit = await git(run, cwd, ["rev-parse", "HEAD"]);
   const changed = (await git(run, cwd, ["diff", "--name-only", `origin/${base2}...HEAD`])).split("\n").filter(Boolean);
   const protectedHits = protectedChanges(changed, ctx.config.protectedPaths);
-  const started = Date.now();
-  const script = resolve(join2(options.baseDir, "factory", "checks.sh"));
-  const result = await run("bash", ["-c", 'bash "$0" 2>&1', script], {
-    cwd,
-    timeoutMs: options.timeoutMs,
-    env: { CI: "true" }
-  });
-  const durationMs = Date.now() - started;
-  const passed = result.code === 0 && protectedHits.length === 0;
+  const passed = checks2.exitCode === 0 && protectedHits.length === 0;
   return {
     passed,
-    commit,
-    durationMs,
     artifact: checksArtifact({
       passed,
       commit,
       protectedHits,
-      exitCode: result.code,
-      seconds: Math.round(durationMs / 1e3),
-      log: result.stdout + result.stderr
+      exitCode: checks2.exitCode,
+      seconds: Math.round(checks2.durationMs / 1e3),
+      log: checks2.log
     })
   };
 }
@@ -20751,6 +20761,7 @@ function userPrompt(ctx, jobDir2) {
 var jobDir = (env) => join3(env.SHIPYARD_WORK_DIR, "job");
 var outDir = (env) => join3(env.SHIPYARD_WORK_DIR, "out");
 var MINUTE_MS = 6e4;
+var CHECKS_FILE = "checks.json";
 async function writeOut(env, artifact, result) {
   await mkdir2(outDir(env), { recursive: true });
   if (artifact !== null) await writeFile2(join3(outDir(env), "artifact.md"), artifact);
@@ -20801,20 +20812,31 @@ async function agent(deps) {
     durationMs: result.durationMs
   });
 }
-async function gate(deps) {
+async function checks(deps) {
   const { env } = deps;
   const ctx = await loadContext(env);
-  const outcome = await runGate(ctx, {
+  const result = await runChecks({
     cwd: deps.cwd,
     baseDir: env.SHIPYARD_BASE_DIR,
     run: deps.run,
     timeoutMs: ctx.config.timeoutMinutes * MINUTE_MS
   });
+  await mkdir2(outDir(env), { recursive: true });
+  await writeFile2(join3(outDir(env), CHECKS_FILE), JSON.stringify(result));
+}
+async function judge(deps) {
+  const { env } = deps;
+  const ctx = await loadContext(env);
+  const raw = await readFile(join3(outDir(env), CHECKS_FILE), "utf8").catch(() => null);
+  if (raw === null) throw new Error("The checks job left no result");
+  const parsed = checksResultSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error("The checks job left a malformed result");
+  const outcome = await verdict(ctx, parsed.data, { cwd: deps.cwd, run: deps.run });
   await writeOut(env, outcome.artifact, {
     status: "succeeded",
     costUsd: 0,
     usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
-    durationMs: outcome.durationMs
+    durationMs: parsed.data.durationMs
   });
 }
 async function readOut(env) {
@@ -20858,7 +20880,15 @@ async function complete(deps, failure2) {
 }
 
 // src/cli.ts
-var COMMANDS = ["start", "context", "agent", "gate", "complete", "fail"];
+var COMMANDS = [
+  "start",
+  "context",
+  "agent",
+  "checks",
+  "verdict",
+  "complete",
+  "fail"
+];
 var MAX_RUN_BUDGET_USD = 1;
 function chooseClient(env, run) {
   return env.SHIPYARD_MODEL_CLIENT === "claude" ? claudeClient(run, MAX_RUN_BUDGET_USD) : fakeClient(run);
@@ -20871,7 +20901,7 @@ async function main(argv, io) {
     return 2;
   }
   const env = readEnv(io.env);
-  const needsApi = command !== "agent" && command !== "gate";
+  const needsApi = command !== "agent" && command !== "checks" && command !== "verdict";
   const token = needsApi ? await requestOidcToken(env, io.fetch) : "";
   const deps = {
     env,
@@ -20893,8 +20923,11 @@ async function main(argv, io) {
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`);
       await agent(deps);
       break;
-    case "gate":
-      await gate(deps);
+    case "checks":
+      await checks(deps);
+      break;
+    case "verdict":
+      await judge(deps);
       break;
     case "complete":
       io.log(JSON.stringify(await complete(deps)));

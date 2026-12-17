@@ -1,7 +1,9 @@
 # Shipyard execution plane. The control plane dispatches one run per agent run; every run
-# authenticates back with its OIDC token (no shared secret) and runs the base branch's runner,
+# authenticates back with its OIDC token (no shared secret) and uses the base branch's runner,
 # prompts and checks, so a job branch can never change how it is built or judged.
 name: factory
+# The control plane matches a run that fails before it reports in by this title.
+run-name: shipyard ${{ inputs.role }} ${{ inputs.agent_run_id }}
 
 on:
   workflow_dispatch:
@@ -27,7 +29,7 @@ on:
         required: true
         type: string
       branch:
-        description: Job branch (empty before the first build)
+        description: Job branch (it may not exist before the first build)
         required: false
         type: string
         default: ""
@@ -59,10 +61,23 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # Before the first build the job branch does not exist yet: read the base branch instead.
+      - name: Find the job's commit
+        id: tree
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          ref="$GITHUB_SHA"
+          if [ -n "$BRANCH" ]; then
+            case "$BRANCH" in factory/*) ;; *) echo "Not a factory branch: $BRANCH"; exit 1 ;; esac
+            sha="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$BRANCH" | cut -f1)"
+            if [ -n "$sha" ]; then ref="$sha"; fi
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - name: Check out the job
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.branch || github.ref }}
+          ref: ${{ steps.tree.outputs.ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check out the trusted base
@@ -88,7 +103,7 @@ jobs:
       - name: Report the result
         run: node "$RUNNER" complete
       - name: Report a failed step
-        if: failure()
+        if: failure() && hashFiles('.shipyard/base/factory/runner.mjs') != ''
         env:
           ROLE: ${{ inputs.role }}
         run: node "$RUNNER" fail "The $ROLE workflow failed before it could report"
@@ -144,45 +159,132 @@ jobs:
       - name: Report the result
         run: node "$RUNNER" complete
       - name: Report a failed step
-        if: failure()
+        if: failure() && hashFiles('.shipyard/base/factory/runner.mjs') != ''
         run: node "$RUNNER" fail "The builder workflow failed before it could report"
 
-  # The gate runs the base branch's checks.sh inside the job's tree. No model, no write access.
-  gate:
+  # The gate in three jobs. Only `gate-checks` runs the branch's code, and it has no OIDC token and
+  # no write access; `gate-report` never runs branch code, reads the commit and the protected paths
+  # itself and is the only one that reports.
+  gate-prepare:
     if: inputs.role == 'gate'
-    name: gate · round ${{ inputs.round }}
+    name: gate · prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
-      - name: Check out the job
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.branch }}
-          fetch-depth: 0
       - name: Check out the trusted base
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: .shipyard/base
           persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .shipyard/base/.nvmrc
+      - name: Start
+        run: node "$RUNNER" start
+      - name: Read the job context
+        run: node "$RUNNER" context
+      - name: Pin the commit to judge
+        id: head
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          case "$BRANCH" in factory/*) ;; *) echo "Not a factory branch: $BRANCH"; exit 1 ;; esac
+          sha="$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$BRANCH" | cut -f1)"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then echo "No commit on $BRANCH"; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: job-context
+          path: .shipyard/job
+          include-hidden-files: true
+          retention-days: 1
+      - name: Report a failed step
+        if: failure() && hashFiles('.shipyard/base/factory/runner.mjs') != ''
+        run: node "$RUNNER" fail "The gate could not prepare its run"
+
+  gate-checks:
+    needs: gate-prepare
+    name: gate · checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the commit to judge
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate-prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: job-context
+          path: .shipyard/job
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .shipyard/base/.nvmrc
           cache: pnpm
-      - name: Start
-        run: node "$RUNNER" start
-      - name: Read the job context
-        run: node "$RUNNER" context
-      # The branch's own code runs here, so this step starts without the OIDC request
-      # credentials: nothing it runs can mint a token and speak for the gate.
-      - name: Run the gate
-        run: exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$RUNNER" gate
+      - name: Run checks.sh
+        run: node "$RUNNER" checks
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gate-checks
+          path: .shipyard/out/checks.json
+          include-hidden-files: true
+          retention-days: 1
+
+  gate-report:
+    needs: [gate-prepare, gate-checks]
+    if: always() && needs.gate-prepare.result == 'success'
+    name: gate · report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the commit to judge
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate-prepare.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .shipyard/base/.nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: job-context
+          path: .shipyard/job
+      - uses: actions/download-artifact@v8
+        if: needs.gate-checks.result == 'success'
+        with:
+          name: gate-checks
+          path: .shipyard/out
+      - name: Judge the checks
+        if: needs.gate-checks.result == 'success'
+        run: node "$RUNNER" verdict
       - name: Report the result
+        if: needs.gate-checks.result == 'success'
         run: node "$RUNNER" complete
       - name: Report a failed step
-        if: failure()
-        run: node "$RUNNER" fail "The gate workflow failed before it could report"
+        if: failure() || needs.gate-checks.result != 'success'
+        run: node "$RUNNER" fail "The gate's checks job did not finish"
