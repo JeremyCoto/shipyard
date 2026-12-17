@@ -213,7 +213,8 @@ async function queueIssue(
 
   const job = await createJob(ctx, p)
   const { admitted, waitingFor } = await admitQueued(ctx)
-  const started = admitted.includes(job.id)
+  // An admitted job's intake entry already wrote the comment; a waiting one says why it waits.
+  if (admitted.includes(job.id)) return "processed"
   await outboxRepo.enqueue(
     ctx.db,
     toOutbox(job.id, deliveryId, [
@@ -221,7 +222,7 @@ async function queueIssue(
         kind: "comment",
         issue,
         key: "queued",
-        body: queuedComment(ctx.siteUrl, job.slug, started ? null : waitingFor),
+        body: queuedComment(ctx.siteUrl, job.slug, waitingFor),
       },
     ]),
   )

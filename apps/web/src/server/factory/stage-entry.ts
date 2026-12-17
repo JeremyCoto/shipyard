@@ -1,6 +1,12 @@
 import { reviewerRole, type AgentRole, type ModelId, type TransitionPlan } from "@shipyard/core"
 import { agentRunsRepo, type Database, type JobRow } from "@shipyard/db"
-import { mergedComment, needsHumanComment, needsInfoComment, rejectedComment } from "./comments"
+import {
+  mergedComment,
+  needsHumanComment,
+  needsInfoComment,
+  queuedComment,
+  rejectedComment,
+} from "./comments"
 import type { FactoryContext } from "./context"
 import type { Effect } from "./effects"
 import { routedKindsOf } from "./evidence"
@@ -52,6 +58,14 @@ export async function enterStage(
       const effects: Effect[] = [await startRun(db, job, "intake", models.intake)]
       if (plan.from === "needs_info")
         effects.push({ kind: "remove_label", issue, label: labels.needs_info })
+      // A job admitted from the queue updates its "queued" comment in place, however it got in.
+      if (plan.from === "queued")
+        effects.push({
+          kind: "comment",
+          issue,
+          key: "queued",
+          body: queuedComment(siteUrl, job.slug, null),
+        })
       return effects
     }
     case "spec":

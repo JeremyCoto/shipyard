@@ -424,5 +424,20 @@ describe("admission", () => {
     const result = await admitQueued(await h.ctx())
     expect(result.admitted).toEqual([(await h.job(12)).id])
     expect((await jobsRepo.findById(h.t.db, result.admitted[0] ?? ""))?.stage).toBe("intake")
+
+    // The comment that said it was waiting is edited in place, never duplicated.
+    await h.drain()
+    const queued = h.gh.commentsOn(12).filter((c) => c.body.includes("<!-- shipyard:queued -->"))
+    expect(queued).toHaveLength(1)
+    expect(queued[0]?.body).toContain("Intake is reading this issue now.")
+    expect(queued[0]?.body).not.toContain("Other jobs are running")
+  })
+
+  it("says intake started, once, when a job is admitted straight away", async () => {
+    await h.label(13)
+    await h.drain()
+    const queued = h.gh.commentsOn(13).filter((c) => c.body.includes("<!-- shipyard:queued -->"))
+    expect(queued).toHaveLength(1)
+    expect(queued[0]?.body).toContain("Intake is reading this issue now.")
   })
 })
