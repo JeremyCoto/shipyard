@@ -58,6 +58,9 @@ export const workflowRunSchema = base.extend({
     conclusion: z.string().nullable(),
     html_url: z.url(),
     path: z.string().optional(),
+    display_title: z.string().optional(),
+    event: z.string().optional(),
+    head_branch: z.string().nullable().optional(),
   }),
 })
 

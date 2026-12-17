@@ -346,8 +346,8 @@ async function onWorkflowRun(scope: Scope, p: WorkflowRunPayload): Promise<Webho
   const { conclusion, id } = p.workflow_run
   if (p.action !== "completed" || conclusion === null || !FAILED_CONCLUSIONS.has(conclusion))
     return "ignored"
-  // Runs that died before calling start are not bound yet; the sweeper catches those.
-  const run = await agentRunsRepo.findByGithubRunId(ctx.db, id)
+  const run =
+    (await agentRunsRepo.findByGithubRunId(ctx.db, id)) ?? (await unboundRun(ctx, p.workflow_run))
   if (!run || (run.status !== "queued" && run.status !== "running")) return "ignored"
   await ctx.db.transaction(async (tx) => {
     const job = await jobsRepo.lockById(tx, run.jobId)
@@ -362,6 +362,25 @@ async function onWorkflowRun(scope: Scope, p: WorkflowRunPayload): Promise<Webho
     )
   })
   return "processed"
+}
+
+/** `run-name` of the factory workflow: `shipyard <role> <agent run id>`. */
+const RUN_TITLE = /^shipyard ([a-z_]+) ([0-9a-f-]{36})$/
+
+/**
+ * A run whose workflow died before it called start is not bound to the Actions run yet; the
+ * dispatch title names it, so the failure is caught at once instead of by the sweeper.
+ */
+async function unboundRun(ctx: FactoryContext, wr: WorkflowRunPayload["workflow_run"]) {
+  const match = RUN_TITLE.exec(wr.display_title ?? "")
+  if (!match || wr.event !== "workflow_dispatch") return undefined
+  if (wr.head_branch !== ctx.repository.defaultBranch) return undefined
+  const [, role, runId] = match
+  if (role === undefined || runId === undefined) return undefined
+  const run = await agentRunsRepo.findById(ctx.db, runId)
+  if (run?.jobId === undefined || run.role !== role || run.githubRunId !== null) return undefined
+  const job = await jobsRepo.findById(ctx.db, run.jobId)
+  return job?.repositoryId === ctx.repository.id ? run : undefined
 }
 
 async function onDeploymentStatus(

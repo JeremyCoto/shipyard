@@ -310,6 +310,40 @@ describe("failures, retries and idempotency", () => {
     expect(await failed(identity.runId)).toBe("ignored")
   })
 
+  it("catches a workflow that dies before start by its run title, and nothing else", async () => {
+    await h.label(11)
+    const job = await h.job(11)
+    await h.drain()
+    const run = await h.pending(job.id, "intake")
+    const died = (workflowRun: Record<string, unknown>) =>
+      h.deliver("workflow_run", {
+        action: "completed",
+        workflow_run: {
+          id: 777001,
+          conclusion: "failure",
+          html_url: "https://github.com/x",
+          event: "workflow_dispatch",
+          head_branch: "main",
+          display_title: `shipyard intake ${run.id}`,
+          ...workflowRun,
+        },
+      })
+    // A title naming another role, another event or another branch is not this run.
+    expect(await died({ display_title: `shipyard builder ${run.id}` })).toBe("ignored")
+    expect(await died({ event: "push" })).toBe("ignored")
+    expect(await died({ head_branch: "factory/011-x" })).toBe("ignored")
+    expect(await died({ display_title: "factory" })).toBe("ignored")
+    expect(
+      await died({ display_title: "shipyard intake 00000000-0000-4000-8000-000000000000" }),
+    ).toBe("ignored")
+    expect((await agentRunsRepo.findById(h.t.db, run.id))?.status).toBe("queued")
+
+    expect(await died({})).toBe("processed")
+    expect((await agentRunsRepo.findById(h.t.db, run.id))?.status).toBe("failed")
+    expect((await h.pending(job.id, "intake")).attempt).toBe(2)
+    expect(await died({})).toBe("ignored")
+  })
+
   it("keeps complete idempotent and binds a run to the Actions run that started it", async () => {
     await h.label(10)
     const job = await h.job(10)
