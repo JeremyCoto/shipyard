@@ -40,9 +40,14 @@ export const completeSchema = z.object({
     })
     .optional(),
   error: z.string().max(4000).optional(),
+  /** Which model client answered; `fake` means no model was called. */
+  client: z.enum(["fake", "claude"]).optional(),
 })
 
 export type CompleteReport = z.infer<typeof completeSchema>
+
+/** Recorded as the model of a run the simulated client answered. */
+const SIMULATED_MODEL = "simulated"
 
 /** The artifact a role writes; the gate writes merge checks while the job is merging. */
 function artifactKindFor(role: AgentRole, stage: JobRow["stage"]): ArtifactKind {
@@ -217,8 +222,11 @@ export async function completeRun(
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
     }
-    const costUsd = costOf(ctx, run.model, report)
+    // The simulated client calls no model: its runs say so and cost nothing, whatever was routed.
+    const simulated = report.client === "fake" && run.model !== null
+    const costUsd = simulated ? 0 : costOf(ctx, run.model, report)
     const durationMs = report.durationMs ?? null
+    const answered = simulated ? { model: SIMULATED_MODEL } : {}
 
     if (report.status === "failed" || report.artifact === undefined) {
       await agentRunsRepo.finish(tx, run.id, {
@@ -226,6 +234,7 @@ export async function completeRun(
         ...usage,
         costUsd,
         durationMs,
+        ...answered,
         error: report.error ?? "no artifact",
       })
       await jobsRepo.refreshCost(tx, job.id)
@@ -253,6 +262,7 @@ export async function completeRun(
         ...usage,
         costUsd,
         durationMs,
+        ...answered,
         error: parsed.error.message,
       })
       await jobsRepo.refreshCost(tx, job.id)
@@ -274,6 +284,7 @@ export async function completeRun(
       ...usage,
       costUsd,
       durationMs,
+      ...answered,
     })
     await artifactsRepo.upsert(tx, {
       jobId: job.id,

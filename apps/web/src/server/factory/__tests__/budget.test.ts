@@ -85,3 +85,36 @@ describe("the lifetime spending cap", () => {
     await capAt(null)
   })
 })
+
+describe("runs the simulated client answered", () => {
+  it("cost nothing and name no model, whatever was routed or reported", async () => {
+    await capAt(null)
+    await h.label(40)
+    const job = await h.job(40)
+    await h.drain()
+    const before = await agentRunsRepo.spendTotal(h.t.db)
+    const { run } = await h.run(
+      job.id,
+      "intake",
+      ok(fx.intakeAccept, { costUsd: 3, client: "fake" }),
+    )
+    const saved = await agentRunsRepo.findById(h.t.db, run.id)
+    expect(saved?.model).toBe("simulated")
+    expect(Number(saved?.costUsd)).toBe(0)
+    expect(await agentRunsRepo.spendTotal(h.t.db)).toBeCloseTo(before, 6)
+  })
+
+  it("keep the routed model and the reported cost when the real client answered", async () => {
+    const job = await h.job(40)
+    await h.drain()
+    const { run } = await h.run(
+      job.id,
+      "spec_writer",
+      ok(fx.spec, { costUsd: 0.02, client: "claude" }),
+    )
+    const saved = await agentRunsRepo.findById(h.t.db, run.id)
+    expect(saved?.model).not.toBe("simulated")
+    expect(saved?.model).not.toBeNull()
+    expect(Number(saved?.costUsd)).toBeCloseTo(0.02, 6)
+  })
+})

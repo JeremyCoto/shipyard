@@ -69,6 +69,8 @@ export interface RunOutcome {
   readonly costUsd?: number
   readonly durationMs?: number | null
   readonly error?: string | null
+  /** What actually answered, when it differs from the routed model (e.g. `simulated`). */
+  readonly model?: string | null
 }
 
 export async function finish(db: Database, id: string, outcome: RunOutcome): Promise<AgentRunRow> {
@@ -84,6 +86,7 @@ export async function finish(db: Database, id: string, outcome: RunOutcome): Pro
       costUsd: (outcome.costUsd ?? 0).toFixed(6),
       durationMs: outcome.durationMs ?? null,
       error: outcome.error ?? null,
+      ...(outcome.model === undefined ? {} : { model: outcome.model }),
       finishedAt: sql`now()`,
     })
     .where(eq(agentRuns.id, id))
