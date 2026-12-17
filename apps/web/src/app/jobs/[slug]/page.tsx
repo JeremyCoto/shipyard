@@ -16,7 +16,7 @@ import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
 import { Section } from "@/components/layout/section"
 import { Button } from "@/components/ui/button"
-import { elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
+import { ageLabel, elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
 import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
 import { queueNotice } from "@/lib/queue"
@@ -185,9 +185,7 @@ export default async function JobPage({ params }: Params) {
               <Fact label="Tokens">
                 <span className="font-mono tabular-nums">{tokens.format(totalTokens)}</span>
               </Fact>
-              <Fact
-                label={finishedAt ? "Took" : job.stage === "queued" ? "Waiting for" : "Running for"}
-              >
+              <Fact label={ageLabel(job.stage, finishedAt !== null)}>
                 <span data-volatile className="font-mono tabular-nums">
                   {queuedAt ? formatDuration(elapsedSeconds(queuedAt, finishedAt, now)) : "—"}
                 </span>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { cn } from "../utils"
+import { ageLabel } from "../format"
 
 describe("cn", () => {
   it("keeps a type size and a text color side by side", () => {
@@ -14,5 +15,15 @@ describe("cn", () => {
 
   it("treats the design shadows as one group", () => {
     expect(cn("shadow-card", "shadow-panel")).toBe("shadow-panel")
+  })
+})
+
+describe("ageLabel", () => {
+  it("names a job's age by what it is doing", () => {
+    expect(ageLabel("build", false)).toBe("Running for")
+    expect(ageLabel("queued", false)).toBe("Waiting for")
+    expect(ageLabel("needs_human", false)).toBe("Open for")
+    expect(ageLabel("needs_info", false)).toBe("Open for")
+    expect(ageLabel("merged", true)).toBe("Took")
   })
 })

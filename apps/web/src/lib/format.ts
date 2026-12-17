@@ -47,3 +47,11 @@ export function formatPercent(part: number, total: number): string {
 export function shortSha(sha: string): string {
   return sha.slice(0, 7)
 }
+
+/** What a job's age means at its stage: finished, still waiting to start, paused on a person, or working. */
+export function ageLabel(stage: string, finished: boolean): string {
+  if (finished) return "Took"
+  if (stage === "queued") return "Waiting for"
+  if (stage === "needs_human" || stage === "needs_info") return "Open for"
+  return "Running for"
+}
