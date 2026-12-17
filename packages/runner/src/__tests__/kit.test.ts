@@ -61,6 +61,8 @@ describe("the factory kit", () => {
       )
     for (const line of runLines) expect(line, line).not.toMatch(/\$\{\{/)
     expect(workflow).not.toContain("pull_request_target")
+    // Skipped jobs show their name unevaluated, so job names stay literal.
+    for (const name of workflow.match(/^ {4}name: .*$/gm) ?? []) expect(name).not.toContain("${{")
     expect(workflow).toMatch(/^permissions: \{\}$/m)
   })
 })

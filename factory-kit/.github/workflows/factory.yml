@@ -54,7 +54,7 @@ jobs:
   # Intake, spec writer, reviewers and approver: read the repo, never write to it.
   agent:
     if: inputs.role != 'builder' && inputs.role != 'gate'
-    name: ${{ inputs.role }} · round ${{ inputs.round }}
+    name: agent
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -111,7 +111,7 @@ jobs:
   # The builder is the only role that may push, and only its own branch.
   builder:
     if: inputs.role == 'builder'
-    name: builder · round ${{ inputs.round }}
+    name: builder
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
