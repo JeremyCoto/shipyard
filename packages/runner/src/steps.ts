@@ -174,5 +174,7 @@ export async function complete(deps: StepDeps, failure?: string): Promise<unknow
           durationMs: result.durationMs,
         }
   }
+  // Lets the control plane record which client answered, so simulated runs never pass as real ones.
+  report = { ...report, client: env.SHIPYARD_MODEL_CLIENT }
   return deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/complete`, report)
 }

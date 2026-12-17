@@ -226,6 +226,7 @@ describe("the CLI, end to end", () => {
     expect(posts[1]?.body).toMatchObject({
       status: "succeeded",
       costUsd: 0,
+      client: "fake",
       artifact: expect.stringContaining("DECISION: ACCEPT") as string,
     })
     expect(lines).toContain("Model client: fake")
@@ -260,11 +261,12 @@ describe("the CLI, end to end", () => {
     const { posts, fetcher } = server(makeContext())
     const { io: cli } = io(root, fetcher)
     await main(["fail", "checkout", "failed"], cli)
-    expect(posts[0]?.body).toEqual({ status: "failed", error: "checkout failed" })
+    expect(posts[0]?.body).toEqual({ status: "failed", error: "checkout failed", client: "fake" })
     await main(["complete"], cli)
     expect(posts[1]?.body).toEqual({
       status: "failed",
       error: "The run ended before it produced an artifact",
+      client: "fake",
     })
   })
 

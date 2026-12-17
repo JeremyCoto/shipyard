@@ -20885,6 +20885,7 @@ async function complete(deps, failure2) {
       durationMs: result.durationMs
     };
   }
+  report = { ...report, client: env.SHIPYARD_MODEL_CLIENT };
   return deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/complete`, report);
 }
 
