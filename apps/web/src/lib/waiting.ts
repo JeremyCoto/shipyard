@@ -1,7 +1,10 @@
 import type { Stage } from "@shipyard/core"
 
-/** What a paused job is waiting for: a decision on its pull request, or an answer from its author. */
-export type WaitingKind = "decision" | "info"
+/**
+ * What a paused job is waiting for: a decision on its pull request, an answer from its author, or
+ * a retry after its runs failed for reasons outside the issue.
+ */
+export type WaitingKind = "decision" | "info" | "retry"
 
 export interface WaitingAsk {
   kind: WaitingKind
@@ -19,6 +22,7 @@ export interface WaitingOption {
 export const WAITING_LABEL: Record<WaitingKind, string> = {
   decision: "Needs a decision",
   info: "Needs info from the author",
+  retry: "Needs a retry",
 }
 
 /** What the person can do next, as the factory understands it. */
@@ -32,6 +36,36 @@ export const WAITING_OPTIONS: Record<WaitingKind, readonly WaitingOption[]> = {
     { label: "Answer", how: "Reply on the issue; intake reads the answer and runs again." },
     { label: "Drop it", how: "Close the issue and the job is rejected." },
   ],
+  retry: [
+    {
+      label: "Retry",
+      how: "Comment `/factory retry` on the issue; the build runs again in a new round.",
+    },
+    { label: "Reject", how: "Comment `/factory reject <reason>` on the issue." },
+  ],
+}
+
+/** Why the job last entered `needs_human`, from that move's event. */
+export interface Escalation {
+  reason: string | null
+  role: string | null
+}
+
+interface EscalationEvent {
+  toStage: string | null
+  payload: unknown
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null
+}
+
+/** The latest move into `needs_human`, or null when the job never got there. */
+export function latestEscalation(events: readonly EscalationEvent[]): Escalation | null {
+  const event = events.findLast((e) => e.toStage === "needs_human")
+  if (!event) return null
+  const payload = (event.payload ?? {}) as Record<string, unknown>
+  return { reason: text(payload.reason), role: text(payload.role) }
 }
 
 interface ArtifactText {
@@ -42,6 +76,7 @@ interface ArtifactText {
 const FALLBACK_REASON: Record<WaitingKind, string> = {
   decision: "The factory stopped and handed this job to a person.",
   info: "Intake needs more detail before it can decide.",
+  retry: "The factory's runs failed for reasons outside the issue.",
 }
 
 /** The text of one `## heading` section, or null when the artifact has none. */
@@ -83,7 +118,11 @@ function sentence(text: string): string {
  * Why a job waits on a person and what it asks, read from the artifact that paused it: the
  * approver's escalation, a blocked build, or intake's questions. Null for jobs that do not wait.
  */
-export function waitingAsk(stage: Stage, artifacts: readonly ArtifactText[]): WaitingAsk | null {
+export function waitingAsk(
+  stage: Stage,
+  artifacts: readonly ArtifactText[],
+  escalation: Escalation | null = null,
+): WaitingAsk | null {
   const latest = (kind: string) => artifacts.findLast((a) => a.kind === kind)?.content ?? null
 
   if (stage === "needs_info") {
@@ -95,6 +134,15 @@ export function waitingAsk(stage: Stage, artifacts: readonly ArtifactText[]): Wa
     }
   }
   if (stage !== "needs_human") return null
+
+  if (escalation?.reason === "infra") {
+    const role = (escalation.role ?? "agent").replace("_", " ")
+    return {
+      kind: "retry",
+      reason: `The ${role} run failed twice for reasons outside the issue (the runner or GitHub).`,
+      question: null,
+    }
+  }
 
   const decision = latest("decision")
   const forHuman = decision?.startsWith("ESCALATE") ? sectionOf(decision, "For the human") : null

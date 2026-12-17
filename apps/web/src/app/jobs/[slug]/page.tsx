@@ -20,7 +20,7 @@ import { ageLabel, elapsedSeconds, formatDuration, formatUsd } from "@/lib/forma
 import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
 import { queueNotice } from "@/lib/queue"
-import { waitingAsk } from "@/lib/waiting"
+import { latestEscalation, waitingAsk } from "@/lib/waiting"
 import { getJobDetail, getQueueState } from "@/server/dashboard"
 
 interface Params {
@@ -131,6 +131,7 @@ export default async function JobPage({ params }: Params) {
   const ask = waitingAsk(
     stage,
     detail.artifacts.map((a) => ({ kind: a.kind, content: a.contentMd })),
+    latestEscalation(detail.events),
   )
 
   return (

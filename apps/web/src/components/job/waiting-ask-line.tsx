@@ -10,7 +10,14 @@ interface WaitingAskLineProps {
 
 /** The one line a list or a card shows for a paused job: the question, or why it stopped. */
 export function WaitingAskLine({ ask, className }: WaitingAskLineProps) {
-  const lead = ask.kind === "info" ? "Asks the author" : ask.question ? "Asks" : "Stopped"
+  const lead =
+    ask.kind === "info"
+      ? "Asks the author"
+      : ask.kind === "retry"
+        ? "Needs a retry"
+        : ask.question
+          ? "Asks"
+          : "Stopped"
   const text = ask.question ?? ask.reason
   return (
     <p

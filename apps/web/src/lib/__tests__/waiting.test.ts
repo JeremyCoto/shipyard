@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { sectionOf, waitingAsk, WAITING_OPTIONS } from "../waiting"
+import { latestEscalation, sectionOf, waitingAsk, WAITING_OPTIONS } from "../waiting"
 
 const ESCALATE = `ESCALATE
 
@@ -101,5 +101,38 @@ describe("waitingAsk", () => {
       "Ask for changes",
       "Reject",
     ])
+  })
+})
+
+describe("jobs stopped by failing runs", () => {
+  const infra = { reason: "infra", role: "builder" }
+
+  it("read the latest move into needs_human", () => {
+    expect(latestEscalation([])).toBeNull()
+    expect(
+      latestEscalation([
+        { toStage: "needs_human", payload: { reason: "approver" } },
+        { toStage: "build", payload: {} },
+        { toStage: "needs_human", payload: { reason: "infra", role: "builder" } },
+      ]),
+    ).toEqual(infra)
+    expect(latestEscalation([{ toStage: "needs_human", payload: null }])).toEqual({
+      reason: null,
+      role: null,
+    })
+  })
+
+  it("ask for a retry, with retry and reject as the only options", () => {
+    expect(waitingAsk("needs_human", [], infra)).toEqual({
+      kind: "retry",
+      reason: "The builder run failed twice for reasons outside the issue (the runner or GitHub).",
+      question: null,
+    })
+    expect(WAITING_OPTIONS.retry.map((o) => o.label)).toEqual(["Retry", "Reject"])
+  })
+
+  it("keep an escalation by the approver a decision", () => {
+    expect(waitingAsk("needs_human", [], { reason: "approver", role: null })?.kind).toBe("decision")
+    expect(waitingAsk("build", [], infra)).toBeNull()
   })
 })
