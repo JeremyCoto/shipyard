@@ -80,6 +80,25 @@ export async function listAskSources(
     .orderBy(asc(artifacts.createdAt))
 }
 
+export interface EscalationRow {
+  jobId: string
+  toStage: string | null
+  payload: unknown
+}
+
+/** Every move into `needs_human` for these jobs, oldest first: the last one says why each waits. */
+export async function listEscalations(
+  db: Database,
+  jobIds: readonly string[],
+): Promise<EscalationRow[]> {
+  if (jobIds.length === 0) return []
+  return db
+    .select({ jobId: jobEvents.jobId, toStage: jobEvents.toStage, payload: jobEvents.payload })
+    .from(jobEvents)
+    .where(and(inArray(jobEvents.jobId, [...jobIds]), eq(jobEvents.toStage, "needs_human")))
+    .orderBy(asc(jobEvents.id))
+}
+
 /** Public KPIs; samples are excluded by the view itself. */
 export async function getMetrics(db: Database): Promise<MetricsRow> {
   const [row] = await db.select().from(publicMetrics)

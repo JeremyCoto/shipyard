@@ -25,6 +25,17 @@ describe("read model", () => {
     expect(await readModel.listJobCards(t.db, { includeSamples: true, limit: 2 })).toHaveLength(2)
   })
 
+  it("lists only the moves into needs_human, oldest first", async () => {
+    expect(await readModel.listEscalations(t.db, [])).toEqual([])
+    const cards = await readModel.listJobCards(t.db, { includeSamples: true })
+    const waiting = cards.find((c) => c.stage === "needs_human")
+    const ids = cards.flatMap((c) => (c.id ? [c.id] : []))
+    const rows = await readModel.listEscalations(t.db, ids)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => r.toStage === "needs_human")).toBe(true)
+    expect(rows.some((r) => r.jobId === waiting?.id)).toBe(true)
+  })
+
   it("summarizes runs per job and handles an empty id list", async () => {
     expect(await readModel.listRunSummaries(t.db, [])).toEqual([])
     const [card] = await readModel.listJobCards(t.db, { includeSamples: true })
