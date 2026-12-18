@@ -74,6 +74,23 @@ El hero del Overview se rediseñó en una grilla de 12 columnas. A la izquierda 
 - **`e2e:live` fallaba contra producción en la prueba del board.** Producción ya tiene jobs reales, así que oculta las muestras por defecto, y la prueba abría `/board` sin `?samples=1`. Corregido; las dos pruebas en vivo pasan contra https://shipyard-steel.vercel.app: #908 pasa de Review a Approve en el board y su punto se desliza en el Overview, sin recargar.
 - **Quedaba un hueco bajo la lista móvil cuando había jobs.** El texto vacío ya no reserva espacio en el diseño apilado.
 
+## Ajuste tras la revisión de Jeremy: colores de vuelta en el flujo
+Jeremy pidió que el grafito no fuera literal: que el pipeline recuperara sus colores y que las flechas en movimiento de Architecture fueran violetas. La interfaz sigue en grafito (enlaces, botones, foco, superficies, riesgo y el hero), y el color vuelve solo a lo que representa trabajo en movimiento:
+
+| Dónde | Color |
+|---|---|
+| Etapa activa (nodos del pipeline, chips, puntos del sidebar y de la línea del Overview) | Azul `--active: #4c8dff` |
+| Etapa o check que pasó | Verde `--success: #3fb950` |
+| Cambios pedidos y el flujo de vuelta al builder | Ámbar `--warning: #d9a23a` |
+| Merged / Done | Violeta claro `--merged: #a78bfa` |
+| Needs human y fallos | Rojo `--danger: #f2555a` (el de antes) |
+| Flechas en movimiento, conexiones activas y plano de control en Architecture | Violeta `--flow: #8b5cf6` |
+
+- Los glifos de estado se mantienen, así que el estado nunca depende solo del color (WCAG 1.4.1).
+- `graphite.test.ts` ahora protege las dos cosas: la interfaz no puede usar estos colores, los tonos de etapa solo viven en los archivos del pipeline y de las etapas, y el violeta solo en Architecture.
+- El test de contraste cubre los tonos nuevos (AA como texto, incluso sobre su tinte) y el violeta (≥ 3:1 como trazo).
+- Batería: lint, typecheck, 302 tests web (más los de los paquetes), knip, build y e2e 268/268 en 3 corridas seguidas. Las líneas base visuales se regeneraron para macOS y Linux.
+
 ## Pasos manuales que hizo Jeremy
 Ninguno en esta fase.
 
