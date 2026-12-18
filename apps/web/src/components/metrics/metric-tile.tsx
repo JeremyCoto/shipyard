@@ -15,9 +15,9 @@ interface MetricTileProps {
 /** One cell of the metrics strip: label, the number, and what it means. No frame of its own. */
 export function MetricTile({ label, value, format, hint, series, className }: MetricTileProps) {
   return (
-    <div className={cn("flex flex-col gap-2 bg-bg px-5 py-5", className)}>
-      <p className="text-footnote font-medium text-text-muted">{label}</p>
-      <p className="font-mono text-title text-text tabular-nums">
+    <div className={cn("flex min-w-0 flex-col gap-1 py-6", className)}>
+      <p className="text-label text-text-muted">{label}</p>
+      <p className="text-figure text-text tabular-nums">
         {value === null ? (
           <>
             <span aria-hidden>—</span>

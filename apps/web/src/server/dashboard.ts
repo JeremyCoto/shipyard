@@ -1,5 +1,5 @@
 import "server-only"
-import { readModel, settingsRepo } from "@shipyard/db"
+import { agentRunsRepo, readModel, settingsRepo } from "@shipyard/db"
 import { cache } from "react"
 import { isStage } from "@shipyard/core"
 import { toJobCardViews, toNumber } from "@/lib/job-mapping"
@@ -100,4 +100,21 @@ export const getQueueState = cache(async (): Promise<QueueState> => {
     concurrency: settings.concurrency,
     spendCapReached: capReached,
   }
+})
+
+export interface SpendState {
+  /** Real model spend across every real job, in USD. */
+  spentUsd: number
+  /** The lifetime cap that stops admissions; null when none is set. */
+  capUsd: number | null
+}
+
+/** What the factory has spent against its lifetime cap. Sample jobs never count. */
+export const getSpend = cache(async (): Promise<SpendState> => {
+  const db = getDb()
+  const [spentUsd, settings] = await Promise.all([
+    agentRunsRepo.spendTotal(db),
+    settingsRepo.get(db),
+  ])
+  return { spentUsd, capUsd: settings.totalBudgetUsd }
 })

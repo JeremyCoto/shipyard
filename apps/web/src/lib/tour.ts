@@ -26,14 +26,14 @@ export const TOUR_STOPS: readonly TourStop[] = [
     path: "/",
     targets: ["pipeline"],
     title: "The line",
-    body: "Every job moves left to right, from intake to merge. Each stage counts its jobs; pick one to open the board on it.",
+    body: "Every job in flight is a dot on its stage, from intake to merge. A dot slides on when its job moves; pick a stage to open the board on it.",
   },
   {
     id: "glance",
     path: "/",
     targets: ["glance"],
     title: "At a glance",
-    body: "What is in flight, what waits on a person and the last thing that moved. It updates by itself.",
+    body: "What is in flight, what waits on a person, what shipped and what it cost. It updates by itself.",
   },
   {
     id: "board",
