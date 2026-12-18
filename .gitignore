@@ -5,6 +5,7 @@ node_modules/
 # builds
 .next/
 .next-e2e/
+.next-*/
 out/
 dist/
 build/
@@ -40,3 +41,6 @@ supabase/.temp/
 
 # vercel cli link (project id, local oidc token)
 .vercel/
+
+# written by `next dev` on every start; not part of the project
+apps/web/AGENTS.md
