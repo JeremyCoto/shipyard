@@ -10,7 +10,7 @@ const components: Components = {
       href={href}
       target="_blank"
       rel="noreferrer nofollow"
-      className="text-accent underline-offset-2 hover:underline"
+      className="text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
     >
       {children}
     </a>

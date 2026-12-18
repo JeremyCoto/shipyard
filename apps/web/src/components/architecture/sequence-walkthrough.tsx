@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
-import { motion, MotionConfig } from "motion/react"
+import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ACTORS, BUILD_SEQUENCE } from "@/lib/architecture"
@@ -39,10 +39,8 @@ export function SequenceWalkthrough() {
                 key={actor.id}
                 className={cn(
                   "rounded-lg border bg-raised px-2 py-3 text-center text-caption font-medium text-text-muted transition-colors",
-                  role === "from" &&
-                    "border-accent bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))] text-text",
-                  role === "to" &&
-                    "border-success bg-[color-mix(in_srgb,var(--success)_12%,var(--raised))] text-text",
+                  role === "from" && "border-text-muted bg-raised-hover text-text",
+                  role === "to" && "border-(--hairline-strong) bg-raised text-text",
                 )}
               >
                 {actor.label}
@@ -53,21 +51,24 @@ export function SequenceWalkthrough() {
             )
           })}
         </ul>
-        <motion.div
-          key={step}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          aria-live="polite"
-          className="flex flex-col gap-2 rounded-xl border bg-surface p-4"
-        >
-          <p className="font-mono text-caption text-text-muted">
-            Step {step + 1} of {BUILD_SEQUENCE.length} ·{" "}
-            {ACTORS.find((a) => a.id === current.from)?.label} →{" "}
-            {ACTORS.find((a) => a.id === current.to)?.label}
-          </p>
-          <h3 className="text-label font-semibold text-text">{current.title}</h3>
-          <p className="text-label text-text-muted">{current.body}</p>
-        </motion.div>
+        {/* Each new step eases in; the first one is simply there on load. */}
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            aria-live="polite"
+            className="flex flex-col gap-2 rounded-xl border bg-surface p-4"
+          >
+            <p className="font-mono text-caption text-text-muted">
+              Step {step + 1} of {BUILD_SEQUENCE.length} ·{" "}
+              {ACTORS.find((a) => a.id === current.from)?.label} →{" "}
+              {ACTORS.find((a) => a.id === current.to)?.label}
+            </p>
+            <h3 className="text-label font-semibold text-text">{current.title}</h3>
+            <p className="text-label text-text-muted">{current.body}</p>
+          </motion.div>
+        </AnimatePresence>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"

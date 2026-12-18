@@ -9,8 +9,9 @@ import { useArchitectureScroll } from "./architecture-scroll"
 
 const PLANE_DOT: Record<PlaneId, string> = {
   github: "bg-text-faint",
-  control: "bg-accent",
-  data: "bg-success",
+  // Planes read by their label and position; the dots only grade them from outside to core.
+  control: "bg-text-muted",
+  data: "bg-text",
 }
 
 const LABEL_STAGGER = 10
@@ -76,7 +77,7 @@ export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasP
                 >
                   <path
                     d="M0 0 L8 4 L0 8 z"
-                    className={state === "on" ? "fill-accent" : "fill-text-faint/70"}
+                    className={state === "on" ? "fill-text" : "fill-text-faint/70"}
                   />
                 </marker>
               ))}
@@ -90,13 +91,13 @@ export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasP
                     markerEnd={`url(#${markerId}-${on ? "on" : "off"})`}
                     className={cn(
                       "fill-none stroke-1 transition-colors",
-                      on ? "stroke-accent" : "stroke-text-faint/70",
+                      on ? "stroke-text" : "stroke-text-faint/70",
                     )}
                   />
                   {on ? (
                     <path
                       d={edge.d}
-                      className="fill-none stroke-accent stroke-2 [stroke-dasharray:1_7] [stroke-linecap:round] motion-safe:animate-flow"
+                      className="fill-none stroke-text stroke-2 [stroke-dasharray:1_7] [stroke-linecap:round] motion-safe:animate-flow"
                     />
                   ) : null}
                 </g>
@@ -115,7 +116,7 @@ export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasP
                   className={cn(
                     "rounded-md border bg-bg px-2 py-1 text-caption whitespace-nowrap transition-colors",
                     isOn(edge)
-                      ? "border-accent/50 text-text"
+                      ? "border-border-strong text-text"
                       : "border-(--hairline) text-text-muted",
                   )}
                 >
@@ -221,8 +222,8 @@ function Node({ box, active, linked, onActivate, register }: NodeProps) {
         className={cn(
           "flex h-full min-h-16 w-full flex-col items-start justify-center gap-1 rounded-lg border bg-raised px-3 py-3 text-left shadow-card transition-colors",
           "hover:bg-raised-hover",
-          linked && "border-accent/40",
-          "aria-pressed:border-accent aria-pressed:bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))]",
+          linked && "border-border-strong",
+          "aria-pressed:border-text-muted aria-pressed:bg-raised-hover",
         )}
       >
         <span className="text-label font-medium [overflow-wrap:anywhere] text-text">

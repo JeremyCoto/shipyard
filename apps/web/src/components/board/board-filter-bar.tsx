@@ -30,7 +30,7 @@ interface BoardFilterBarProps {
 }
 
 const CONTROL =
-  "touch-target h-8 rounded-lg bg-white/[0.03] text-label text-text ring-1 ring-(--hairline-strong) transition-colors ring-inset hover:bg-white/[0.06] focus-within:ring-accent/60"
+  "touch-target h-8 rounded-lg bg-white/[0.03] text-label text-text ring-1 ring-(--hairline-strong) transition-colors ring-inset hover:bg-white/[0.06] focus-within:ring-focus/60"
 
 interface FilterSelectProps extends Omit<ComponentProps<"select">, "id"> {
   label: string
@@ -159,7 +159,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
         <SlidersHorizontal aria-hidden className="size-4 text-text-muted" />
         Filters
         {activeCount > 0 ? (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-mono text-caption text-accent-foreground tabular-nums">
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-text px-1 font-mono text-caption text-bg tabular-nums">
             {activeCount}
             <span className="sr-only"> active</span>
           </span>
@@ -219,7 +219,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
             onChange={(e) => {
               apply({ samples: e.target.checked })
             }}
-            className="size-4 accent-accent"
+            className="size-4 accent-(--text-muted)"
           />
           Show sample jobs
         </label>

@@ -1,6 +1,7 @@
 import type { Stage } from "@shipyard/core"
 import { cn } from "@/lib/utils"
 import { STAGE_LABEL, stageTone, TONE_CLASS } from "@/lib/stages"
+import { StatusGlyph } from "./status-glyph"
 
 export function StageBadge({ stage, className }: { stage: Stage; className?: string }) {
   const tone = stageTone(stage)
@@ -12,13 +13,7 @@ export function StageBadge({ stage, className }: { stage: Stage; className?: str
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "size-1.5 rounded-full bg-current",
-          tone === "running" && "animate-pulse-soft",
-        )}
-      />
+      <StatusGlyph tone={tone} />
       {STAGE_LABEL[stage]}
     </span>
   )

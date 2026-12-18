@@ -90,7 +90,7 @@ function Item({ href, current, children }: ItemProps) {
         className={cn(
           "-ml-px flex touch-target min-h-8 items-center border-l py-1 pr-2 pl-3 text-footnote transition-colors",
           current
-            ? "border-accent font-medium text-text"
+            ? "border-text font-medium text-text"
             : "border-transparent text-text-muted hover:border-(--hairline-strong) hover:text-text",
         )}
       >

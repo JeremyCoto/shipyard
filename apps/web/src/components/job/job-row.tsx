@@ -22,7 +22,7 @@ export function JobRow({ job, now, showAsk = false }: JobRowProps) {
   return (
     // The row lays out by its own width, not the viewport's: beside the sidebar on a tablet it
     // stacks, so the title is never squeezed out by the badges.
-    <article className="group @container relative gutter-x py-3 transition-colors hover:bg-white/[0.03] has-[a:focus-visible]:bg-white/[0.03] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-accent">
+    <article className="group @container relative gutter-x py-3 transition-colors hover:bg-white/[0.03] has-[a:focus-visible]:bg-white/[0.03] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-focus">
       <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center @2xl:gap-4">
         <h3 className="min-w-0 flex-1 truncate text-body font-medium text-text">
           <IntentLink

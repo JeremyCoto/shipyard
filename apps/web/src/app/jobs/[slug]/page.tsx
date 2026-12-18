@@ -57,7 +57,7 @@ function ExternalFact({ href, children }: { href: string; children: ReactNode })
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 rounded text-accent hover:underline"
+      className="inline-flex items-center gap-1 rounded text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
     >
       {children}
       <ExternalLink aria-hidden className="size-3" />
@@ -75,7 +75,7 @@ function RepositoryLink({ owner, name }: { owner: string; name: string }) {
       target="_blank"
       rel="noreferrer"
       title={fullName}
-      className="ml-auto flex max-w-full min-w-0 items-center gap-1 rounded font-mono text-accent hover:underline"
+      className="ml-auto flex max-w-full min-w-0 items-center gap-1 rounded font-mono text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
     >
       <span className="truncate">{fullName}</span>
       <ExternalLink aria-hidden className="size-3 shrink-0" />

@@ -37,7 +37,7 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
       data-column={columnOf(job.stage)}
       className={cn(
         "group relative flex pressable flex-col gap-2 rounded-xl border bg-raised p-3 shadow-card",
-        "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-accent has-[a[data-card-link]:hover]:border-(--hairline-strong) has-[a[data-card-link]:hover]:shadow-panel",
+        "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-focus has-[a[data-card-link]:hover]:border-(--hairline-strong) has-[a[data-card-link]:hover]:shadow-panel",
         job.stage === "needs_human" && "border-danger/30",
         className,
       )}
