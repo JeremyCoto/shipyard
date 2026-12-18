@@ -6,6 +6,7 @@ import { IntentLink } from "@/components/layout/intent-link"
 import { StatusGlyph } from "@/components/job/status-glyph"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { LINE_NODES, type LineNodeId } from "@/lib/overview-line"
+import { TONE_TEXT } from "@/lib/stages"
 import { cn } from "@/lib/utils"
 import type { StageTone } from "@/lib/view-models"
 
@@ -136,7 +137,7 @@ function LineTrack({ dots }: { dots: readonly LineDotView[] }) {
                   className={cn(
                     "size-2.5 rounded-full border bg-bg transition-colors duration-150",
                     here.length > 0
-                      ? "border-text bg-text"
+                      ? "border-active bg-active"
                       : "border-text-faint group-hover:border-text-muted",
                   )}
                 />
@@ -167,7 +168,7 @@ function Dot({ dot, reduce }: { dot: LineDotView; reduce: boolean }) {
             transition={reduce ? { duration: 0 } : { type: "spring", duration: 0.4, bounce: 0.15 }}
             className={cn(
               "block size-2 rounded-full",
-              dot.queued ? "border border-text-muted" : "bg-text motion-safe:animate-pulse-soft",
+              dot.queued ? "border border-active" : "bg-active motion-safe:animate-pulse-soft",
             )}
           />
         </IntentLink>
@@ -193,7 +194,7 @@ function LineList({ counts }: { counts: Record<LineNodeId, number> }) {
             >
               <StatusGlyph
                 tone={count > 0 ? "running" : "idle"}
-                className={count > 0 ? "text-text" : "text-text-faint"}
+                className={count > 0 ? "text-active" : "text-text-faint"}
               />
               <span className={cn("text-label", count > 0 ? "text-text" : "text-text-muted")}>
                 {node.label}
@@ -230,7 +231,7 @@ function LastMove({ move }: { move: LastMoveView | null }) {
               move.tone === "human" ? "text-danger" : "text-text-muted",
             )}
           >
-            <StatusGlyph tone={move.tone} />
+            <StatusGlyph tone={move.tone} className={TONE_TEXT[move.tone]} />
             {move.stageLabel}
           </span>
           <span data-volatile className="ml-auto shrink-0 font-mono text-text-muted tabular-nums">
