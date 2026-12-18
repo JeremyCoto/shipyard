@@ -6,19 +6,20 @@ import { useId } from "react"
 import { cn } from "@/lib/utils"
 import type { PipelineNodeState } from "@/lib/pipeline"
 import { StatusGlyph } from "@/components/job/status-glyph"
-import { CHECK_LABEL } from "@/lib/stages"
+import { CHECK_LABEL, TONE_TEXT } from "@/lib/stages"
 import type { StageTone } from "@/lib/view-models"
 
 // Opaque fills: the nodes sit on the dotted canvas, and no texture may show through text.
-// Graphite: state reads by the glyph and by contrast; only a person blocking the line is red.
 const NODE_TONE: Record<StageTone, string> = {
-  idle: "border-(--hairline-strong) bg-raised text-text-muted",
-  running: "border-border-strong bg-raised-hover text-text",
-  pass: "border-(--hairline-strong) bg-raised text-text",
-  changes: "border-border-strong bg-raised text-text",
-  human: "border-danger/40 bg-[color-mix(in_srgb,var(--danger)_8%,var(--raised))] text-text",
-  merged: "border-(--hairline-strong) bg-raised text-text",
-  rejected: "border-(--hairline-strong) bg-raised text-text-muted",
+  idle: "border-border-strong bg-raised text-text-muted",
+  running:
+    "border-active/60 bg-[color-mix(in_srgb,var(--active)_12%,var(--raised))] text-text shadow-[0_0_20px_-8px_var(--active)]",
+  pass: "border-success/50 bg-[color-mix(in_srgb,var(--success)_10%,var(--raised))] text-text",
+  changes: "border-warning/50 bg-[color-mix(in_srgb,var(--warning)_10%,var(--raised))] text-text",
+  human:
+    "border-danger/60 bg-[color-mix(in_srgb,var(--danger)_12%,var(--raised))] text-text shadow-[0_0_20px_-10px_var(--danger)]",
+  merged: "border-merged/50 bg-[color-mix(in_srgb,var(--merged)_10%,var(--raised))] text-text",
+  rejected: "border-border-strong bg-raised text-text-muted",
 }
 
 const TONE_WORD: Record<StageTone, string> = {
@@ -77,15 +78,20 @@ export function PipelineNode({
         compact ? "min-h-11 justify-center py-2" : "py-3",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
-        selected && "ring-2 ring-focus ring-offset-2 ring-offset-bg",
+        selected && "ring-2 ring-active ring-offset-2 ring-offset-bg",
         className,
       )}
     >
       <span className="flex items-center gap-2">
-        <StatusGlyph
-          tone={state.tone}
-          className={cn("size-2.5", state.tone === "human" && "text-danger")}
-        />
+        <span aria-hidden className="relative flex size-2.5 items-center justify-center">
+          {state.tone === "running" && (
+            <span className="absolute inset-0 animate-ping rounded-full bg-active opacity-60 motion-reduce:hidden" />
+          )}
+          <StatusGlyph
+            tone={state.tone}
+            className={cn("relative size-2.5", TONE_TEXT[state.tone])}
+          />
+        </span>
         <span
           className={cn(
             "text-footnote font-semibold",
@@ -122,7 +128,10 @@ export function PipelineNode({
               key={kind}
               className="inline-flex items-center gap-1 rounded bg-bg/50 px-1 font-mono text-caption text-text-muted"
             >
-              <StatusGlyph tone={reviewers[kind]} className="size-2.5" />
+              <StatusGlyph
+                tone={reviewers[kind]}
+                className={cn("size-2.5", TONE_TEXT[reviewers[kind]])}
+              />
               {CHECK_LABEL[kind].toLowerCase()}
             </span>
           ))}

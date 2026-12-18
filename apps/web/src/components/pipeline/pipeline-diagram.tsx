@@ -119,10 +119,10 @@ export function PipelineDiagram({
               className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] gap-x-4"
             >
               <div className="relative col-start-3 col-end-6 h-12">
-                <div className="absolute inset-y-0 right-[calc((100%-2rem)/6)] left-[calc((100%-2rem)/6)] rounded-b-xl border-x border-b border-dashed border-(--hairline-strong)" />
-                <div className="absolute top-0 left-1/2 h-full border-l border-dashed border-(--hairline-strong)" />
-                <ChevronUp className="absolute -top-2 left-[calc((100%-2rem)/6)] size-4 -translate-x-1/2 text-text-muted" />
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-bg px-2 font-mono text-caption whitespace-nowrap text-text-muted">
+                <div className="absolute inset-y-0 right-[calc((100%-2rem)/6)] left-[calc((100%-2rem)/6)] rounded-b-xl border-x border-b border-dashed border-warning/60" />
+                <div className="absolute top-0 left-1/2 h-full border-l border-dashed border-warning/60" />
+                <ChevronUp className="absolute -top-2 left-[calc((100%-2rem)/6)] size-4 -translate-x-1/2 text-warning" />
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-bg px-2 font-mono text-caption whitespace-nowrap text-warning">
                   {loopLabel}
                 </span>
               </div>
@@ -150,7 +150,7 @@ export function PipelineDiagram({
               </li>
             ))}
           </ol>
-          <p className="flex items-center gap-2 font-mono text-caption text-text-muted">
+          <p className="flex items-center gap-2 font-mono text-caption text-warning">
             <RotateCcw aria-hidden className="size-3 shrink-0" />
             {loopLabel} · back to Builder
           </p>

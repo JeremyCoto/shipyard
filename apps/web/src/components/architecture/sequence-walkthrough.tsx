@@ -39,8 +39,10 @@ export function SequenceWalkthrough() {
                 key={actor.id}
                 className={cn(
                   "rounded-lg border bg-raised px-2 py-3 text-center text-caption font-medium text-text-muted transition-colors",
-                  role === "from" && "border-text-muted bg-raised-hover text-text",
-                  role === "to" && "border-(--hairline-strong) bg-raised text-text",
+                  role === "from" &&
+                    "border-flow bg-[color-mix(in_srgb,var(--flow)_12%,var(--raised))] text-text",
+                  role === "to" &&
+                    "border-success bg-[color-mix(in_srgb,var(--success)_12%,var(--raised))] text-text",
                 )}
               >
                 {actor.label}

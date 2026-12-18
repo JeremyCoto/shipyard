@@ -12,11 +12,11 @@ export interface StageCount {
   count: number
 }
 
-/** Graphite: an empty stage is a ring, a busy one a dot; only waiting people are red. */
 function dotClass(id: BoardColumnId, count: number): string {
-  if (count === 0) return "border border-text-faint"
+  if (count === 0) return "bg-idle"
   if (id === "needs_human") return "bg-danger"
-  return "bg-text-muted"
+  if (id === "done") return "bg-merged"
+  return "bg-active"
 }
 
 /** One row per board column, with how many jobs sit there right now. */
