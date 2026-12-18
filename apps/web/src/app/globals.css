@@ -4,9 +4,8 @@
 
 /*
  * Graphite: a neutral dark theme in the spirit of modern dashboards (Linear, Vercel).
- * Stages carry no color: they read by label and glyph, and state by shape and opacity.
- * Only two hues exist, each with one meaning: --live (connected) and --danger (a real
- * failure or a person blocking the line).
+ * The chrome (links, buttons, focus, surfaces) is gray. Color is kept for the work itself:
+ * the pipeline's stage tones, the live dot, and the violet flow on the architecture diagram.
  */
 :root {
   color-scheme: dark;
@@ -21,8 +20,14 @@
   --text-muted: #a1a1a1;
   --text-faint: #8f8f8f;
   --live: #3fb950;
-  /* Muted on purpose: it marks a blocker, it does not shout. AA on every surface. */
-  --danger: #d4736d;
+  /* Stage tones: the pipeline, stage chips and the sidebar's stage dots. */
+  --active: #4c8dff;
+  --success: #3fb950;
+  --warning: #d9a23a;
+  --danger: #f2555a;
+  --merged: #a78bfa;
+  /* Data moving between parts on the architecture diagram. */
+  --flow: #8b5cf6;
   --idle: #404040;
   /* One neutral focus ring, bright enough for 3:1 against every surface. */
   --focus: #d4d4d4;
@@ -86,6 +91,11 @@
   --color-text-faint: var(--text-faint);
   --color-live: var(--live);
   --color-danger: var(--danger);
+  --color-active: var(--active);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-merged: var(--merged);
+  --color-flow: var(--flow);
   --color-focus: var(--focus);
   --color-idle: var(--idle);
 
