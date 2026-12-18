@@ -44,7 +44,8 @@ test.describe("Realtime against the real project", () => {
   })
 
   test("a stage change in Postgres moves the card without a reload", async ({ page }) => {
-    await page.goto("/board")
+    // Once real jobs exist, samples hide by default; the test moves a sample.
+    await page.goto("/board?samples=1")
     await expect(page.getByText("Live", { exact: true })).toBeVisible({ timeout: 20_000 })
     const columns = page.getByRole("region", { name: "Board columns" })
     const column = (name: string) =>

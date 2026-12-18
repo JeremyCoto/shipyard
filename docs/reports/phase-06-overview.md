@@ -52,7 +52,9 @@ El hero del Overview se rediseñó en una grilla de 12 columnas. A la izquierda 
 | e2e en Chromium, WebKit y los dos perfiles táctiles | ✅ **268/268 en 3 corridas seguidas**, sin intermitencias |
 | Build de producción | ✅ |
 | Lighthouse (`pnpm preview:prod`), 2 corridas por página | ✅ 100/100/100/100 en `/`, `/board`, `/jobs/…`, `/replay`, `/architecture` y `/docs/usage`; CLS 0.000; LCP de 0.76–0.91 s |
-| Commits | ✅ 5, solo a nombre de Jeremy, sin atribución |
+| Realtime en vivo contra producción (`e2e:live`) | ✅ 2/2; las muestras se restauran antes y después |
+| CI del PR y deploy de producción | ✅ verde; producción sirve la versión `154daf4` |
+| Commits | ✅ 8, solo a nombre de Jeremy, sin atribución |
 
 ## Decisiones tomadas
 - **El rojo es `#d4736d` y no `#d06a64`.** El primero no alcanzaba 4.5:1 sobre su propio tinte.
@@ -69,6 +71,7 @@ El hero del Overview se rediseñó en una grilla de 12 columnas. A la izquierda 
 - **Los lectores de pantalla leían "No jobs in flight" mientras había jobs.** Ahora el texto queda oculto de verdad.
 - **Los nombres de las paradas se anunciaban como "Intake : 0 jobs"** y las listas vacías se anunciaban. Se corrigieron con `aria-label` y elementos `aria-hidden`.
 - **"Spec writer" se cortaba en los nodos del Board.** Se ajustó el tamaño del glifo.
+- **`e2e:live` fallaba contra producción en la prueba del board.** Producción ya tiene jobs reales, así que oculta las muestras por defecto, y la prueba abría `/board` sin `?samples=1`. Corregido; las dos pruebas en vivo pasan contra https://shipyard-steel.vercel.app: #908 pasa de Review a Approve en el board y su punto se desliza en el Overview, sin recargar.
 - **Quedaba un hueco bajo la lista móvil cuando había jobs.** El texto vacío ya no reserva espacio en el diseño apilado.
 
 ## Pasos manuales que hizo Jeremy
