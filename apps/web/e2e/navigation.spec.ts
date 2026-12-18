@@ -124,12 +124,12 @@ test.describe("navigation tour", () => {
   test("every pipeline stage opens the board on it", async ({ page }) => {
     const errors = watchConsole(page)
     const steps: Step[] = []
-    await page.goto("/")
+    await page.goto("/board")
     const nodes = page.locator("[data-pipeline-node]").filter({ visible: true })
     await expect(nodes).toHaveCount(8)
     const count = await nodes.count()
     for (let i = 0; i < count; i++) {
-      await page.goto("/")
+      await page.goto("/board")
       await idle(page)
       const node = nodes.nth(i)
       const label = (await node.innerText()).split("\n")[0] ?? String(i)

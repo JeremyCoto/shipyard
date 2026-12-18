@@ -15,7 +15,7 @@ const PAGES = {
   "not-found": "/does-not-exist",
 } as const
 
-const WIDTHS = [1440, 1024, 390] as const
+const WIDTHS = [1440, 1280, 768, 375] as const
 
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
