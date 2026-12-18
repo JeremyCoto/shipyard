@@ -12,11 +12,11 @@ export interface StageCount {
   count: number
 }
 
+/** Graphite: an empty stage is a ring, a busy one a dot; only waiting people are red. */
 function dotClass(id: BoardColumnId, count: number): string {
-  if (count === 0) return "bg-idle"
+  if (count === 0) return "border border-text-faint"
   if (id === "needs_human") return "bg-danger"
-  if (id === "done") return "bg-merged"
-  return "bg-accent"
+  return "bg-text-muted"
 }
 
 /** One row per board column, with how many jobs sit there right now. */
@@ -33,9 +33,7 @@ export function SidebarStageLinks({ stages }: { stages: readonly StageCount[] })
               href={`/board?column=${stage.id}` as Route}
               label={stage.label}
               active={pathname === "/board" && column === stage.id}
-              icon={
-                <span className={cn("size-1.5 rounded-full", dotClass(stage.id, stage.count))} />
-              }
+              icon={<span className={cn("size-2 rounded-full", dotClass(stage.id, stage.count))} />}
               trailing={
                 <span
                   className={cn(

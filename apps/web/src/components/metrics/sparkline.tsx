@@ -30,7 +30,7 @@ export function Sparkline({ values, label, className }: SparklineProps) {
       preserveAspectRatio="none"
       role="img"
       aria-label={label}
-      className={cn("h-7 w-full overflow-visible text-accent", className)}
+      className={cn("h-7 w-full overflow-visible text-text-muted", className)}
     >
       <path d={area} className="fill-current opacity-10" />
       <path

@@ -42,7 +42,7 @@ export function SystemDiagram() {
             {adr ? (
               <IntentLink
                 href={adr.href}
-                className="w-fit rounded-sm text-label text-accent hover:underline"
+                className="w-fit rounded-sm text-label text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
               >
                 ADR-{adr.number}: {adr.title}
               </IntentLink>

@@ -175,13 +175,16 @@ export const CHECK_LABEL: Record<"gate" | ReviewerKind, string> = {
   ui: "UI",
 }
 
-/** Text and border classes per tone. Tints stay light so the text meets WCAG AA on every surface. */
+/**
+ * Text and border classes per tone. Graphite: every tone is neutral and reads by its glyph; only a
+ * person blocking the line (or a failed check) takes the muted red, AA on every surface.
+ */
 export const TONE_CLASS: Record<StageTone, string> = {
-  idle: "text-text-muted border-idle bg-idle/20",
-  running: "text-accent border-accent/40 bg-accent/6",
-  pass: "text-success border-success/40 bg-success/6",
-  changes: "text-warning border-warning/40 bg-warning/6",
-  human: "text-danger border-danger/40 bg-danger/6",
-  merged: "text-merged border-merged/40 bg-merged/6",
-  rejected: "text-text-muted border-border-strong bg-raised",
+  idle: "text-text-muted border-(--hairline-strong)",
+  running: "text-text border-(--hairline-strong) bg-(--highlight)",
+  pass: "text-text-muted border-(--hairline-strong)",
+  changes: "text-text border-(--hairline-strong)",
+  human: "text-danger border-danger/30 bg-danger/6",
+  merged: "text-text-muted border-(--hairline-strong)",
+  rejected: "text-text-faint border-(--hairline)",
 }

@@ -1,34 +1,24 @@
 "use client"
 
 import { REVIEWER_KINDS, type ReviewerKind } from "@shipyard/core"
-import { motion, useReducedMotion } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { useId } from "react"
 import { cn } from "@/lib/utils"
 import type { PipelineNodeState } from "@/lib/pipeline"
+import { StatusGlyph } from "@/components/job/status-glyph"
 import { CHECK_LABEL } from "@/lib/stages"
 import type { StageTone } from "@/lib/view-models"
 
 // Opaque fills: the nodes sit on the dotted canvas, and no texture may show through text.
+// Graphite: state reads by the glyph and by contrast; only a person blocking the line is red.
 const NODE_TONE: Record<StageTone, string> = {
-  idle: "border-border-strong bg-raised text-text-muted",
-  running:
-    "border-accent/60 bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))] text-text shadow-[0_0_20px_-8px_var(--accent)]",
-  pass: "border-success/50 bg-[color-mix(in_srgb,var(--success)_10%,var(--raised))] text-text",
-  changes: "border-warning/50 bg-[color-mix(in_srgb,var(--warning)_10%,var(--raised))] text-text",
-  human:
-    "border-danger/60 bg-[color-mix(in_srgb,var(--danger)_12%,var(--raised))] text-text shadow-[0_0_20px_-10px_var(--danger)]",
-  merged: "border-merged/50 bg-[color-mix(in_srgb,var(--merged)_10%,var(--raised))] text-text",
-  rejected: "border-border-strong bg-raised text-text-muted",
-}
-
-const DOT_TONE: Record<StageTone, string> = {
-  idle: "bg-idle",
-  running: "bg-accent",
-  pass: "bg-success",
-  changes: "bg-warning",
-  human: "bg-danger",
-  merged: "bg-merged",
-  rejected: "bg-idle",
+  idle: "border-(--hairline-strong) bg-raised text-text-muted",
+  running: "border-border-strong bg-raised-hover text-text",
+  pass: "border-(--hairline-strong) bg-raised text-text",
+  changes: "border-border-strong bg-raised text-text",
+  human: "border-danger/40 bg-[color-mix(in_srgb,var(--danger)_8%,var(--raised))] text-text",
+  merged: "border-(--hairline-strong) bg-raised text-text",
+  rejected: "border-(--hairline-strong) bg-raised text-text-muted",
 }
 
 const TONE_WORD: Record<StageTone, string> = {
@@ -87,17 +77,15 @@ export function PipelineNode({
         compact ? "min-h-11 justify-center py-2" : "py-3",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],
-        selected && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
+        selected && "ring-2 ring-focus ring-offset-2 ring-offset-bg",
         className,
       )}
     >
       <span className="flex items-center gap-2">
-        <span aria-hidden className="relative flex size-2">
-          {state.tone === "running" && (
-            <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
-          )}
-          <span className={cn("relative size-2 rounded-full", DOT_TONE[state.tone])} />
-        </span>
+        <StatusGlyph
+          tone={state.tone}
+          className={cn("size-2.5", state.tone === "human" && "text-danger")}
+        />
         <span
           className={cn(
             "text-footnote font-semibold",
@@ -107,18 +95,21 @@ export function PipelineNode({
         >
           {label}
         </span>
-        <motion.span
-          key={state.count}
-          initial={reduce ? false : { scale: 0.6, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className="ml-auto shrink-0 rounded-full bg-bg/60 px-2 font-mono text-caption text-text-muted tabular-nums"
-        >
-          {state.count}
-          <span className="sr-only">
-            {state.count === 1 ? " job" : " jobs"}, {TONE_WORD[state.tone]}
-          </span>
-        </motion.span>
+        {/* Animates when the count changes, never on the first paint. */}
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span
+            key={state.count}
+            initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+            className="ml-auto shrink-0 rounded-full bg-bg/60 px-2 font-mono text-caption text-text-muted tabular-nums"
+          >
+            {state.count}
+            <span className="sr-only">
+              {state.count === 1 ? " job" : " jobs"}, {TONE_WORD[state.tone]}
+            </span>
+          </motion.span>
+        </AnimatePresence>
       </span>
       <span id={descriptionId} className="sr-only">
         {hint}
@@ -131,7 +122,7 @@ export function PipelineNode({
               key={kind}
               className="inline-flex items-center gap-1 rounded bg-bg/50 px-1 font-mono text-caption text-text-muted"
             >
-              <span className={cn("size-1.5 rounded-full", DOT_TONE[reviewers[kind]])} />
+              <StatusGlyph tone={reviewers[kind]} className="size-2.5" />
               {CHECK_LABEL[kind].toLowerCase()}
             </span>
           ))}

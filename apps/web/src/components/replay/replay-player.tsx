@@ -121,7 +121,7 @@ export function ReplayPlayer({
                 setPlaying(false)
                 setIndex(Number(e.target.value))
               }}
-              className="h-5 touch-target w-full accent-accent"
+              className="h-5 touch-target w-full accent-(--text)"
             />
             <p
               aria-live="polite"
@@ -148,7 +148,7 @@ export function ReplayPlayer({
                 }}
                 className={cn(
                   "touch-target rounded-md px-3 py-1 font-mono text-footnote text-text-muted transition-colors hover:text-text",
-                  "aria-pressed:bg-accent aria-pressed:text-bg",
+                  "aria-pressed:bg-text aria-pressed:text-bg",
                 )}
               >
                 {s}x

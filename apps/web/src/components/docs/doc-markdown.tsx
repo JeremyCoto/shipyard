@@ -8,7 +8,8 @@ import { resolveDocLink, type DocBase } from "./doc-links"
 import { IntentLink } from "@/components/layout/intent-link"
 import { SOURCE_UNAVAILABLE, SOURCE_URL } from "@/lib/nav"
 
-const LINK = "text-accent underline-offset-2 hover:underline"
+const LINK =
+  "text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
 
 const docComponents = (base: DocBase): Components => ({
   a: ({ href, children }) => {

@@ -49,7 +49,7 @@ export function RunTable({ runs }: { runs: readonly RunRow[] }) {
                       href={run.runUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded text-accent hover:underline"
+                      className="inline-flex items-center gap-1 rounded text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
                     >
                       Actions <ExternalLink aria-hidden className="size-3" />
                       <span className="sr-only"> (opens in a new tab)</span>

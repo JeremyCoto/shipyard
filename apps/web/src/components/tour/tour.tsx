@@ -237,7 +237,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
                         key={s.id}
                         className={
                           i === index
-                            ? "h-1 w-4 rounded-full bg-accent"
+                            ? "h-1 w-4 rounded-full bg-text"
                             : "h-1 w-1 rounded-full bg-text-faint/60"
                         }
                       />

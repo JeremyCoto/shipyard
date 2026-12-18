@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { startTransition, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { changeKey, describeChange, RecentKeys } from "@/lib/live"
+import { setLiveStatus } from "@/lib/live-status"
 import { getBrowserSupabase } from "@/lib/supabase/browser"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +47,10 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
   const lastChangeAt = useRef(0)
   const pathname = usePathname()
   const search = useSearchParams().toString()
+
+  useEffect(() => {
+    setLiveStatus(status)
+  }, [status])
 
   // A prefetched page may predate a change seen while elsewhere. If one arrived within the
   // prefetch lifetime, refetch the page just opened; it shows at once and settles quietly.
@@ -135,9 +140,10 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
           aria-hidden
           className={cn(
             "size-1.5 rounded-full",
-            status === "live" && "animate-pulse-soft bg-success",
-            status === "connecting" && "bg-accent",
-            status === "reconnecting" && "bg-warning",
+            // Green means connected and nothing else; every other state is a neutral shape.
+            status === "live" && "bg-live motion-safe:animate-pulse-soft",
+            status === "connecting" && "border border-text-muted",
+            status === "reconnecting" && "border border-text-muted motion-safe:animate-pulse-soft",
             status === "offline" && "bg-idle",
           )}
         />
