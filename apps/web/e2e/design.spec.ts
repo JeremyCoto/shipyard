@@ -60,14 +60,20 @@ test("pipeline becomes a compact two-column grid, in reading order, on small scr
   }
 })
 
-test("reduced motion stops pulses and hides the ping", async ({ page }) => {
+test("reduced motion stops every pulse", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto("/design")
-  const pulse = page.locator(".animate-pulse-soft").first()
-  const duration = await pulse.evaluate((el) => getComputedStyle(el).animationDuration)
-  expect(Number.parseFloat(duration)).toBeLessThan(0.01)
-  await expect(page.locator(".animate-ping").first()).toBeHidden()
+  const pulses = page.locator("[class*='animate-pulse-soft']")
+  expect(await pulses.count()).toBeGreaterThan(0)
+  const moving = await pulses.evaluateAll(
+    (els) =>
+      els.filter((el) => {
+        const style = getComputedStyle(el)
+        return style.animationName !== "none" && Number.parseFloat(style.animationDuration) >= 0.01
+      }).length,
+  )
+  expect(moving).toBe(0)
 })
 
 test("full artifacts expand on demand and render sanitized markdown", async ({ page }) => {

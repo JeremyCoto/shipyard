@@ -8,7 +8,7 @@ test.describe("overview", () => {
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Issues in.")
-    await expect(page.getByRole("button", { name: /Needs human/ }).first()).toBeVisible()
+    await expect(page.getByRole("region", { name: "The line" })).toBeVisible()
     const metrics = page.getByRole("region", { name: "Results from real jobs" })
     // Samples never count, so the metrics explain themselves and offer a replay instead.
     await expect(metrics.getByRole("heading", { name: "No real jobs yet" })).toBeVisible()
@@ -24,16 +24,42 @@ test.describe("overview", () => {
     await expectNoAxeViolations(page)
   })
 
-  test("a pipeline stage opens the board filtered on it", async ({ page }) => {
+  test("a stop on the line opens the board filtered on it", async ({ page }) => {
     await page.goto("/")
     await page
-      .getByRole("button", { name: /^Needs human/ })
+      .getByRole("region", { name: "The line" })
+      .getByRole("link", { name: /^Review: 1 job/ })
       .filter({ visible: true })
       .click()
-    await expect(page).toHaveURL(/\/board\?column=needs_human/)
+    await expect(page).toHaveURL(/\/board\?column=review/)
     await expect(page.getByRole("status").filter({ hasText: "Showing" })).toContainText(
       "Showing 1 of 8",
     )
+  })
+
+  test("the line's numbers match the board's columns", async ({ page }) => {
+    await page.goto("/")
+    const values = await page.locator("[data-metric-value]").allInnerTexts()
+    const [inFlight, waiting, merged] = values.map(Number)
+    await page.goto("/board")
+    const columns = page.getByRole("region", { name: "Board columns" })
+    const count = async (name: string) =>
+      columns
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name, exact: true }) })
+        .getByRole("article")
+        .count()
+    // Needs info sits in Intake on the board but waits on a person, so it leaves "in flight".
+    const needsInfo = await columns.getByRole("article").filter({ hasText: "Needs info" }).count()
+    const active = ["Intake", "Spec", "Build", "Gate", "Review", "Approve"]
+    let total = 0
+    for (const name of active) total += await count(name)
+    expect(inFlight).toBe(total - needsInfo)
+    expect(waiting).toBe((await count("Needs human")) + needsInfo)
+    const done = columns
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Done", exact: true }) })
+    expect(merged).toBe(await done.getByRole("article").filter({ hasText: "Merged" }).count())
   })
 })
 
@@ -121,17 +147,34 @@ test.describe("replay", () => {
 })
 
 test.describe("polish", () => {
-  test("the overview summary sits beside the statement and links the last move", async ({
-    page,
-  }) => {
+  test("the line sits beside the statement, the strip under both", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/")
-    const glance = page.getByRole("region", { name: "At a glance" })
-    await expect(glance.getByText("Waiting on a person")).toBeVisible()
-    await expect(glance.locator("[data-stat-value]")).toHaveText(["1", "2", "4"])
+    const line = page.getByRole("region", { name: "The line" })
+    // One job in flight: a dot on Review that opens its job, and its tooltip text as the name.
+    const dot = line.locator("[data-line-dot]")
+    await expect(dot).toHaveCount(1)
+    await expect(dot).toHaveAttribute("data-node", "review")
+    await expect(dot.getByRole("link")).toHaveAccessibleName(
+      /^#908 Add keyboard shortcuts · Review · /,
+    )
+    await expect(line.getByText("Last move")).toBeVisible()
+    await expect(line.getByRole("link", { name: /#908/ }).last()).toHaveAttribute(
+      "href",
+      /\/jobs\/908-/,
+    )
+    await expect(page.locator("[data-metric-value]")).toHaveText(["1", "2", "4", "$0.00 of $5"])
+    // Figures at 22px, weight 500: quiet numbers, never display type, colored or not.
+    for (const value of await page.locator("[data-metric-value]").all()) {
+      await expect(value).toHaveCSS("font-size", "22px")
+      await expect(value).toHaveCSS("font-weight", "500")
+    }
     // The two kinds of waiting add up to the number, so it explains itself.
-    await expect(glance.getByText("1 decision · 1 missing info")).toBeVisible()
-    await expect(glance.getByRole("link", { name: /#908/ })).toHaveAttribute("href", /\/jobs\/908-/)
+    await expect(page.getByText("1 decision · 1 missing info")).toBeVisible()
+    // Hero, line and strip share one grid: the strip starts where the statement starts.
+    const strip = await page.locator("[data-tour=glance]").boundingBox()
+    const h1 = await page.getByRole("heading", { level: 1 }).boundingBox()
+    expect(Math.abs((strip?.x ?? 0) - (h1?.x ?? 0))).toBeLessThan(1)
     // The buttons sit under the text, not floating at the far edge.
     const statement = await page.getByRole("heading", { level: 1 }).boundingBox()
     const replay = await page.getByRole("link", { name: "Watch a replay" }).first().boundingBox()
