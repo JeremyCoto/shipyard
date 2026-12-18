@@ -68,7 +68,7 @@ describe("tinted badges stay readable on every surface", () => {
   for (const file of files) {
     const source = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8")
     for (const line of source.split("\n")) {
-      for (const m of line.matchAll(/\bbg-(live|danger)\/(\d+)\b/g)) {
+      for (const m of line.matchAll(/\bbg-(live|active|success|warning|danger|merged)\/(\d+)\b/g)) {
         const tone = m[1] ?? ""
         if (!new RegExp(`\\btext-${tone}\\b`).test(line)) continue
         pairs.set(`${tone}/${m[2] ?? ""}`, { tone, alpha: Number(m[2]) / 100 })

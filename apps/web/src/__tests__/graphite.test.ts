@@ -1,5 +1,5 @@
-// Graphite: stages carry no hue. Two colors exist, each with one meaning: --live (connected) and
-// --danger (a real failure or a person blocking the line). This test fails on any other.
+// Graphite chrome, colored work: links, buttons, focus and surfaces stay gray. Hue is kept for
+// the pipeline's stage tones, the live dot and the architecture's violet flow, each in its place.
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -34,12 +34,20 @@ const isNeutral = (hex: string) => {
 }
 
 describe("graphite palette", () => {
-  it("defines only grays, plus --live and --danger", () => {
+  it("defines only grays, plus the live dot, the stage tones and the flow", () => {
     const root = /:root\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ""
     const chromatic = [...root.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/gi)]
       .filter(([, , hex]) => !isNeutral(hex ?? ""))
       .map(([, name]) => name)
-    expect(chromatic.sort()).toEqual(["danger", "live"])
+    expect(chromatic.sort()).toEqual([
+      "active",
+      "danger",
+      "flow",
+      "live",
+      "merged",
+      "success",
+      "warning",
+    ])
   })
 
   it("uses no Tailwind hue in any class", () => {
@@ -48,11 +56,30 @@ describe("graphite palette", () => {
     expect(matches(hue)).toEqual([])
   })
 
-  it("never uses the retired hues: accent, success, warning, merged", () => {
-    const retired =
-      /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|from|to|via|decoration|accent|shadow)-(?:accent|success|warning|merged)(?![\w-])|var\(--(?:accent|success|warning|merged)\)(?<!--accent\))/g
-    // shadcn's --accent slot survives as a neutral hover surface, defined once in globals.css.
-    expect(matches(retired, (f) => f === join("app", "globals.css"))).toEqual([])
+  it("keeps the stage tones on the pipeline and its stages", () => {
+    const stage =
+      /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|decoration|shadow)-(?:active|success|warning|merged)(?![\w-])|var\(--(?:active|success|warning|merged)\)/g
+    const owners = new Set([
+      join("lib", "stages.ts"),
+      join("components", "pipeline", "pipeline-node.tsx"),
+      join("components", "pipeline", "pipeline-diagram.tsx"),
+      join("components", "overview", "pipeline-line.tsx"),
+      join("components", "layout", "sidebar-stage-links.tsx"),
+      join("components", "architecture", "architecture-canvas.tsx"),
+      join("components", "architecture", "sequence-walkthrough.tsx"),
+      join("app", "globals.css"),
+    ])
+    expect(matches(stage, (f) => owners.has(f))).toEqual([])
+  })
+
+  it("spends the violet only on the architecture's flow", () => {
+    const flow = /(?<![\w-])(?:text|bg|border|fill|stroke)-flow\b|var\(--flow\)/g
+    const owners = new Set([
+      join("components", "architecture", "architecture-canvas.tsx"),
+      join("components", "architecture", "sequence-walkthrough.tsx"),
+      join("app", "globals.css"),
+    ])
+    expect(matches(flow, (f) => owners.has(f))).toEqual([])
   })
 
   it("keeps hex colors in the token files only", () => {
