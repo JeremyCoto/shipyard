@@ -4,7 +4,9 @@
 
 /*
  * Graphite: a neutral dark theme in the spirit of modern dashboards (Linear, Vercel).
- * Neutrals carry the layout; color is reserved for state.
+ * Stages carry no color: they read by label and glyph, and state by shape and opacity.
+ * Only two hues exist, each with one meaning: --live (connected) and --danger (a real
+ * failure or a person blocking the line).
  */
 :root {
   color-scheme: dark;
@@ -18,12 +20,12 @@
   --text: #fafafa;
   --text-muted: #a1a1a1;
   --text-faint: #8f8f8f;
-  --accent: #4c8dff;
-  --success: #3fb950;
-  --warning: #d9a23a;
-  --danger: #f2555a;
-  --merged: #a78bfa;
+  --live: #3fb950;
+  /* Muted on purpose: it marks a blocker, it does not shout. AA on every surface. */
+  --danger: #d4736d;
   --idle: #404040;
+  /* One neutral focus ring, bright enough for 3:1 against every surface. */
+  --focus: #d4d4d4;
   /* Primary actions are near-white on dark, like the reference. */
   --primary-fill: #ededed;
 
@@ -40,11 +42,13 @@
   --secondary-foreground: var(--text);
   --muted: var(--raised-hover);
   --muted-foreground: var(--text-muted);
+  /* shadcn's accent slot is a hover surface, not a hue. */
+  --accent: var(--raised-hover);
   --accent-foreground: var(--text);
   --destructive: var(--danger);
   --border: var(--hairline);
   --input: var(--border-strong);
-  --ring: var(--accent);
+  --ring: var(--focus);
   --radius: 0.625rem;
 
   --sidebar-width: 16.25rem;
@@ -80,10 +84,9 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-faint: var(--text-faint);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
+  --color-live: var(--live);
   --color-danger: var(--danger);
-  --color-merged: var(--merged);
+  --color-focus: var(--focus);
   --color-idle: var(--idle);
 
   --color-background: var(--background);
@@ -135,6 +138,23 @@
   --text-title-2--line-height: 1.75rem;
   --text-title-2--letter-spacing: -0.017em;
   --text-title-2--font-weight: 600;
+  /* The overview statement: 52/56 on wide content, 34/40 on a phone. */
+  --text-hero: 3.25rem;
+  --text-hero--line-height: 3.5rem;
+  --text-hero--letter-spacing: -0.025em;
+  --text-hero--font-weight: 600;
+  --text-hero-sm: 2.125rem;
+  --text-hero-sm--line-height: 2.5rem;
+  --text-hero-sm--letter-spacing: -0.025em;
+  --text-hero-sm--font-weight: 600;
+  /* Long-form lead under a statement, 17/28. */
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.75rem;
+  /* A figure in a metrics strip: 22/28, medium, never bold. */
+  --text-figure: 1.375rem;
+  --text-figure--line-height: 1.75rem;
+  --text-figure--letter-spacing: -0.01em;
+  --text-figure--font-weight: 500;
   --text-headline: 1.0625rem;
   --text-headline--line-height: 1.5rem;
   --text-headline--letter-spacing: -0.01em;
@@ -265,11 +285,11 @@
   }
   /* One focus ring everywhere: it follows the element's radius and sits just outside it. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   ::selection {
-    background: rgb(76 141 255 / 0.3);
+    background: rgb(255 255 255 / 0.18);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -338,25 +358,21 @@
     font-size: inherit;
   }
   & a {
-    @apply text-accent underline-offset-2 hover:underline;
+    @apply text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text;
   }
   & input[type="checkbox"] {
-    @apply mr-2 align-middle accent-accent;
+    @apply mr-2 align-middle accent-(--text-muted);
   }
 }
 
 /* The element the guided tour is pointing at. */
 [data-tour-active] {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
   border-radius: 12px;
 }
 
-/* The overview's only light: a faint accent glow behind the statement, fading into the page. */
+/* The overview's only depth: a neutral wash, white at 3.5%, from the top left. */
 .hero-glow {
-  background: radial-gradient(
-    60% 90% at 18% 0%,
-    color-mix(in oklab, var(--accent) 7%, transparent),
-    transparent 70%
-  );
+  background: radial-gradient(60% 90% at 12% 0%, rgb(255 255 255 / 0.035), transparent 70%);
 }

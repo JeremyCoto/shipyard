@@ -9,6 +9,7 @@ import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/components/layout/sidebar-
 import { SkipLink } from "@/components/layout/skip-link"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { PALETTE } from "@/lib/palette"
 import { env } from "@/server/env"
 import "./globals.css"
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: PALETTE.bg,
   colorScheme: "dark",
 }
 
