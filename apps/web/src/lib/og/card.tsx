@@ -10,7 +10,6 @@ const COLOR = {
   border: PALETTE["border-strong"],
   text: PALETTE.text,
   muted: PALETTE["text-muted"],
-  accent: PALETTE.accent,
 }
 
 const STAGES = ["Intake", "Spec", "Build", "Gate", "Review", "Approve", "Merge"]
@@ -41,7 +40,7 @@ export function OgCard({
       <div
         style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 30, color: COLOR.muted }}
       >
-        <div style={{ width: 18, height: 18, borderRadius: 9, background: COLOR.accent }} />
+        <div style={{ width: 18, height: 18, borderRadius: 9, background: COLOR.text }} />
         {eyebrow}
       </div>
       <div

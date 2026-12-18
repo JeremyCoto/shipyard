@@ -10,12 +10,16 @@ export const cn = createCn({
       "font-size": [
         {
           text: [
+            "hero",
+            "hero-sm",
             "display-lg",
             "display",
             "title",
             "heading",
             "title-2",
             "headline",
+            "lead",
+            "figure",
             "body",
             "label",
             "footnote",
