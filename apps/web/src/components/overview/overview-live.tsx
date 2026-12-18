@@ -6,25 +6,19 @@ import { JobRow } from "@/components/job/job-row"
 import { METRICS, type MetricId } from "@/components/metrics/metric-definitions"
 import { MetricTile } from "@/components/metrics/metric-tile"
 import { MetricsEmpty } from "@/components/metrics/metrics-empty"
-import { PipelineFilter } from "@/components/pipeline/pipeline-filter"
-import {
-  PipelineScrollButtons,
-  PipelineScrollProvider,
-} from "@/components/pipeline/pipeline-scroll"
 import { EmptyState } from "@/components/states/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { pipelineState } from "@/lib/pipeline"
 import { waitingOnPerson } from "@/lib/stages"
 import { getJobCards, getMetrics } from "@/server/dashboard"
+import { cn } from "@/lib/utils"
 import { HowItWorks } from "./how-it-works"
 
 const RECENT_COUNT = 6
-const DEFAULT_MAX_ROUNDS = 3
 // Strip bodies carry their own padding; only the gap under the band title stays.
 const STRIP_BODY = "pt-2 pb-0 lg:pb-0"
 
-/** The data-driven part of the overview: the live line, metrics, recent work and what waits. */
+/** The data-driven part of the overview under the hero: results, recent work and what waits. */
 export async function OverviewLive() {
   await connection()
   const metrics = await getMetrics()
@@ -44,19 +38,6 @@ export async function OverviewLive() {
 
   return (
     <>
-      <PipelineScrollProvider>
-        <Section
-          title="The line right now"
-          titleId="pipeline"
-          tourId="pipeline"
-          description="Pick a stage to open the board on it."
-          actions={<PipelineScrollButtons />}
-          canvas
-        >
-          <PipelineFilter state={pipelineState(jobs)} maxRounds={DEFAULT_MAX_ROUNDS} />
-        </Section>
-      </PipelineScrollProvider>
-
       <Section
         title="Results from real jobs"
         titleId="metrics"
@@ -65,18 +46,28 @@ export async function OverviewLive() {
         bodyClassName={STRIP_BODY}
       >
         {hasRealJobs ? (
-          <div className="grid gap-px border-t bg-(--hairline) sm:grid-cols-2 xl:grid-cols-5">
-            {METRICS.map((metric) => (
-              <MetricTile
-                key={metric.id}
-                label={metric.label}
-                value={values[metric.id]}
-                format={metric.format}
-                hint={metric.hint}
-                className="sm:last:col-span-2 xl:last:col-span-1"
-                {...(metric.id === "jobs" ? { series: metrics.dailyJobs } : {})}
-              />
-            ))}
+          // The same rhythm as the strip under the hero: one gutter, hairline dividers, no boxes.
+          <div className="@container gutter-x">
+            <div className="grid grid-cols-2 border-t @4xl:grid-cols-5">
+              {METRICS.map((metric, i) => (
+                <MetricTile
+                  key={metric.id}
+                  label={metric.label}
+                  value={values[metric.id]}
+                  format={metric.format}
+                  hint={metric.hint}
+                  className={cn(
+                    "@4xl:px-6 @4xl:first:pl-0",
+                    i % 2 === 1 && "border-l pl-4",
+                    i % 2 === 0 && "pr-4",
+                    i >= 2 && "border-t @4xl:border-t-0",
+                    i % 2 === 0 && i > 0 && "@4xl:border-l",
+                    i === METRICS.length - 1 && "col-span-2 @4xl:col-span-1",
+                  )}
+                  {...(metric.id === "jobs" ? { series: metrics.dailyJobs } : {})}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <MetricsEmpty />
@@ -158,10 +149,6 @@ export async function OverviewLive() {
 export function OverviewLiveSkeleton() {
   return (
     <div role="status" aria-label="Loading the live factory" className="flex flex-1 flex-col">
-      <div aria-hidden className="flex flex-col gap-4 border-b canvas-dots gutter-x pt-5 pb-8">
-        <Skeleton className="h-4 w-56" />
-        <Skeleton className="h-36 w-full rounded-xl" />
-      </div>
       <div aria-hidden className="flex flex-col gap-4 border-b gutter-x py-5">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-28 w-full rounded-xl" />
