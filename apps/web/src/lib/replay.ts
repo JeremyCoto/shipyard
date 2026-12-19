@@ -56,7 +56,7 @@ export function buildFrames(queuedAt: string, events: readonly EventSource[]): R
   return frames
 }
 
-export const SPEEDS = [1, 4, 16] as const
+export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
 
 const MIN_STEP_MS = 600
@@ -124,4 +124,12 @@ export function featuredReplay(jobs: readonly JobCardView[]): JobCardView | unde
     jobs.find((j) => j.stage === "merged") ??
     jobs[0]
   )
+}
+
+/** The step a shared replay link opens on (?step=, counted from 1), kept inside the recording. */
+export function parseStep(value: string | string[] | undefined, frames: number): number {
+  const raw = Array.isArray(value) ? value[0] : value
+  const step = Number(raw)
+  if (!raw || !Number.isInteger(step) || frames < 1) return 0
+  return Math.min(Math.max(step, 1), frames) - 1
 }

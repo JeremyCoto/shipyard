@@ -24,7 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
  * /replay plays the most instructive recorded job in place. Rendering it here, rather than
  * redirecting, lets a link to /replay prefetch the finished page like any other.
  */
-export default async function FeaturedReplayPage() {
+export default async function FeaturedReplayPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   await connection()
-  return <ReplayView slug={await featuredSlug()} />
+  const { step } = await searchParams
+  return <ReplayView slug={await featuredSlug()} {...(step ? { step } : {})} />
 }

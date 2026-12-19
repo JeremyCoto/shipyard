@@ -9,18 +9,19 @@ import { Button } from "@/components/ui/button"
 import { ReplayPlayer } from "@/components/replay/replay-player"
 import { toArtifactViews } from "@/lib/job-detail"
 import { toJobCardView } from "@/lib/job-mapping"
-import { buildFrames } from "@/lib/replay"
+import { buildFrames, parseStep } from "@/lib/replay"
 import { getJobDetail } from "@/server/dashboard"
 import { IntentLink } from "@/components/layout/intent-link"
 
 /** The replay page body, shared by /replay (the featured job) and /replay/[slug]. */
-export async function ReplayView({ slug }: { slug: string }) {
+export async function ReplayView({ slug, step }: { slug: string; step?: string | string[] }) {
   const detail = await getJobDetail(slug)
   const { job } = detail ?? {}
   if (!detail || !job?.queuedAt || !isStage(job.stage)) notFound()
   const base = toJobCardView(job, [])
   if (!base) notFound()
   const artifacts = toArtifactViews(detail.artifacts)
+  const frames = buildFrames(job.queuedAt, detail.events)
 
   return (
     <PageContainer>
@@ -42,7 +43,8 @@ export async function ReplayView({ slug }: { slug: string }) {
       />
       <ReplayPlayer
         base={base}
-        frames={buildFrames(job.queuedAt, detail.events)}
+        frames={frames}
+        initialIndex={parseStep(step, frames.length)}
         runs={detail.runs}
         routedReviewers={job.routedReviewers}
         maxRounds={job.maxRounds ?? 3}
