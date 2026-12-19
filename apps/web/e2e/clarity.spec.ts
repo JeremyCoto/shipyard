@@ -58,7 +58,7 @@ test.describe("waiting on a person", () => {
     }
     // The panel comes before the timeline.
     const panelBox = await panel.boundingBox()
-    const timeline = await page.getByRole("heading", { name: "Timeline" }).boundingBox()
+    const timeline = await page.getByRole("tab", { name: "Timeline" }).boundingBox()
     expect(panelBox?.y ?? 0).toBeLessThan(timeline?.y ?? 0)
     await expectNoAxeViolations(page)
   })
