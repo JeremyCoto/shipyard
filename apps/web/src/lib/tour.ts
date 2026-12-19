@@ -32,8 +32,8 @@ export const TOUR_STOPS: readonly TourStop[] = [
     id: "glance",
     path: "/",
     targets: ["glance"],
-    title: "At a glance",
-    body: "What is in flight, what waits on a person, what shipped and what it cost. It updates by itself.",
+    title: "The numbers",
+    body: "What is in flight, what waits on a person, what shipped and what it cost. Each count opens the list behind it, and it updates by itself.",
   },
   {
     id: "board",

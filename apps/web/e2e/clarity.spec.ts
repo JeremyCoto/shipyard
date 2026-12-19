@@ -104,7 +104,7 @@ test.describe("guided tour", () => {
     await start.click()
     const stops = [
       { title: "The line", url: /\/$/ },
-      { title: "At a glance", url: /\/$/ },
+      { title: "The numbers", url: /\/$/ },
       { title: "The board", url: /\/board/ },
       { title: "One job, end to end", url: /\/jobs\// },
       { title: "Replay", url: /\/replay/ },
@@ -131,7 +131,7 @@ test.describe("guided tour", () => {
     // Focus lands on Next, so Enter advances.
     await expect(tour.getByRole("button", { name: "Next" })).toBeFocused()
     await page.keyboard.press("Enter")
-    await expect(tour.getByRole("heading", { name: "At a glance" })).toBeVisible()
+    await expect(tour.getByRole("heading", { name: "The numbers" })).toBeVisible()
     await tour.getByRole("button", { name: "Back" }).click()
     await expect(tour.getByRole("heading", { name: "The line" })).toBeVisible()
     await tour.getByRole("button", { name: "End the tour" }).click()
