@@ -16,6 +16,7 @@ import { CommandDialog } from "@/components/ui/command"
 import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
 import { isModShortcut } from "@/lib/keyboard"
 import type { SearchEntry } from "@/lib/search"
+import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 import { PaletteSearch, warmSearchIndex } from "./palette-search"
 import { SIDEBAR_ROW } from "./sidebar-item"
@@ -131,14 +132,14 @@ export function SearchTrigger({ variant, className }: SearchTriggerProps) {
     >
       <Search aria-hidden className="size-4" />
       <span>Search</span>
-      <kbd
+      <Kbd
         className={cn(
-          "ml-auto h-5 items-center rounded-sm border border-(--hairline-strong) bg-bg/50 px-1 font-mono text-caption text-text-faint",
+          "ml-auto text-text-faint",
           isRow ? "hidden group-hover:inline-flex group-focus-visible:inline-flex" : "inline-flex",
         )}
       >
         ⌘K
-      </kbd>
+      </Kbd>
     </button>
   )
 }

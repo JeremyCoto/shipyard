@@ -63,6 +63,9 @@
   --hairline: rgb(255 255 255 / 0.07);
   --hairline-strong: rgb(255 255 255 / 0.12);
   --highlight: rgb(255 255 255 / 0.04);
+  /* Hover and press tints, added on top of whatever surface is underneath. */
+  --hover-tint: rgb(255 255 255 / 0.03);
+  --press-tint: rgb(255 255 255 / 0.05);
 
   /* Depth, from page to panel to card to overlays. Soft and short, never hard. */
   --shadow-panel:
@@ -190,10 +193,11 @@
   --shadow-overlay: var(--shadow-overlay);
 
   /* Motion: short and springy, close to the system curve on Apple platforms. */
+  /* State changes ease out in 150–250 ms; the spring curve is only for panels that move. */
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --default-transition-duration: 200ms;
-  --default-transition-timing-function: var(--ease-spring);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--ease-out);
 
   /* Dots travelling along a highlighted connector: one dash period per cycle. */
   --animate-flow: flow 0.8s linear infinite;
@@ -230,7 +234,7 @@
   background-color: var(--bar-bg);
   backdrop-filter: blur(24px) saturate(180%);
   border-bottom: 1px solid transparent;
-  transition: border-color 200ms var(--ease-spring, ease);
+  transition: border-color 200ms var(--ease-out, ease);
   &[data-scrolled] {
     border-bottom-color: var(--glass-border);
   }
@@ -259,7 +263,7 @@
 @utility pressable {
   transition-property: transform, background-color, border-color, color, box-shadow, opacity;
   transition-duration: 150ms;
-  transition-timing-function: var(--ease-spring);
+  transition-timing-function: var(--ease-out);
   &:active:not(:disabled) {
     transform: scale(0.98);
   }
@@ -271,6 +275,19 @@
 }
 
 /* Comfortable touch targets: at least 44px on coarse pointers, compact with a mouse. */
+/* The one hover and press feedback for rows, links and quiet controls: white at 3%, then 5%. */
+@utility hover-surface {
+  transition-property: background-color, color, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  &:hover {
+    background-color: var(--hover-tint);
+  }
+  &:active {
+    background-color: var(--press-tint);
+  }
+}
+
 @utility touch-target {
   @media (pointer: coarse) {
     min-height: 2.75rem;

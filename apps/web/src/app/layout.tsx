@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <SkipLink />
-        <TooltipProvider delayDuration={200}>
+        <TooltipProvider delayDuration={400}>
           <AppShell sidebar={<AppSidebar />} defaultCollapsed={collapsed}>
             {children}
           </AppShell>
