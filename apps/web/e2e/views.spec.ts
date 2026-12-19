@@ -90,13 +90,25 @@ test.describe("job tabs", () => {
     await expect(waiting.getByText("Ask for changes")).toBeVisible()
   })
 
-  test("the id copies with one click and says so", async ({ page, context, browserName }) => {
-    test.skip(browserName !== "chromium", "clipboard permissions are a Chromium feature")
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  test("the id copies with one click and says so", async ({ page }) => {
+    // Records what the button writes, the same in every engine and with no clipboard permission.
+    await page.addInitScript(() => {
+      const copied: string[] = []
+      Object.defineProperty(window, "__copied", { value: copied })
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: (text: string) => {
+            copied.push(text)
+            return Promise.resolve()
+          },
+        },
+      })
+    })
     await page.goto(`/jobs/${ESCALATED_JOB}`)
     await page.getByRole("button", { name: "Copy job ID" }).click()
     await expect(page.getByText("Copied", { exact: true })).toBeAttached()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(ESCALATED_JOB)
+    const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)
+    expect(copied).toEqual([ESCALATED_JOB])
   })
 
   test("events show an exact time on focus", async ({ page }) => {
