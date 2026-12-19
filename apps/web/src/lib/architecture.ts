@@ -40,6 +40,8 @@ export interface Plane {
   subtitle: string
   /** What runs there, short enough for the band label. */
   short: string
+  /** What the plane is for, in one line. */
+  role: string
 }
 
 export const PLANES: readonly Plane[] = [
@@ -48,14 +50,22 @@ export const PLANES: readonly Plane[] = [
     title: "GitHub",
     subtitle: "Execution plane and source of truth for code",
     short: "Execution plane",
+    role: "Where the work happens: issues come in, agents run in Actions, pull requests go out.",
   },
   {
     id: "control",
     title: "Control plane",
     subtitle: "Next.js on Vercel",
     short: "Next.js on Vercel",
+    role: "Decides every step: checks what GitHub sends, moves the job and sends each effect once.",
   },
-  { id: "data", title: "Data plane", subtitle: "Supabase Postgres", short: "Supabase Postgres" },
+  {
+    id: "data",
+    title: "Data plane",
+    subtitle: "Supabase Postgres",
+    short: "Supabase Postgres",
+    role: "The record: jobs, runs, artifacts and the event log, with the rules enforced in Postgres.",
+  },
 ]
 
 /** The box the diagram opens on: where every GitHub event enters. */

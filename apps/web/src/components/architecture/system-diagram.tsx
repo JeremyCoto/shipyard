@@ -20,7 +20,6 @@ export function SystemDiagram() {
           title="The system"
           titleId="system"
           tourId="system"
-          description="Hover, focus or tap a node: its connections light up and its job is explained below."
           actions={<ArchitectureScrollButtons />}
           canvas
         >

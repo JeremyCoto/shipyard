@@ -46,7 +46,7 @@ export default function ArchitecturePage() {
           </Button>
         }
       >
-        <ol className="grid border-t md:grid-cols-2 md:[&>li:nth-child(odd)]:border-r">
+        <ol className="grid border-t lg:grid-cols-2 lg:[&>li:nth-child(odd)]:border-r">
           {ADRS.map((adr) => (
             <li
               key={adr.number}

@@ -32,6 +32,9 @@ interface ArchitectureCanvasProps {
  * does not fit); on a narrow one the bands stack and the connections read as a list.
  */
 export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasProps) {
+  // The plane being pointed at: its nodes stay lit, the others step back.
+  const [plane, setPlane] = useState<PlaneId | null>(null)
+  const focusedPlane = PLANES.find((p) => p.id === plane)
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const nodes = useRef(new Map<string, HTMLElement>())
@@ -48,6 +51,20 @@ export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasP
 
   return (
     <div className="@container">
+      {/* Room for two lines is kept, so naming a plane never moves the diagram. */}
+      <p
+        aria-live="polite"
+        className="mb-4 line-clamp-2 min-h-8 text-footnote text-pretty text-text-muted"
+      >
+        {focusedPlane ? (
+          <>
+            <span className="font-medium text-text">{focusedPlane.title}</span> ·{" "}
+            {focusedPlane.role}
+          </>
+        ) : (
+          "Point at a plane to see its part, or at a node to light up its links and explain it below."
+        )}
+      </p>
       <div
         ref={scrollerRef}
         className="@2xl:-mx-1 @2xl:overflow-x-auto @2xl:overscroll-x-contain @2xl:px-1 @2xl:py-1"
@@ -124,24 +141,49 @@ export function ArchitectureCanvas({ activeId, onActivate }: ArchitectureCanvasP
           </div>
 
           <div className="relative flex flex-col gap-6 @2xl:gap-20">
-            {PLANES.map((plane) => (
+            {PLANES.map((band) => (
               <section
-                key={plane.id}
-                aria-labelledby={`plane-${plane.id}`}
-                className="grid gap-3 @2xl:grid-cols-[8.5rem_minmax(0,1fr)] @2xl:items-center @2xl:gap-4"
+                key={band.id}
+                aria-labelledby={`plane-${band.id}`}
+                data-plane={band.id}
+                data-dim={plane !== null && plane !== band.id ? "" : undefined}
+                onPointerEnter={() => {
+                  setPlane(band.id)
+                }}
+                onPointerLeave={() => {
+                  setPlane(null)
+                }}
+                className="grid gap-3 transition-opacity duration-150 data-dim:opacity-40 @2xl:grid-cols-[8.5rem_minmax(0,1fr)] @2xl:items-center @2xl:gap-4"
               >
-                <header className="flex flex-col gap-1 border-l-2 border-(--hairline-strong) pl-3">
-                  <h3
-                    id={`plane-${plane.id}`}
-                    className="flex items-center gap-2 text-label font-semibold text-text"
-                  >
-                    <span aria-hidden className={cn("size-2 rounded-full", PLANE_DOT[plane.id])} />
-                    {plane.title}
+                <header
+                  className={cn(
+                    "flex flex-col gap-1 border-l-2 pl-3 transition-colors",
+                    plane === band.id ? "border-flow" : "border-(--hairline-strong)",
+                  )}
+                >
+                  <h3 id={`plane-${band.id}`} className="text-label font-semibold text-text">
+                    <button
+                      type="button"
+                      aria-describedby={`plane-${band.id}-role`}
+                      onFocus={() => {
+                        setPlane(band.id)
+                      }}
+                      onBlur={() => {
+                        setPlane(null)
+                      }}
+                      className="flex touch-target items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    >
+                      <span aria-hidden className={cn("size-2 rounded-full", PLANE_DOT[band.id])} />
+                      {band.title}
+                    </button>
                   </h3>
-                  <p className="text-caption text-text-muted">{plane.short}</p>
+                  <p className="text-caption text-text-muted">{band.short}</p>
+                  <span id={`plane-${band.id}-role`} className="sr-only">
+                    {band.role}
+                  </span>
                 </header>
                 <ul className="grid gap-2 @sm:grid-cols-2 @2xl:grid-cols-3 @2xl:grid-cols-6 @2xl:gap-4">
-                  {BOXES.filter((b) => b.plane === plane.id).map((box) => (
+                  {BOXES.filter((b) => b.plane === band.id).map((box) => (
                     <Node
                       key={box.id}
                       box={box}
