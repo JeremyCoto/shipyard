@@ -26,6 +26,8 @@ interface ArtifactViewerProps {
   headline?: string
   /** Heading level of the artifact title, to fit the outline of the page around it. */
   level?: 3 | 4
+  /** Opens the full artifact from the start, where reading it is the point of the view. */
+  expanded?: boolean
 }
 
 /** Summary first; the full artifact stays one click away. */
@@ -36,6 +38,7 @@ export function ArtifactViewer({
   content,
   headline,
   level = 3,
+  expanded = false,
 }: ArtifactViewerProps) {
   const Heading = level === 3 ? "h3" : "h4"
   return (
@@ -54,7 +57,7 @@ export function ArtifactViewer({
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <details className="group border-t">
+      <details open={expanded} className="group border-t">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-footnote font-medium text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden
@@ -63,7 +66,7 @@ export function ArtifactViewer({
           Full artifact
         </summary>
         <div className="border-t px-4 py-3">
-          <ArtifactMarkdown source={content} />
+          <ArtifactMarkdown source={content} below={level} />
         </div>
       </details>
     </article>
