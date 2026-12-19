@@ -14,7 +14,7 @@ import {
 import { isModShortcut, isRichTextTarget } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 import { TourProvider } from "@/components/tour/tour"
-import { CommandPaletteProvider } from "./command-palette"
+import { CommandPaletteProvider, TOGGLE_SIDEBAR_EVENT } from "./command-palette"
 import { sidebarCookie } from "./sidebar-state"
 import { SiteFooter } from "./site-footer"
 import { MENU_BUTTON_ID, TopBar } from "./top-bar"
@@ -52,9 +52,16 @@ export function AppShell({ sidebar, defaultCollapsed, children }: AppShellProps)
         toggleSidebar()
       }
     }
+    // From the palette: on a phone the sidebar is the drawer, so the action opens that.
+    const onToggle = () => {
+      if (window.matchMedia("(min-width: 48rem)").matches) toggleSidebar()
+      else setDrawerOpen(true)
+    }
     window.addEventListener("keydown", onKeyDown)
+    window.addEventListener(TOGGLE_SIDEBAR_EVENT, onToggle)
     return () => {
       window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener(TOGGLE_SIDEBAR_EVENT, onToggle)
     }
   }, [toggleSidebar])
 
