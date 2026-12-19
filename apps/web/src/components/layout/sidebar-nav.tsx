@@ -1,6 +1,13 @@
 "use client"
 
-import { Boxes, LayoutDashboard, PlayCircle, SquareKanban, type LucideIcon } from "lucide-react"
+import {
+  Boxes,
+  LayoutDashboard,
+  PlayCircle,
+  SquareKanban,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react"
 import { usePathname } from "next/navigation"
 import { isActivePath, NAV_ITEMS } from "@/lib/nav"
 import { SidebarItem } from "./sidebar-item"
@@ -8,6 +15,7 @@ import { SidebarItem } from "./sidebar-item"
 const ICONS: Record<string, LucideIcon> = {
   "/": LayoutDashboard,
   "/board": SquareKanban,
+  "/waiting": UserRound,
   "/replay": PlayCircle,
   "/architecture": Boxes,
 }

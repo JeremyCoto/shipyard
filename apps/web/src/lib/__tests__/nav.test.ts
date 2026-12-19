@@ -19,6 +19,7 @@ describe("breadcrumbsFor", () => {
     expect(breadcrumbsFor("/")).toEqual([{ label: "Overview" }])
     expect(breadcrumbsFor("/board")).toEqual([{ label: "Board" }])
     expect(breadcrumbsFor("/architecture")).toEqual([{ label: "Architecture" }])
+    expect(breadcrumbsFor("/waiting")).toEqual([{ label: "Waiting on a person" }])
   })
 
   it("puts job pages under the board and keeps the slug readable", () => {
