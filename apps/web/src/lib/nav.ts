@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Overview", description: "The factory at a glance" },
   { href: "/board", label: "Board", description: "Every job, by stage, live" },
+  { href: "/waiting", label: "Waiting", description: "Jobs paused on a person" },
   { href: "/replay", label: "Replay", description: "A recorded job, step by step" },
   { href: "/architecture", label: "Architecture", description: "How the planes fit together" },
 ]
@@ -57,6 +58,7 @@ export interface Crumb {
 
 const SECTION_LABEL: Record<string, { label: string; href: Route }> = {
   board: { label: "Board", href: "/board" },
+  waiting: { label: "Waiting on a person", href: "/waiting" },
   jobs: { label: "Board", href: "/board" },
   replay: { label: "Replay", href: "/replay" },
   architecture: { label: "Architecture", href: "/architecture" },
