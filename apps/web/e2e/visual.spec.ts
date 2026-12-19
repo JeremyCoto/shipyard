@@ -51,7 +51,10 @@ for (const width of WIDTHS) {
     await page.goto("/board")
     await settle(page)
     await page.keyboard.press("ControlOrMeta+k")
-    await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible()
+    const dialog = page.getByRole("dialog", { name: "Command palette" })
+    await expect(dialog).toBeVisible()
+    // The jobs arrive from the search index; shoot once they are listed.
+    await expect(dialog.getByRole("option", { name: /#908/ })).toBeVisible()
     await settle(page)
     await expect(page).toHaveScreenshot(`palette-${String(width)}.png`, {
       mask: [page.locator("[data-volatile]")],
