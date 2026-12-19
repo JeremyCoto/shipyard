@@ -16,6 +16,8 @@ interface PipelineDiagramProps {
   onSelect?: (id: PipelineNodeId | null) => void
   /** The node a click would select, as soon as the visitor points at it. */
   onIntent?: (id: PipelineNodeId | null) => void
+  /** The node under the pointer or focus, and null once it leaves. */
+  onHover?: (id: PipelineNodeId | null) => void
   /**
    * How a narrow container lays the stages out: a two-column grid that also shows the rework
    * loop, or one row that scrolls sideways when the jobs below matter more (the board).
@@ -46,6 +48,7 @@ export function PipelineDiagram({
   selected = null,
   onSelect,
   onIntent,
+  onHover,
   narrow = "grid",
   className,
 }: PipelineDiagramProps) {
@@ -65,10 +68,18 @@ export function PipelineDiagram({
               },
             }
           : {})}
-        {...(onIntent
+        {...(onIntent || onHover
           ? {
               onIntent: () => {
-                onIntent(selected === id ? null : id)
+                onIntent?.(selected === id ? null : id)
+                onHover?.(id)
+              },
+            }
+          : {})}
+        {...(onHover
+          ? {
+              onLeave: () => {
+                onHover(null)
               },
             }
           : {})}
@@ -77,7 +88,7 @@ export function PipelineDiagram({
       />
     )
   }
-  const loopLabel = `fail / changes · max ${String(maxRounds)} rounds`
+  const loopLabel = `back to Builder on a fail or changes · up to ${String(maxRounds)} rounds`
   // A section header may own the arrows; on its own the line still scrolls by touch or wheel.
   const own = useScrollEdges<HTMLDivElement>()
   const { ref: scrollerRef, edges } = usePipelineScroll() ?? own
@@ -152,7 +163,7 @@ export function PipelineDiagram({
           </ol>
           <p className="flex items-center gap-2 font-mono text-caption text-warning">
             <RotateCcw aria-hidden className="size-3 shrink-0" />
-            {loopLabel} · back to Builder
+            {loopLabel}
           </p>
         </div>
       )}

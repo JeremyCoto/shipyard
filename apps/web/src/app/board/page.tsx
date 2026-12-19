@@ -18,6 +18,7 @@ import {
 } from "@/components/pipeline/pipeline-scroll"
 import { EmptyState } from "@/components/states/empty-state"
 import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
 import {
   applyBoardFilters,
   groupByColumn,
@@ -110,6 +111,18 @@ async function BoardContent({ searchParams }: BoardPageProps) {
               <span className="hidden md:contents">
                 <BoardScrollButtons />
               </span>
+              <p
+                aria-hidden
+                className="hidden items-center gap-1 text-footnote text-text-faint lg:flex pointer-coarse:hidden"
+              >
+                <Kbd>j</Kbd>
+                <Kbd>k</Kbd>
+                <span className="mr-2">move</span>
+                <Kbd>↵</Kbd>
+                <span className="mr-2">open</span>
+                <Kbd>esc</Kbd>
+                <span>clear</span>
+              </p>
               <p role="status" className="text-footnote whitespace-nowrap text-text-muted">
                 Showing {visible.length} of {jobs.length} jobs
                 {includeSamples ? ", samples included" : ""}

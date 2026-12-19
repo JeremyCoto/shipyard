@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { isModShortcut, isRichTextTarget, type ShortcutEvent } from "../keyboard"
+import {
+  canUsePageShortcut,
+  isModShortcut,
+  isRichTextTarget,
+  isTypingTarget,
+  type ShortcutEvent,
+} from "../keyboard"
 
 const press = (overrides: Partial<ShortcutEvent>): ShortcutEvent => ({
   key: "b",
@@ -31,5 +37,34 @@ describe("isRichTextTarget", () => {
     expect(isRichTextTarget(target(false))).toBe(false)
     expect(isRichTextTarget({} as EventTarget)).toBe(false)
     expect(isRichTextTarget(null)).toBe(false)
+  })
+})
+
+describe("isTypingTarget", () => {
+  it("is true for fields and rich text, false for anything else", () => {
+    expect(isTypingTarget({ tagName: "INPUT" } as unknown as EventTarget)).toBe(true)
+    expect(isTypingTarget({ tagName: "TEXTAREA" } as unknown as EventTarget)).toBe(true)
+    expect(isTypingTarget({ tagName: "SELECT" } as unknown as EventTarget)).toBe(true)
+    expect(isTypingTarget({ isContentEditable: true } as unknown as EventTarget)).toBe(true)
+    expect(isTypingTarget({ tagName: "A" } as unknown as EventTarget)).toBe(false)
+    expect(isTypingTarget(null)).toBe(false)
+  })
+})
+
+describe("canUsePageShortcut", () => {
+  const on = (target: unknown, overrides: Partial<ShortcutEvent> = {}) => ({
+    ...press({ key: "j", ...overrides }),
+    target: target as EventTarget | null,
+  })
+
+  it("lets a bare key act on the page", () => {
+    expect(canUsePageShortcut(on({ tagName: "BODY" }))).toBe(true)
+  })
+
+  it("stays out of fields and away from modifier shortcuts", () => {
+    expect(canUsePageShortcut(on({ tagName: "INPUT" }))).toBe(false)
+    expect(canUsePageShortcut(on({ tagName: "BODY" }, { metaKey: true }))).toBe(false)
+    expect(canUsePageShortcut(on({ tagName: "BODY" }, { ctrlKey: true }))).toBe(false)
+    expect(canUsePageShortcut(on({ tagName: "BODY" }, { altKey: true }))).toBe(false)
   })
 })

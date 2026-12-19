@@ -12,6 +12,8 @@ import {
   serializeBoardFilters,
   type BoardFilters,
 } from "@/lib/board-filters"
+import { Kbd } from "@/components/ui/kbd"
+import { canUsePageShortcut } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -30,35 +32,73 @@ interface BoardFilterBarProps {
 }
 
 const CONTROL =
-  "touch-target h-8 rounded-lg bg-white/[0.03] text-label text-text ring-1 ring-(--hairline-strong) transition-colors ring-inset hover:bg-white/[0.06] focus-within:ring-focus/60"
+  "touch-target h-8 rounded-full text-label text-text ring-1 ring-(--hairline) ring-inset transition-colors hover:bg-(--hover-tint) focus-within:ring-2 focus-within:ring-focus"
 
-interface FilterSelectProps extends Omit<ComponentProps<"select">, "id"> {
+interface FilterChipProps extends Omit<ComponentProps<"select">, "id" | "value"> {
   label: string
+  value: string
+  /** Clears just this filter; the chip shows a remove button while it is set. */
+  onClear: () => void
 }
 
 /**
- * A labelled select drawn by us: the label sits inside the control so the toolbar stays one
- * row. WebKit ignores the height of a select that keeps its native look, so the native
- * appearance is off and the chevron is ours.
+ * One filter as a chip: the label and the chosen value read as one pill, and a set filter can
+ * be removed on its own. The native select underneath keeps the keyboard and the phone picker.
+ * WebKit ignores the height of a select that keeps its native look, so the native appearance
+ * is off and the chevron is ours.
  */
-function FilterSelect({ label, className, ...props }: FilterSelectProps) {
+function FilterChip({ label, value, onClear, className, ...props }: FilterChipProps) {
   const id = useId()
+  const set = value !== ""
   return (
-    <span className={cn(CONTROL, "relative inline-flex items-center", className)}>
+    <span
+      className={cn(
+        CONTROL,
+        "relative inline-flex items-center",
+        set && "bg-raised ring-(--hairline-strong)",
+        className,
+      )}
+    >
       <label htmlFor={id} className="cursor-pointer pr-1 pl-3 text-text-muted">
         {label}
       </label>
       <select
         id={id}
+        value={value}
         {...props}
-        className="h-full cursor-pointer appearance-none bg-transparent pr-8 pl-1 font-medium text-text outline-none"
+        className={cn(
+          "h-full cursor-pointer appearance-none bg-transparent pl-1 font-medium text-text outline-none",
+          set ? "pr-2" : "pr-8",
+        )}
       />
-      <ChevronDown
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-text-faint"
-      />
+      {set ? (
+        <button
+          type="button"
+          aria-label={`Clear the ${label.toLowerCase()} filter`}
+          onClick={onClear}
+          className="mr-1 flex size-6 touch-target items-center justify-center rounded-full text-text-muted hover:bg-(--hover-tint) hover:text-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        >
+          <X aria-hidden className="size-3.5" />
+        </button>
+      ) : (
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-text-faint"
+        />
+      )}
     </span>
   )
+}
+
+/** j and k walk the cards in reading order, column by column. */
+function moveCard(step: 1 | -1) {
+  const cards = [...document.querySelectorAll<HTMLAnchorElement>("[data-board] a[data-card-link]")]
+  if (cards.length === 0) return
+  const index = cards.indexOf(document.activeElement as HTMLAnchorElement)
+  const next = index === -1 ? (step === 1 ? 0 : cards.length - 1) : index + step
+  const card = cards[Math.min(Math.max(next, 0), cards.length - 1)]
+  card?.focus()
+  card?.scrollIntoView({ block: "nearest", inline: "nearest" })
 }
 
 export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps) {
@@ -68,6 +108,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
   const [query, setQuery] = useState(filters.query)
   const searchId = useId()
   const moreId = useId()
+  const searchRef = useRef<HTMLInputElement>(null)
   // Phones show the search alone; the other filters open from one button.
   const [moreOpen, setMoreOpen] = useState(false)
   const activeCount = [filters.risk, filters.surface, filters.outcome].filter(Boolean).length
@@ -96,6 +137,55 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
     },
     [],
   )
+
+  const clearAll = () => {
+    setQuery("")
+    clearTimeout(searchTimer.current)
+    apply({
+      risk: null,
+      surface: null,
+      outcome: null,
+      column: null,
+      query: "",
+      samples: latest.current.samples,
+    })
+  }
+
+  // Board shortcuts: j and k walk the cards (Enter opens one), / jumps to the search and
+  // Escape clears the filters. They stay out of the way while a dialog is open or a field has
+  // the keyboard, apart from Escape in the search box.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"]')) return
+      const inSearch = event.target === searchRef.current
+      if (event.key === "Escape" && inSearch) {
+        if (searchRef.current?.value) {
+          event.preventDefault()
+          setQuery("")
+          clearTimeout(searchTimer.current)
+          apply({ query: "" })
+        } else searchRef.current?.blur()
+        return
+      }
+      if (!canUsePageShortcut(event)) return
+      if (event.key === "j" || event.key === "k") {
+        event.preventDefault()
+        moveCard(event.key === "j" ? 1 : -1)
+      } else if (event.key === "/") {
+        event.preventDefault()
+        searchRef.current?.focus()
+      } else if (event.key === "Escape" && hasActiveFilters(latest.current)) {
+        event.preventDefault()
+        clearAll()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+    }
+  })
+
   const onSearch = (value: string) => {
     setQuery(value)
     clearTimeout(searchTimer.current)
@@ -122,7 +212,7 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
       <span
         className={cn(
           CONTROL,
-          "relative inline-flex min-w-0 flex-1 items-center md:w-56 md:flex-none",
+          "relative inline-flex min-w-0 flex-1 items-center md:w-60 md:flex-none",
         )}
       >
         <label htmlFor={searchId} className="sr-only">
@@ -133,16 +223,21 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-faint"
         />
         <input
+          ref={searchRef}
           id={searchId}
           type="search"
+          aria-keyshortcuts="/"
           value={query}
           onChange={(e) => {
             onSearch(e.target.value)
           }}
           placeholder="Title, #issue or author"
           maxLength={100}
-          className="h-full w-full rounded-lg bg-transparent pr-3 pl-9 outline-none placeholder:text-text-faint"
+          className="h-full w-full rounded-full bg-transparent pr-9 pl-9 outline-none placeholder:text-text-faint [&::-webkit-search-cancel-button]:hidden"
         />
+        <Kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 pointer-coarse:hidden">
+          /
+        </Kbd>
       </span>
       <button
         type="button"
@@ -172,9 +267,12 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
           moreOpen ? "flex" : "hidden",
         )}
       >
-        <FilterSelect
+        <FilterChip
           label="Risk"
           value={filters.risk ?? ""}
+          onClear={() => {
+            apply({ risk: null })
+          }}
           onChange={(e) => {
             apply({ risk: RISK_LEVELS.find((r) => r === e.target.value) ?? null })
           }}
@@ -186,10 +284,13 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
               {r.slice(1)}
             </option>
           ))}
-        </FilterSelect>
-        <FilterSelect
+        </FilterChip>
+        <FilterChip
           label="Surface"
           value={filters.surface ?? ""}
+          onClear={() => {
+            apply({ surface: null })
+          }}
           onChange={(e) => {
             apply({ surface: SURFACES.find((s) => s === e.target.value) ?? null })
           }}
@@ -197,10 +298,13 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
           <option value="">Any</option>
           <option value="ui">UI</option>
           <option value="security">Security</option>
-        </FilterSelect>
-        <FilterSelect
+        </FilterChip>
+        <FilterChip
           label="Outcome"
           value={filters.outcome ?? ""}
+          onClear={() => {
+            apply({ outcome: null })
+          }}
           onChange={(e) => {
             apply({ outcome: OUTCOMES.find((o) => o === e.target.value) ?? null })
           }}
@@ -211,35 +315,42 @@ export function BoardFilterBar({ filters, showingSamples }: BoardFilterBarProps)
               {OUTCOME_LABEL[o]}
             </option>
           ))}
-        </FilterSelect>
-        <label className="flex h-8 touch-target cursor-pointer items-center gap-2 rounded-lg px-2 text-label text-text-muted transition-colors hover:text-text">
-          <input
-            type="checkbox"
-            checked={showingSamples}
-            onChange={(e) => {
-              apply({ samples: e.target.checked })
-            }}
-            className="size-4 accent-(--text-muted)"
-          />
+        </FilterChip>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showingSamples}
+          onClick={() => {
+            apply({ samples: !showingSamples })
+          }}
+          className={cn(
+            CONTROL,
+            "inline-flex items-center gap-2 px-3 text-text-muted hover:text-text",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "flex h-4 w-7 items-center rounded-full border-2 border-transparent transition-colors",
+              showingSamples ? "bg-text-muted" : "bg-white/10",
+            )}
+          >
+            <span
+              className={cn(
+                "size-3 rounded-full bg-bg transition-transform motion-reduce:transition-none",
+                showingSamples && "translate-x-3",
+              )}
+            />
+          </span>
           Show sample jobs
-        </label>
+        </button>
         {hasActiveFilters(filters) ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => {
-              setQuery("")
-              clearTimeout(searchTimer.current)
-              apply({
-                risk: null,
-                surface: null,
-                outcome: null,
-                column: null,
-                query: "",
-                samples: filters.samples,
-              })
-            }}
+            aria-keyshortcuts="Escape"
+            onClick={clearAll}
           >
             <X aria-hidden />
             Clear filters

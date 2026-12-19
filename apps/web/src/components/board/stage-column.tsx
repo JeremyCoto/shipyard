@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { Hint } from "@/components/ui/hint"
 
 interface StageColumnProps {
   id: string
@@ -47,10 +48,12 @@ export function StageColumn({
           </h2>
           <Count count={count} alert={alert} />
         </div>
-        <p title={hint} className="truncate text-footnote text-text-muted">
-          {summary}
-          <span className="sr-only">. {hint}</span>
-        </p>
+        <Hint label={hint} side="bottom">
+          <p className="truncate text-footnote text-text-muted">
+            {summary}
+            <span className="sr-only">. {hint}</span>
+          </p>
+        </Hint>
       </header>
       {children}
     </section>

@@ -12,6 +12,7 @@ import { StageBadge } from "./stage-badge"
 import { VerdictChip } from "./verdict-chip"
 import { WaitingAskLine } from "./waiting-ask-line"
 import { IntentLink } from "@/components/layout/intent-link"
+import { Hint } from "@/components/ui/hint"
 
 // Tags inside a card are one step smaller than on a page, so a narrow column keeps one row.
 const TAG = "h-5 gap-1 px-2 text-caption [&_svg]:size-3"
@@ -79,7 +80,9 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-muted">
+      {/* Secondary details stay quiet until the card is pointed at or focused. They stay in
+          place, because hiding them would move the cards below and hide them on touch screens. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-muted transition-colors group-focus-within:text-text group-hover:text-text">
         <AuthorAvatar login={job.issueAuthor} />
         <CostPill usd={job.costUsd} />
         <span data-volatile className="font-mono whitespace-nowrap tabular-nums">
@@ -88,13 +91,12 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
         </span>
         <span className="ml-auto flex items-center">
           {job.isSample && job.prNumber !== undefined ? (
-            <span
-              title="Sample job: this pull request exists only in the sample data"
-              className="flex h-7 items-center gap-1 px-1 font-mono text-caption tabular-nums"
-            >
-              <GitPullRequest aria-hidden className="size-4" />
-              <span className="sr-only">Pull request </span>#{job.prNumber}
-            </span>
+            <Hint label="Sample job: this pull request exists only in the sample data">
+              <span className="flex h-7 items-center gap-1 px-1 font-mono text-caption tabular-nums">
+                <GitPullRequest aria-hidden className="size-4" />
+                <span className="sr-only">Pull request </span>#{job.prNumber}
+              </span>
+            </Hint>
           ) : null}
           {job.prUrl && !job.isSample && (
             <a
