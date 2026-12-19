@@ -1,4 +1,5 @@
 import type { Stage } from "@shipyard/core"
+import type { Route } from "next"
 import { formatUsd } from "./format"
 import { summarizeLine } from "./stages"
 
@@ -135,4 +136,19 @@ export function lineMetrics(
       detail: "Real model spend, all time",
     },
   ]
+}
+
+/** Where a metric leads: its slice of the board or the waiting inbox. Spend has no list. */
+export function metricHref(id: LineMetric["id"], samples: boolean | undefined): Route | null {
+  const sample = samples === undefined ? "" : `samples=${samples ? "1" : "0"}`
+  const join = (path: string, query: string) =>
+    (query && sample
+      ? `${path}?${query}&${sample}`
+      : query || sample
+        ? `${path}?${query || sample}`
+        : path) as Route
+  if (id === "in_flight") return join("/board", "outcome=active")
+  if (id === "merged") return join("/board", "outcome=merged")
+  if (id === "waiting") return join("/waiting", "")
+  return null
 }

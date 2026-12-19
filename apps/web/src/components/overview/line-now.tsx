@@ -61,7 +61,7 @@ export async function LineNow({
         />
       </div>
       <div className={STRIP_CELL}>
-        <MetricsStrip metrics={lineMetrics(jobs, spend)} />
+        <MetricsStrip metrics={lineMetrics(jobs, spend)} samples={requested} />
       </div>
     </>
   )
