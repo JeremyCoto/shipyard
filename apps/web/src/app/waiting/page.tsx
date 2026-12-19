@@ -1,7 +1,6 @@
 import { ArrowRight, GitPullRequest, PlayCircle, UserCheck, UserRound } from "lucide-react"
 import type { Metadata, Route } from "next"
 import { connection } from "next/server"
-import { Suspense } from "react"
 import { InlineCode } from "@/components/job/inline-code"
 import { RiskBadge } from "@/components/job/risk-badge"
 import { SampleBadge } from "@/components/job/sample-badge"
@@ -11,7 +10,6 @@ import { PageHeader } from "@/components/layout/page-header"
 import { EmptyState } from "@/components/states/empty-state"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-import { Skeleton } from "@/components/ui/skeleton"
 import { InboxKeys } from "@/components/waiting/inbox-keys"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
 import { waitingOnPerson } from "@/lib/stages"
@@ -33,6 +31,8 @@ interface WaitingPageProps {
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
+// One small query: the page renders whole, so it paints once with its content and never streams
+// a second, larger block in after the header.
 export default function WaitingPage({ searchParams }: WaitingPageProps) {
   return (
     <PageContainer>
@@ -40,9 +40,7 @@ export default function WaitingPage({ searchParams }: WaitingPageProps) {
         title="Waiting on a person"
         description="Jobs the factory paused for a decision, an answer or a retry. The longest wait comes first."
       />
-      <Suspense fallback={<InboxSkeleton />}>
-        <Inbox searchParams={searchParams} />
-      </Suspense>
+      <Inbox searchParams={searchParams} />
     </PageContainer>
   )
 }
@@ -243,32 +241,5 @@ function InboxDetail({ job, now }: { job: JobCardView; now: Date }) {
         </Button>
       </div>
     </section>
-  )
-}
-
-function InboxSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading the waiting jobs"
-      className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
-    >
-      <div aria-hidden className="border-b lg:border-r lg:border-b-0">
-        <div className="gutter-x py-3 lg:px-4">
-          <Skeleton className="h-4 w-24" />
-        </div>
-        {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="flex flex-col gap-2 border-t gutter-x py-3 lg:px-4">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-4 w-32" />
-          </div>
-        ))}
-      </div>
-      <div aria-hidden className="flex flex-col gap-4 gutter-x py-6 lg:px-8">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    </div>
   )
 }
