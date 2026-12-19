@@ -10,6 +10,7 @@ import {
   serializeBoardFilters,
 } from "@/lib/board-filters"
 import type { PipelineNodeId, PipelineState } from "@/lib/pipeline"
+import type { BoardColumnId } from "@/lib/stages"
 import { cn } from "@/lib/utils"
 import { PipelineDiagram } from "./pipeline-diagram"
 
@@ -22,7 +23,18 @@ interface PipelineFilterProps {
   className?: string
 }
 
-/** The live diagram as a board filter: picking a node opens the board on that column. */
+/** Fades every card on the board that is not in this column; null brings them all back. */
+function highlightColumn(column: BoardColumnId | null) {
+  for (const card of document.querySelectorAll<HTMLElement>("[data-board] [data-column]")) {
+    if (column && card.dataset.column !== column) card.dataset.dimmed = ""
+    else delete card.dataset.dimmed
+  }
+}
+
+/**
+ * The live diagram as a board filter: pointing at a stage picks out its jobs on the board, and
+ * picking it opens the board on that column.
+ */
 export function PipelineFilter({
   state,
   maxRounds,
@@ -50,6 +62,9 @@ export function PipelineFilter({
         // Warm the filtered board the moment a node is pointed at, so the click opens it at once.
         onIntent={(node) => {
           router.prefetch(hrefFor(node), { kind: "full" })
+        }}
+        onHover={(node) => {
+          highlightColumn(node ? nodeToColumn(node) : null)
         }}
         onSelect={(node) => {
           startTransition(() => {

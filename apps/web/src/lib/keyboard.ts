@@ -25,3 +25,21 @@ export function isRichTextTarget(target: EventTarget | null): boolean {
     (target as { isContentEditable: unknown }).isContentEditable === true
   )
 }
+
+const FIELD_TAGS = new Set(["INPUT", "SELECT", "TEXTAREA"])
+
+/** Anywhere that types text: a single-letter shortcut there would eat the keystroke. */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (isRichTextTarget(target)) return true
+  return target !== null && "tagName" in target && FIELD_TAGS.has(String(target.tagName))
+}
+
+/**
+ * Whether a single-key page shortcut (j, k, /, Space…) may act: no modifier held, nobody typing
+ * and no dialog open on top of the page.
+ */
+export function canUsePageShortcut(event: ShortcutEvent & { target: EventTarget | null }): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey) return false
+  if (isTypingTarget(event.target)) return false
+  return typeof document === "undefined" || document.querySelector('[role="dialog"]') === null
+}

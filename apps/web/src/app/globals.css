@@ -288,6 +288,14 @@
   }
 }
 
+/* A card outside the pipeline stage being pointed at steps back. */
+[data-dimmed] {
+  opacity: 0.35;
+}
+[data-board] [data-column] {
+  transition: opacity 150ms var(--ease-out);
+}
+
 @utility touch-target {
   @media (pointer: coarse) {
     min-height: 2.75rem;
@@ -349,13 +357,13 @@
   & > * + * {
     @apply mt-3;
   }
-  & h1 {
+  & .md-h1 {
     @apply text-headline;
   }
-  & h2 {
+  & .md-h2 {
     @apply text-body font-semibold text-text;
   }
-  & h3 {
+  & .md-h3 {
     @apply text-body font-medium;
   }
   & ul {
@@ -387,8 +395,15 @@
   & a {
     @apply text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text;
   }
-  & input[type="checkbox"] {
-    @apply mr-2 align-middle accent-(--text-muted);
+  & .md-check {
+    @apply mr-2 inline-block size-3 rounded-sm border border-(--hairline-strong) align-middle;
+  }
+  & .md-check[data-checked] {
+    @apply border-text-muted bg-text-muted;
+  }
+  /* GitHub-style task items carry no bullet: the mark is the bullet. */
+  & li:has(> .md-check) {
+    @apply list-none;
   }
 }
 
