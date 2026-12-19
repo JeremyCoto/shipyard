@@ -44,7 +44,7 @@ export function MetricsStrip({ metrics, samples }: MetricsStripProps) {
               {href ? (
                 <IntentLink
                   href={href}
-                  className="outline-none group-hover:text-text after:absolute after:inset-0"
+                  className="inline-flex touch-target items-center outline-none group-hover:text-text after:absolute after:inset-0"
                 >
                   {metric.label}
                 </IntentLink>
