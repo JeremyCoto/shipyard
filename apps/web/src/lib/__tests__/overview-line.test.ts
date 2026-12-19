@@ -1,6 +1,7 @@
 import { STAGES, type Stage } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
 import {
+  metricHref,
   formatSpend,
   lineCounts,
   lineDots,
@@ -75,5 +76,19 @@ describe("the metrics strip", () => {
     expect(waiting?.value).toBe(String(inColumn("needs_human").length + needsInfo))
     expect(merged?.value).toBe(String(inColumn("done").filter((j) => j.stage === "merged").length))
     expect(spend?.value).toBe("$0.00 of $5")
+  })
+})
+
+describe("metricHref", () => {
+  it("leads each count to the list it counts", () => {
+    expect(metricHref("in_flight", undefined)).toBe("/board?outcome=active")
+    expect(metricHref("merged", undefined)).toBe("/board?outcome=merged")
+    expect(metricHref("waiting", undefined)).toBe("/waiting")
+    expect(metricHref("spend", undefined)).toBeNull()
+  })
+
+  it("carries the samples choice so the list shows the same jobs", () => {
+    expect(metricHref("in_flight", true)).toBe("/board?outcome=active&samples=1")
+    expect(metricHref("waiting", false)).toBe("/waiting?samples=0")
   })
 })
