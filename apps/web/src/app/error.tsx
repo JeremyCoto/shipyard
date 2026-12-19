@@ -1,6 +1,8 @@
 "use client"
 
+import { IntentLink } from "@/components/layout/intent-link"
 import { ErrorState } from "@/components/states/error-state"
+import { Button } from "@/components/ui/button"
 
 interface PageErrorProps {
   error: Error & { digest?: string }
@@ -15,6 +17,12 @@ export default function PageError({ error, reset }: PageErrorProps) {
         title="This page could not load"
         message="The factory data did not come through. It is usually a brief network or database hiccup."
         onRetry={reset}
+        headingLevel={1}
+        action={
+          <Button asChild variant="ghost">
+            <IntentLink href="/">Back to the overview</IntentLink>
+          </Button>
+        }
       />
       {error.digest ? (
         <p className="text-center font-mono text-caption text-text-faint">

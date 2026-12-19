@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Not found" }
 export default function NotFound() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-      <h1 className="sr-only">Page not found</h1>
       <EmptyState
         icon={Compass}
+        headingLevel={1}
         title="Nothing at this address"
         description="The link may be out of date. The board lists every job the factory has seen."
         action={
