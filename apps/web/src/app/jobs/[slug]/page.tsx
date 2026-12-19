@@ -1,10 +1,13 @@
 import { isStage } from "@shipyard/core"
-import { ExternalLink, GitPullRequest, Globe, PlayCircle } from "lucide-react"
+import { ExternalLink, GitPullRequest, Globe, MessageSquare, PlayCircle } from "lucide-react"
 import type { Metadata, Route } from "next"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import type { ReactNode } from "react"
+import { ArtifactPanel } from "@/components/job/artifact-panel"
+import { CopyButton } from "@/components/job/copy-button"
 import { JobStory } from "@/components/job/job-story"
+import { JobTabs, type JobTab } from "@/components/job/job-tabs"
 import { QueuedPanel } from "@/components/job/queued-panel"
 import { RiskBadge } from "@/components/job/risk-badge"
 import { RunTable } from "@/components/job/run-table"
@@ -14,20 +17,28 @@ import { WaitingPanel } from "@/components/job/waiting-panel"
 import { IntentLink } from "@/components/layout/intent-link"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/layout/page-header"
-import { Section } from "@/components/layout/section"
 import { Button } from "@/components/ui/button"
 import { ageLabel, elapsedSeconds, formatDuration, formatUsd } from "@/lib/format"
-import { buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
+import { artifactsFor, buildStory, toArtifactViews, toRunRows } from "@/lib/job-detail"
 import { toIso, toNumber, toSurfaces, toTimelineEntry } from "@/lib/job-mapping"
 import { queueNotice } from "@/lib/queue"
-import { latestEscalation, waitingAsk } from "@/lib/waiting"
+import { STAGE_LABEL } from "@/lib/stages"
+import { latestEscalation, WAITING_LABEL, waitingAsk, type WaitingAsk } from "@/lib/waiting"
 import { getJobDetail, getQueueState } from "@/server/dashboard"
+import { Hint } from "@/components/ui/hint"
 
 interface Params {
   params: Promise<{ slug: string }>
 }
 
+interface PageProps extends Params {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
 const tokens = new Intl.NumberFormat("en-US")
+
+/** A tab's count, left off when there is nothing in it. */
+const badgeOf = (n: number): { badge?: string } => (n > 0 ? { badge: String(n) } : {})
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
@@ -70,17 +81,18 @@ function ExternalFact({ href, children }: { href: string; children: ReactNode })
 function RepositoryLink({ owner, name }: { owner: string; name: string }) {
   const fullName = `${owner}/${name}`
   return (
-    <a
-      href={`https://github.com/${fullName}`}
-      target="_blank"
-      rel="noreferrer"
-      title={fullName}
-      className="ml-auto flex max-w-full min-w-0 items-center gap-1 rounded font-mono text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
-    >
-      <span className="truncate">{fullName}</span>
-      <ExternalLink aria-hidden className="size-3 shrink-0" />
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+    <Hint label={fullName}>
+      <a
+        href={`https://github.com/${fullName}`}
+        target="_blank"
+        rel="noreferrer"
+        className="ml-auto flex max-w-full min-w-0 items-center gap-1 rounded font-mono text-text underline decoration-(--hairline-strong) underline-offset-2 hover:decoration-text"
+      >
+        <span className="truncate">{fullName}</span>
+        <ExternalLink aria-hidden className="size-3 shrink-0" />
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </Hint>
   )
 }
 
@@ -103,18 +115,51 @@ function PullRequest({ number, url, merged, isSample }: PullRequestProps) {
   )
   if (isSample || !url) {
     return (
-      <span
-        title="Sample job: this pull request exists only in the sample data"
-        className="inline-flex items-center gap-1"
-      >
-        {label}
-      </span>
+      <Hint label="Sample job: this pull request exists only in the sample data">
+        <span className="inline-flex items-center gap-1">{label}</span>
+      </Hint>
     )
   }
   return <ExternalFact href={url}>{label}</ExternalFact>
 }
 
-export default async function JobPage({ params }: Params) {
+interface NextStepProps {
+  ask: WaitingAsk
+  prUrl: string | null
+  issueUrl: string | null
+  isSample: boolean
+}
+
+/** The one action a waiting job asks for, as a link to where a person takes it. */
+function NextStep({ ask, prUrl, issueUrl, isSample }: NextStepProps) {
+  if (isSample) {
+    return (
+      <p className="text-footnote text-text-muted">
+        Sample job: its issue and pull request exist only in the sample data.
+      </p>
+    )
+  }
+  const href = ask.kind === "decision" ? prUrl : issueUrl
+  if (!href) return null
+  const label =
+    ask.kind === "decision"
+      ? "Review the pull request"
+      : ask.kind === "info"
+        ? "Answer on the issue"
+        : "Retry from the issue"
+  const Icon = ask.kind === "decision" ? GitPullRequest : MessageSquare
+  return (
+    <Button asChild size="sm">
+      <a href={href} target="_blank" rel="noreferrer">
+        <Icon aria-hidden />
+        {label}
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </Button>
+  )
+}
+
+export default async function JobPage({ params, searchParams }: PageProps) {
   await connection()
   const { slug } = await params
   const detail = await getJobDetail(slug)
@@ -133,6 +178,82 @@ export default async function JobPage({ params }: Params) {
     detail.artifacts.map((a) => ({ kind: a.kind, content: a.contentMd })),
     latestEscalation(detail.events),
   )
+  const artifacts = toArtifactViews(detail.artifacts)
+  const requestedTab = (await searchParams).tab
+  const initialTab = typeof requestedTab === "string" ? requestedTab : "timeline"
+  const totalCost = toNumber(job.costUsd)
+  const status = ask ? WAITING_LABEL[ask.kind] : STAGE_LABEL[stage]
+  const realPr = job.prUrl && !job.isSample ? job.prUrl : null
+  const panel = (children: ReactNode) => <div className="max-w-4xl gutter-x py-6">{children}</div>
+  const tabs: JobTab[] = [
+    {
+      id: "timeline",
+      label: "Timeline",
+      panel: panel(<JobStory rounds={story} now={now} />),
+    },
+    {
+      id: "spec",
+      label: "Spec",
+      ...badgeOf(artifactsFor(artifacts, "spec").length),
+      panel: panel(
+        <ArtifactPanel
+          artifacts={artifactsFor(artifacts, "spec")}
+          empty="Intake's decision and the spec appear here once those agents have run."
+        />,
+      ),
+    },
+    {
+      id: "diff",
+      label: "Diff",
+      ...badgeOf(artifactsFor(artifacts, "diff").length),
+      panel: panel(
+        <div className="flex flex-col gap-4">
+          {realPr ? (
+            <p className="flex flex-wrap items-center gap-2 text-label text-text-muted">
+              The full diff is on GitHub:
+              <ExternalFact href={`${realPr}/files`}>files changed</ExternalFact>
+            </p>
+          ) : job.prNumber !== null && job.isSample ? (
+            <p className="text-label text-text-muted">
+              Sample job: its pull request exists only in the sample data.
+            </p>
+          ) : null}
+          <ArtifactPanel
+            artifacts={artifactsFor(artifacts, "diff")}
+            empty="The builder's report appears here once it has pushed a commit."
+          />
+        </div>,
+      ),
+    },
+    {
+      id: "gate",
+      label: "Gate",
+      ...badgeOf(artifactsFor(artifacts, "gate").length),
+      panel: panel(
+        <ArtifactPanel
+          artifacts={artifactsFor(artifacts, "gate")}
+          empty="checks.sh runs after every build; its result appears here."
+        />,
+      ),
+    },
+    {
+      id: "reviews",
+      label: "Reviews",
+      ...badgeOf(artifactsFor(artifacts, "reviews").length),
+      panel: panel(
+        <ArtifactPanel
+          artifacts={artifactsFor(artifacts, "reviews")}
+          empty="Reviews start once the gate passes; each reviewer writes one verdict here."
+        />,
+      ),
+    },
+    {
+      id: "cost",
+      label: "Cost",
+      badge: formatUsd(totalCost),
+      panel: <div className="gutter-x py-6">{<RunTable runs={runs} />}</div>,
+    },
+  ]
 
   return (
     <PageContainer>
@@ -140,7 +261,6 @@ export default async function JobPage({ params }: Params) {
         eyebrow={
           <>
             <StageBadge stage={stage} />
-            {job.risk ? <RiskBadge risk={job.risk} /> : null}
             {job.isSample ? <SampleBadge /> : null}
           </>
         }
@@ -150,16 +270,32 @@ export default async function JobPage({ params }: Params) {
           </>
         }
         actions={
-          <Button asChild variant="outline" size="sm">
-            <IntentLink href={`/replay/${job.slug ?? ""}` as Route}>
-              <PlayCircle aria-hidden />
-              Replay this job
-            </IntentLink>
-          </Button>
+          <>
+            <CopyButton what="id" value={job.slug ?? ""} label="Copy job ID" />
+            <CopyButton what="link" label="Copy link to this job" />
+            <Button asChild variant="outline" size="sm">
+              <IntentLink href={`/replay/${job.slug ?? ""}` as Route}>
+                <PlayCircle aria-hidden />
+                Replay this job
+              </IntentLink>
+            </Button>
+          </>
         }
       />
       {ask && job.updatedAt ? (
-        <WaitingPanel ask={ask} since={toIso(job.updatedAt)} now={now} />
+        <WaitingPanel
+          ask={ask}
+          since={toIso(job.updatedAt)}
+          now={now}
+          action={
+            <NextStep
+              ask={ask}
+              prUrl={job.prUrl}
+              issueUrl={job.issueUrl}
+              isSample={job.isSample === true}
+            />
+          }
+        />
       ) : null}
       {job.stage === "queued" && queuedAt ? (
         <QueuedPanel notice={queueNotice(await getQueueState())} since={queuedAt} now={now} />
@@ -175,6 +311,14 @@ export default async function JobPage({ params }: Params) {
               Details
             </h2>
             <dl className="mt-2 divide-y">
+              <Fact label="Status">{status}</Fact>
+              <Fact label="Risk">
+                {job.risk ? (
+                  <RiskBadge risk={job.risk} />
+                ) : (
+                  <span className="text-text-muted">Not set yet</span>
+                )}
+              </Fact>
               <Fact label="Round">
                 <span className="font-mono tabular-nums">
                   {job.round} of {job.maxRounds}
@@ -208,14 +352,16 @@ export default async function JobPage({ params }: Params) {
                   isSample={job.isSample === true}
                 />
               </Fact>
-              {job.previewUrl ? (
-                <Fact label="Preview">
+              <Fact label="Preview">
+                {job.previewUrl ? (
                   <ExternalFact href={job.previewUrl}>
                     <Globe aria-hidden className="size-3.5" />
                     Deploy
                   </ExternalFact>
-                </Fact>
-              ) : null}
+                ) : (
+                  <span className="text-text-muted">No deploy yet</span>
+                )}
+              </Fact>
               {job.issueUrl && !job.isSample ? (
                 <Fact label="Issue">
                   <ExternalFact href={job.issueUrl}>#{job.issueNumber}</ExternalFact>
@@ -225,24 +371,8 @@ export default async function JobPage({ params }: Params) {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-col xl:col-start-1 xl:row-start-1">
-          <Section
-            title="Timeline"
-            titleId="timeline"
-            tourId="job"
-            description="Every stage change, with the artifact behind it. Summaries first; expand for the rest."
-          >
-            <div className="max-w-4xl">
-              <JobStory rounds={story} />
-            </div>
-          </Section>
-          <Section
-            title="Agent runs"
-            titleId="runs"
-            description="Model, tokens, cost and duration of every run."
-          >
-            <RunTable runs={runs} />
-          </Section>
+        <div className="flex min-w-0 flex-col xl:col-start-1 xl:row-start-1" data-tour="job">
+          <JobTabs tabs={tabs} initial={initialTab} />
         </div>
       </div>
     </PageContainer>

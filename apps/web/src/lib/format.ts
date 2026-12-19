@@ -55,3 +55,24 @@ export function ageLabel(stage: string, finished: boolean): string {
   if (stage === "needs_human" || stage === "needs_info") return "Open for"
   return "Running for"
 }
+
+/** How long ago something happened, in its largest unit: "just now", "5m ago", "3h ago". */
+export function formatAgo(iso: string, now: Date): string {
+  const s = Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 1000))
+  if (s < MINUTE) return "just now"
+  if (s < HOUR) return `${String(Math.floor(s / MINUTE))}m ago`
+  if (s < DAY) return `${String(Math.floor(s / HOUR))}h ago`
+  return `${String(Math.floor(s / DAY))}d ago`
+}
+
+const EXACT = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  hour12: false,
+  timeZone: "UTC",
+})
+
+/** The exact moment, for the tooltip behind a relative time: "Dec 19, 2026, 21:06 UTC". */
+export function formatExact(iso: string): string {
+  return `${EXACT.format(new Date(iso))} UTC`
+}

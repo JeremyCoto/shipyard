@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react"
+import type { ReactNode } from "react"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
 import { WAITING_LABEL, WAITING_OPTIONS, type WaitingAsk } from "@/lib/waiting"
 import { InlineCode } from "./inline-code"
@@ -14,9 +15,11 @@ interface WaitingPanelProps {
   /** When the job stopped, and the time to measure the wait against. */
   since: string
   now: Date
+  /** The one thing to do next, such as opening the pull request; shown under the question. */
+  action?: ReactNode
 }
 
-export function WaitingPanel({ ask, since, now }: WaitingPanelProps) {
+export function WaitingPanel({ ask, since, now, action }: WaitingPanelProps) {
   return (
     <section
       aria-labelledby={TITLE_ID}
@@ -48,6 +51,7 @@ export function WaitingPanel({ ask, since, now }: WaitingPanelProps) {
             <span className="font-medium text-text">Why: </span>
             <InlineCode text={ask.reason} />
           </p>
+          {action ? <div className="flex flex-wrap items-center gap-2 pt-1">{action}</div> : null}
         </div>
         <div className="flex flex-col gap-2">
           <h3 className="text-caption font-medium tracking-wide text-text-muted uppercase">

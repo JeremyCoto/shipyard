@@ -1,6 +1,9 @@
+import { ARTIFACT_KINDS } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
 import {
   artifactHeadline,
+  artifactsFor,
+  TAB_KINDS,
   buildStory,
   toArtifactViews,
   toRunRows,
@@ -155,5 +158,35 @@ describe("buildStory", () => {
 
   it("is empty for a job with no history", () => {
     expect(buildStory([], [])).toEqual([])
+  })
+})
+
+describe("job tabs", () => {
+  it("puts every artifact kind in exactly one tab", () => {
+    const placed = Object.values(TAB_KINDS).flat()
+    expect(placed.toSorted()).toEqual([...ARTIFACT_KINDS].toSorted())
+    expect(new Set(placed).size).toBe(placed.length)
+  })
+
+  it("keeps a tab to its own kinds, in their order", () => {
+    const view = (id: string, kind: ArtifactView["kind"]): ArtifactView => ({
+      id,
+      round: 1,
+      kind,
+      content: "",
+      summary: [],
+      headline: null,
+      at: "2026-01-01T10:00:00Z",
+    })
+    const all = [
+      view("i", "intake"),
+      view("b", "build"),
+      view("c", "review_code"),
+      view("s", "spec"),
+    ]
+    expect(artifactsFor(all, "spec").map((a) => a.id)).toEqual(["i", "s"])
+    expect(artifactsFor(all, "diff").map((a) => a.id)).toEqual(["b"])
+    expect(artifactsFor(all, "reviews").map((a) => a.id)).toEqual(["c"])
+    expect(artifactsFor(all, "gate")).toEqual([])
   })
 })
