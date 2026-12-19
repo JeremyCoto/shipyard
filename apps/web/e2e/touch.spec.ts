@@ -73,6 +73,14 @@ test.describe("phone navigation", () => {
       await page.keyboard.press("Tab")
       expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true)
     }
+    // A tooltip on the focused row is the top layer: Escape closes it first (WCAG 1.4.13),
+    // then the menu. Let any tooltip finish opening so the order is deterministic.
+    await page.waitForTimeout(500)
+    if (await page.getByRole("tooltip").isVisible()) {
+      await page.keyboard.press("Escape")
+      await expect(page.getByRole("tooltip")).toBeHidden()
+      await expect(panel).toBeVisible()
+    }
     await page.keyboard.press("Escape")
     await expect(panel).toBeHidden()
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeFocused()
