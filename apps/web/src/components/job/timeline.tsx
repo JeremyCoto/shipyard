@@ -27,19 +27,19 @@ export function Timeline({ entries, reached = entries.length }: TimelineProps) {
           <li
             key={entry.id}
             aria-current={i === reached - 1 && reached < entries.length ? "step" : undefined}
-            className="relative transition-opacity duration-300"
+            className="relative transition-opacity duration-200"
           >
             <span
               aria-hidden
               className={cn(
-                "absolute top-1 -left-[calc(1.25rem+0.375rem+0.5px)] size-3 rounded-full border-2 bg-bg transition-colors duration-300",
+                "absolute top-1 -left-[calc(1.25rem+0.375rem+0.5px)] size-3 rounded-full border-2 bg-bg transition-colors duration-200",
                 upcoming ? "border-(--hairline-strong) text-text-faint" : TONE_CLASS[entry.tone],
               )}
             />
             <div className="flex flex-wrap items-baseline gap-x-2">
               <p
                 className={cn(
-                  "text-label font-medium transition-colors duration-300",
+                  "text-label font-medium transition-colors duration-200",
                   upcoming ? "text-text-faint" : "text-text",
                 )}
               >

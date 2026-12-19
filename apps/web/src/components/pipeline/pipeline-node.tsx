@@ -74,7 +74,7 @@ export function PipelineNode({
       onPointerEnter={onIntent}
       onFocus={onIntent}
       className={cn(
-        "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 text-left transition-[background-color,border-color,box-shadow] duration-300",
+        "relative flex touch-target w-full flex-col gap-2 rounded-lg border px-3 text-left transition-[background-color,border-color,box-shadow] duration-200",
         compact ? "min-h-11 justify-center py-2" : "py-3",
         "hover:border-text-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         NODE_TONE[state.tone],

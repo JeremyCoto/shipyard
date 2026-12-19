@@ -12,11 +12,11 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),black_10%)]",
         outline:
-          "border-(--hairline-strong) bg-white/[0.03] text-text hover:bg-white/[0.07] aria-expanded:bg-white/[0.07]",
+          "border-(--hairline-strong) bg-white/[0.03] text-text hover:bg-white/[0.06] active:bg-white/[0.08] aria-expanded:bg-white/[0.06]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "text-text-muted hover:bg-white/[0.06] hover:text-text aria-expanded:bg-white/[0.06] aria-expanded:text-text",
+          "text-text-muted hover:bg-(--hover-tint) hover:text-text active:bg-(--press-tint) aria-expanded:bg-(--hover-tint) aria-expanded:text-text",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
