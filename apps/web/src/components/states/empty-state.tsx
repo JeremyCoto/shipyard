@@ -2,6 +2,8 @@ import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 interface EmptyStateProps {
+  /** The title's heading level: 1 when the state is the whole page, 2 or 3 inside one. */
+  headingLevel?: 1 | 2 | 3
   icon: LucideIcon
   title: string
   /** What will happen here, and what the visitor can do now. */
@@ -17,7 +19,9 @@ export function EmptyState({
   description,
   action,
   variant = "boxed",
+  headingLevel = 3,
 }: EmptyStateProps) {
+  const Heading = `h${String(headingLevel)}` as "h1" | "h2" | "h3"
   if (variant === "inline") {
     return (
       <div className="flex items-start gap-4 py-2">
@@ -26,7 +30,7 @@ export function EmptyState({
         </span>
         <div className="flex min-w-0 flex-col items-start gap-3">
           <div className="flex flex-col gap-1">
-            <h3 className="text-label font-semibold text-text">{title}</h3>
+            <Heading className="text-label font-semibold text-text">{title}</Heading>
             <p className="text-label text-pretty text-text-muted">{description}</p>
           </div>
           {action}
@@ -40,7 +44,7 @@ export function EmptyState({
         <Icon aria-hidden className="size-6" />
       </span>
       <div className="flex flex-col gap-1">
-        <h3 className="text-headline text-text">{title}</h3>
+        <Heading className="text-headline text-text">{title}</Heading>
         <p className="max-w-sm text-body text-pretty text-text-muted">{description}</p>
       </div>
       {action}
