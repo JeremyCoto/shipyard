@@ -1,6 +1,14 @@
 import { STAGES, type Stage } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
-import { elapsedSeconds, formatDuration, formatPercent, formatUsd, shortSha } from "../format"
+import {
+  elapsedSeconds,
+  formatAgo,
+  formatDuration,
+  formatExact,
+  formatPercent,
+  formatUsd,
+  shortSha,
+} from "../format"
 import { METRIC_FORMATTERS } from "../metric-format"
 import { nodeOf, pipelineState } from "../pipeline"
 import {
@@ -216,5 +224,25 @@ describe("format", () => {
     expect(METRIC_FORMATTERS.usd(0.5)).toBe("$0.50")
     expect(METRIC_FORMATTERS.duration(1500)).toBe("25m")
     expect(METRIC_FORMATTERS.duration(4500)).toBe("1h 15m")
+  })
+})
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-19T12:00:00Z")
+  it("says how long ago, in the largest unit", () => {
+    expect(formatAgo("2026-12-19T11:59:30Z", now)).toBe("just now")
+    expect(formatAgo("2026-12-19T11:55:00Z", now)).toBe("5m ago")
+    expect(formatAgo("2026-12-19T09:00:00Z", now)).toBe("3h ago")
+    expect(formatAgo("2026-12-16T12:00:00Z", now)).toBe("3d ago")
+  })
+
+  it("never reads a future moment as negative", () => {
+    expect(formatAgo("2026-12-19T12:05:00Z", now)).toBe("just now")
+  })
+})
+
+describe("formatExact", () => {
+  it("gives the exact moment in UTC", () => {
+    expect(formatExact("2026-12-19T21:06:00Z")).toBe("Dec 19, 2026, 21:06 UTC")
   })
 })

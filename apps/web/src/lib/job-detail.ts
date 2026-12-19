@@ -149,3 +149,18 @@ export function toRunRows(rows: readonly RunSourceRow[]): RunRow[] {
     runUrl: r.githubRunUrl,
   }))
 }
+
+/** Which tab each artifact belongs to. */
+export const TAB_KINDS = {
+  spec: ["intake", "spec", "rejection"],
+  diff: ["build"],
+  gate: ["checks", "merge_checks"],
+  reviews: ["review_code", "review_security", "review_ux", "review_ui", "decision", "feedback"],
+} as const satisfies Record<string, readonly ArtifactKind[]>
+
+export type ArtifactTab = keyof typeof TAB_KINDS
+
+export function artifactsFor(artifacts: readonly ArtifactView[], tab: ArtifactTab): ArtifactView[] {
+  const kinds: readonly ArtifactKind[] = TAB_KINDS[tab]
+  return artifacts.filter((a) => kinds.includes(a.kind))
+}
