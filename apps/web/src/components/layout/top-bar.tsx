@@ -87,6 +87,7 @@ export function TopBar({ sidebarId, collapsed, onToggleSidebar, onOpenDrawer }: 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <LiveUpdates />
         <SearchTrigger variant="field" className="hidden lg:flex" />
+        <SearchTrigger variant="icon" className="lg:hidden" />
         {/* Phones: the menu sits top right, where the drawer slides in from. */}
         <button
           type="button"

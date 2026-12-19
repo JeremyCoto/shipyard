@@ -82,3 +82,34 @@ export const STATIC_ENTRIES: readonly SearchEntry[] = [
     ...(link.kind === "source" ? { external: true, disabled: link.href === null } : {}),
   })),
 ]
+
+/** What the palette can do besides opening a page, each with the keys that do it anywhere. */
+export const ACTION_ENTRIES: readonly SearchEntry[] = [
+  {
+    id: "action-toggle-sidebar",
+    group: "Actions",
+    title: "Toggle the sidebar",
+    hint: "Show or hide the navigation",
+    href: "",
+    keywords: ["sidebar", "navigation", "collapse", "expand"],
+    action: "toggle-sidebar",
+    shortcut: ["⌘", "B"],
+  },
+  {
+    id: "action-copy-link",
+    group: "Actions",
+    title: "Copy link to this page",
+    hint: "With its filters, tab or step",
+    href: "",
+    keywords: ["copy", "share", "url", "link"],
+    action: "copy-link",
+  },
+  {
+    id: "action-show-samples",
+    group: "Actions",
+    title: "Show sample jobs on the board",
+    hint: "Seed examples, never counted in metrics",
+    href: "/board?samples=1",
+    keywords: ["sample", "seed", "examples"],
+  },
+]

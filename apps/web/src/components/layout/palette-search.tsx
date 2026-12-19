@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CircleDot, Columns3, FileText } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CircleDot, Clock, Columns3, FileText, Zap } from "lucide-react"
 import { useEffect, useMemo, useState, type ComponentType } from "react"
 import { z } from "zod"
 import {
@@ -12,8 +12,10 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command"
+import { Kbd } from "@/components/ui/kbd"
+import { parseRecents, RECENTS_KEY, type RecentPick } from "@/lib/recents"
 import { SEARCH_GROUPS, searchEntries, type SearchEntry, type SearchGroup } from "@/lib/search"
-import { STATIC_ENTRIES } from "@/lib/search-entries"
+import { ACTION_ENTRIES, STATIC_ENTRIES } from "@/lib/search-entries"
 
 const SEARCH_URL = "/api/search"
 
@@ -95,16 +97,43 @@ const GROUP_ICON: Record<SearchGroup, ComponentType<{ className?: string }>> = {
   Pages: ArrowRight,
   Stages: Columns3,
   Docs: FileText,
+  Actions: Zap,
+}
+
+/** The picks remembered on this device, read once when the palette opens. */
+function useRecents(): readonly RecentPick[] {
+  const [recents] = useState<readonly RecentPick[]>(() => {
+    try {
+      return parseRecents(window.localStorage.getItem(RECENTS_KEY))
+    } catch {
+      return []
+    }
+  })
+  return recents
+}
+
+function recentEntry(pick: RecentPick): SearchEntry {
+  return {
+    id: `recent-${pick.id}`,
+    group: "Jobs",
+    title: pick.title,
+    hint: "Recent",
+    href: pick.href,
+    keywords: [],
+    ...(pick.number === undefined ? {} : { number: pick.number }),
+  }
 }
 
 /** The palette's body: one input, results grouped and ranked by `searchEntries`. */
 export function PaletteSearch({ onPick }: { onPick: (entry: SearchEntry) => void }) {
   const [query, setQuery] = useState("")
   const index = useSearchIndex()
+  const recents = useRecents()
   const sections = useMemo(
-    () => searchEntries(query, [...index.entries, ...STATIC_ENTRIES]),
+    () => searchEntries(query, [...index.entries, ...STATIC_ENTRIES, ...ACTION_ENTRIES]),
     [query, index.entries],
   )
+  const showRecents = query.trim() === "" && recents.length > 0
   const hasJobs = sections.some((s) => s.group === "Jobs")
 
   return (
@@ -133,6 +162,27 @@ export function PaletteSearch({ onPick }: { onPick: (entry: SearchEntry) => void
             </span>
           </CommandEmpty>
         )}
+        {showRecents ? (
+          <CommandGroup heading="Recent">
+            {recents.map((pick) => (
+              <CommandItem
+                key={`recent-${pick.id}`}
+                value={`recent-${pick.id}`}
+                onSelect={() => {
+                  onPick(recentEntry(pick))
+                }}
+              >
+                <Clock aria-hidden />
+                <span className="min-w-0 truncate">
+                  {pick.number === undefined ? null : (
+                    <span className="mr-1 font-mono text-text-muted">#{pick.number}</span>
+                  )}
+                  {pick.title}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ) : null}
         {sections.map((section) => {
           const Icon = GROUP_ICON[section.group]
           return (
@@ -153,13 +203,40 @@ export function PaletteSearch({ onPick }: { onPick: (entry: SearchEntry) => void
                     )}
                     {entry.title}
                   </span>
-                  <CommandShortcut className="max-w-[45%] truncate">{entry.hint}</CommandShortcut>
+                  <CommandShortcut className="flex max-w-[45%] items-center gap-2 truncate">
+                    <span className="truncate">{entry.hint}</span>
+                    {entry.shortcut ? (
+                      <span className="flex shrink-0 items-center gap-1">
+                        {entry.shortcut.map((key) => (
+                          <Kbd key={key}>{key}</Kbd>
+                        ))}
+                      </span>
+                    ) : null}
+                  </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
           )
         })}
       </CommandList>
+      <div
+        aria-hidden
+        className="flex items-center gap-4 border-t px-4 py-2 text-footnote text-text-faint pointer-coarse:hidden"
+      >
+        <span className="flex items-center gap-1">
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd>
+          move
+        </span>
+        <span className="flex items-center gap-1">
+          <Kbd>↵</Kbd>
+          open
+        </span>
+        <span className="flex items-center gap-1">
+          <Kbd>esc</Kbd>
+          close
+        </span>
+      </div>
     </Command>
   )
 }

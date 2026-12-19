@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { scoreEntry, searchEntries, type SearchEntry } from "../search"
+import { nearWord, scoreEntry, searchEntries, type SearchEntry } from "../search"
 
 const job = (number: number, title: string, keywords: string[] = []): SearchEntry => ({
   id: `job-${String(number)}`,
@@ -96,5 +96,26 @@ describe("searchEntries", () => {
 
   it("keeps substring matches for longer words inside titles", () => {
     expect(titles("eyboa")).toEqual(["Jobs:Add keyboard shortcuts"])
+  })
+})
+
+describe("one typo", () => {
+  it("forgives one slip in a longer word", () => {
+    expect(nearWord("shortcts", "shortcuts")).toBe(true)
+    expect(nearWord("keybaord", "keyboard")).toBe(true)
+    expect(nearWord("buttin", "button")).toBe(true)
+    expect(nearWord("timerr", "timer")).toBe(true)
+  })
+
+  it("keeps short words and real differences apart", () => {
+    expect(nearWord("stats", "spec")).toBe(false)
+    expect(nearWord("spec", "spek")).toBe(false)
+    expect(nearWord("shortcts", "short")).toBe(false)
+    expect(nearWord("keyboard", "weekly")).toBe(false)
+  })
+
+  it("finds a job through a typo, after every exact match", () => {
+    expect(titles("keyboard shortcts")).toEqual(["Jobs:Add keyboard shortcuts"])
+    expect(titles("stats")).not.toContain("Stages:Spec")
   })
 })

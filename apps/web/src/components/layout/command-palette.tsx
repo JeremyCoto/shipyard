@@ -15,7 +15,8 @@ import {
 import { CommandDialog } from "@/components/ui/command"
 import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
 import { isModShortcut } from "@/lib/keyboard"
-import type { SearchEntry } from "@/lib/search"
+import { parseRecents, RECENTS_KEY, rememberPick } from "@/lib/recents"
+import type { PaletteAction, SearchEntry } from "@/lib/search"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 import { PaletteSearch, warmSearchIndex } from "./palette-search"
@@ -33,6 +34,14 @@ function usePalette(): PaletteContext {
   const value = useContext(Context)
   if (!value) throw new Error("usePalette must be used inside CommandPaletteProvider")
   return value
+}
+
+/** The event the shell listens to for "Toggle the sidebar". */
+export const TOGGLE_SIDEBAR_EVENT = "shipyard:toggle-sidebar"
+
+function runAction(action: PaletteAction) {
+  if (action === "toggle-sidebar") window.dispatchEvent(new Event(TOGGLE_SIDEBAR_EVENT))
+  else void navigator.clipboard.writeText(window.location.href).catch(() => undefined)
 }
 
 /** Owns the palette: ⌘K / Ctrl+K toggles it from anywhere, triggers open it. */
@@ -72,8 +81,24 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   const pick = useCallback(
     (entry: SearchEntry) => {
-      if (entry.disabled === true || entry.href === "") return
+      if (entry.disabled === true) return
+      if (entry.action) {
+        setOpen(false)
+        runAction(entry.action)
+        return
+      }
+      if (entry.href === "") return
       setOpen(false)
+      try {
+        window.localStorage.setItem(
+          RECENTS_KEY,
+          JSON.stringify(
+            rememberPick(parseRecents(window.localStorage.getItem(RECENTS_KEY)), entry),
+          ),
+        )
+      } catch {
+        // Private browsing can refuse storage; the palette works without recents.
+      }
       if (entry.external === true) window.open(entry.href, "_blank", "noopener,noreferrer")
       else router.push(entry.href as Route)
     },
@@ -106,14 +131,37 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 }
 
 interface SearchTriggerProps {
-  /** "row" sits in the sidebar list; "field" looks like a search input in the top bar. */
-  variant: "row" | "field"
+  /**
+   * "row" sits in the sidebar list; "field" looks like a search input in the top bar; "icon" is
+   * the top bar's button on phones and tablets.
+   */
+  variant: "row" | "field" | "icon"
   className?: string
 }
 
 export function SearchTrigger({ variant, className }: SearchTriggerProps) {
   const { open, ready } = usePalette()
   const isRow = variant === "row"
+  if (variant === "icon") {
+    return (
+      <button
+        type="button"
+        onClick={open}
+        onPointerEnter={warmSearchIndex}
+        onFocus={warmSearchIndex}
+        data-palette-trigger={variant}
+        data-ready={ready ? "true" : undefined}
+        aria-label="Search"
+        aria-keyshortcuts="Meta+K Control+K"
+        className={cn(
+          "flex size-9 touch-target pressable items-center justify-center rounded-lg text-text-muted hover:bg-(--hover-tint) hover:text-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",
+          className,
+        )}
+      >
+        <Search aria-hidden className="size-5" />
+      </button>
+    )
+  }
   return (
     <button
       type="button"
