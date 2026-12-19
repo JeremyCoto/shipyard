@@ -109,13 +109,25 @@ test.describe("job page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Persist completed pomodoros per day",
     )
-    await expect(page.getByRole("heading", { name: "Round 2" })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Gate checks" }).first()).toBeVisible()
+    const tabs = page.getByRole("tablist", { name: "Job sections" })
+    // Two gate runs, one per round, each open in full with its header as a table.
+    await tabs.getByRole("tab", { name: /Gate/ }).click()
+    const gate = page.getByRole("tabpanel", { name: /Gate/ })
+    await expect(gate.getByRole("heading", { name: "Round 2" })).toBeVisible()
+    await expect(gate.getByRole("heading", { name: "Gate checks" })).toHaveCount(2)
+    await expect(gate.getByRole("term").filter({ hasText: "GATE" }).first()).toBeVisible()
+    await tabs.getByRole("tab", { name: /Cost/ }).click()
     const runs = page.getByRole("region", { name: "Agent runs" })
     await expect(runs.getByRole("row")).toHaveCount(11)
     await expect(runs.getByRole("row", { name: /Total/ })).toContainText("$1.15")
-    await page.getByText("Full artifact").first().click()
-    await expect(page.getByText("DECISION: ACCEPT").first()).toBeVisible()
+    await tabs.getByRole("tab", { name: /Spec/ }).click()
+    await expect(
+      page
+        .getByRole("tabpanel", { name: /Spec/ })
+        .getByRole("definition")
+        .filter({ hasText: "ACCEPT" })
+        .first(),
+    ).toBeVisible()
     await expectNoAxeViolations(page)
   })
 
@@ -131,7 +143,7 @@ test.describe("replay", () => {
     await page.goto(`/replay/${MERGED_JOB}`)
     const position = page.getByRole("slider", { name: "Replay position" })
     await expect(position).toHaveValue("0")
-    await page.getByRole("button", { name: "16x" }).click()
+    await page.getByRole("button", { name: "4x" }).click()
     await page.getByRole("button", { name: "Play" }).click()
     await expect(page.getByRole("button", { name: "Play again" })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/Step 13 of 13/)).toBeVisible()
@@ -185,9 +197,10 @@ test.describe("polish", () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/jobs/${MERGED_JOB}`)
     const repo = page.getByRole("link", { name: /JeremyCoto\/shipyard-playground/ })
-    await expect(repo).toHaveAttribute("title", "JeremyCoto/shipyard-playground")
     await expect(repo).toHaveAttribute("href", "https://github.com/JeremyCoto/shipyard-playground")
     expect((await repo.boundingBox())?.height).toBeLessThanOrEqual(24)
+    await repo.hover()
+    await expect(page.getByRole("tooltip")).toHaveText("JeremyCoto/shipyard-playground")
   })
 
   test("the replay shows the whole timeline up front and lights it as it plays", async ({

@@ -7,6 +7,7 @@ const PAGES = {
   overview: "/",
   board: "/board",
   job: "/jobs/907-sign-in-with-github",
+  waiting: "/waiting",
   replay: "/replay/903-persist-completed-pomodoros-per",
   architecture: "/architecture",
   usage: "/docs/usage",
