@@ -94,109 +94,105 @@ Todas las páginas comparten el mismo marco:
 
 ### Overview — `/`
 
-- **Qué haces:** lee el título, haz clic en una etapa del diagrama (por ejemplo **Needs
-  human**), prueba **Watch a replay** y pulsa **Take the tour · 1 min** para el recorrido
-  guiado.
-- **Qué debes ver:** la página está hecha de franjas a todo el ancho separadas por líneas finas,
-  sin tarjetas grandes:
-  - arriba, el título con los botones **Watch a replay** y **Open the live board** justo debajo
-    del texto, junto a **Take the tour**; a la derecha, **At a glance**: **In flight** (jobs en
-    curso), **Waiting on a person** con su desglose (por ejemplo "1 decision · 1 missing info",
-    en rojo si hay alguno), **Merged** y el último movimiento, con un enlace al job. Se
-    actualiza solo;
-  - **The line right now**: el diagrama del pipeline sobre un fondo de puntos, con un número en
-    cada etapa;
-  - **Results from real jobs**: el estado vacío "No real jobs yet" y, en una sola fila, lo que
-    medirá cada métrica;
-  - abajo, dos columnas: a la izquierda **Recent jobs** como lista de filas (todos con el badge
-    **Sample**); a la derecha **Waiting on a person**: cada job que espera, con lo que pregunta
-    ("Asks:" o "Asks the author:"), y **How it works** en cuatro pasos.
+- **Qué haces:** lee el titular, pasa el cursor por un punto de **The line**, haz clic en una
+  métrica (por ejemplo **Waiting on a person**) y pulsa **Take the tour · 1 min**.
+- **Qué debes ver:**
+  - a la izquierda, el titular con **Watch a replay**, **Open the live board** y **Take the
+    tour**;
+  - a la derecha, **The line**: siete paradas (Intake → Merge) con un punto por cada job en
+    curso. Al pasar el cursor, el punto dice qué job es, en qué etapa está y desde hace cuánto;
+    al hacer clic abre el job. Debajo, **Last move** con el último cambio;
+  - una franja con cuatro números: **In flight**, **Waiting on a person** (con su desglose, por
+    ejemplo "1 decision · 1 missing info"), **Merged** y **Spend** (el gasto contra el tope de
+    5 USD). Los tres primeros son enlaces: llevan al board filtrado o a la bandeja **Waiting**;
+  - **Results from real jobs**: "No real jobs yet" mientras no haya jobs reales terminados;
+  - abajo, **Recent jobs**, la lista **Waiting on a person** con lo que pregunta cada job y
+    **How it works** en cuatro pasos.
 - **Nombres:** **Needs human** es la etapa donde el approver pide una decisión; **Needs info**
-  es cuando intake le pregunta algo al autor del issue. **Waiting on a person** es la suma de
-  las dos, y por eso su número es el de ambas etapas juntas.
-- **Qué significa:** las métricas solo cuentan jobs reales, nunca las muestras. Por eso, hasta
-  que la fábrica procese su primer issue real (Fase 6), no hay números que mostrar. Mostrarlos
-  con datos de ejemplo sería engañar.
+  es cuando intake le pregunta algo al autor. **Waiting on a person** suma las dos.
+- **Qué significa:** las métricas de resultados cuentan solo jobs reales, nunca las muestras.
 
 ### Board — `/board`
 
-- **Qué haces:** haz clic en una etapa del pipeline para filtrar y otra vez para quitar el
-  filtro. Prueba los filtros **Risk**, **Surface** y **Outcome** de la barra de herramientas,
-  busca `#905` y pasa el cursor por el nombre de una columna para leer qué hace esa etapa.
+- **Qué haces:** haz clic en una etapa del pipeline para filtrar (y otra vez para quitarlo).
+  Pasa el cursor por una etapa: las tarjetas de las otras columnas se atenúan. Luego prueba el
+  teclado: `j` y `k` recorren las tarjetas, `Enter` abre la elegida, `/` lleva a la búsqueda y
+  `Esc` limpia todos los filtros.
 - **Qué debes ver:**
-  - el pipeline como una franja a todo el ancho; en pantallas de 1440 px cabe entero y no hay
-    flechas. Si la ventana es más angosta, aparecen las flechas ‹ › junto al título
-    **Pipeline**, nunca encima de una etapa;
-  - debajo, una sola fila con la búsqueda, los filtros y **Show sample jobs**; luego una línea
-    "Empty right now: Spec · Build · Gate · Approve" con las etapas sin jobs (cada nombre se
-    puede pulsar y tiene su explicación al pasar el cursor) y el texto "Showing 8 of 8 jobs";
-  - solo las etapas con jobs como columnas, repartidas en todo el ancho y separadas por líneas
-    finas. Si eliges una etapa vacía, el board lo dice ("Nothing in Spec right now") y ofrece
-    **Show every stage**;
-  - **#905** en **Intake** con el badge **Needs info** y la línea "Asks the author: …" con la
-    pregunta. **Needs human** se resalta en rojo y su tarjeta (**#907**) dice "Asks: …" con la
-    pregunta para la persona. La URL cambia con cada filtro;
-  - en el celular, el pipeline es una franja que se desliza de lado, solo queda visible la
-    búsqueda y los filtros Risk, Surface, Outcome y Show sample jobs se abren con el botón
-    **Filters**, que muestra cuántos hay activos. El primer job se ve sin bajar.
-- **Qué significa:** el board es el estado real de la base de datos. Como los filtros viven en
-  la URL, puedes compartir una vista filtrada. Si las columnas no caben, se desplazan de lado
-  dentro de su propia zona (con las flechas de la barra) y la página nunca se corta.
+  - el pipeline a todo el ancho, con el lazo ámbar "back to Builder on a fail or changes · up to
+    3 rounds";
+  - una barra con la búsqueda, los filtros **Risk**, **Surface** y **Outcome** como píldoras (la
+    que está activa se resalta y tiene su propia ✕) y el interruptor **Show sample jobs**;
+  - la línea "Empty right now: Spec · Build · Gate · Approve", los atajos `j k move · ↵ open ·
+esc clear` y cuántos jobs se muestran;
+  - solo las etapas con jobs como columnas. **#905** en **Intake** con **Needs info** y "Asks the
+    author: …"; **#907** en **Needs human**, en rojo, con "Asks: …". Al pasar el cursor por esa
+    línea se lee la pregunta completa;
+  - en el celular, solo la búsqueda queda visible y el resto de filtros se abre con
+    **Filters**. El primer job se ve sin bajar.
+- **Qué significa:** el board es el estado real de la base de datos. Los filtros viven en la
+  URL, así que una vista filtrada se puede compartir.
 
 ### Job — `/jobs/<slug>` (por ejemplo `/jobs/907-sign-in-with-github`)
 
-- **Qué haces:** abre una tarjeta del board. Expande **Full artifact** en cualquier documento y
-  revisa la tabla **Agent runs**.
+- **Qué haces:** abre una tarjeta del board. Recorre las pestañas con el ratón o con las
+  flechas del teclado, copia el id o el enlace con los dos botones junto a **Replay this job**
+  y pasa el cursor (o el foco con `Tab`) por una hora de la línea de tiempo.
 - **Qué debes ver:**
-  - arriba, en una línea, la etapa, el riesgo, el badge Sample y el título del issue;
-  - si el job espera a alguien (**#907** o **#905**), justo debajo un bloque rojo **Waiting on a
-    person**: cuánto tiempo lleva esperando, la pregunta concreta en grande, el **Why** (por qué
-    lo decidió así la política) y, a la derecha, **What a person can do** con las opciones
+  - arriba, la etapa, el badge Sample y el título;
+  - si el job espera a alguien (**#907** o **#905**), un bloque rojo **Waiting on a person**: la
+    pregunta concreta, el **Why**, la acción principal y, a la derecha, **What a person can do**
     (Approve, Ask for changes con `/factory feedback …`, Reject con `/factory reject …`);
-  - al centro, **Timeline**: una sola línea de tiempo por ronda donde cada cambio de etapa va
-    seguido del artefacto que lo justificó, con su resumen primero;
-  - a la derecha, **Details**, una columna fija mientras bajas: ronda, costo, tokens, duración,
-    superficies, autor, repositorio (en una línea, como enlace a GitHub; si el nombre no cabe
-    se corta con "…" y el nombre completo aparece al pasar el cursor) y pull request (en el
-    celular aparece arriba). El pull request muestra su número (por ejemplo **#917 open**);
-    en las muestras no es un enlace, porque ese PR solo existe en los datos de ejemplo;
-  - al final, **Agent runs**: la tabla con el modelo, los tokens, el costo y la duración de cada
-    agente. La columna **Run** (enlace al run de GitHub Actions) aparece solo cuando existe ese
-    enlace, así que en las muestras no se muestra;
-  - cada revisor deja hallazgos propios de su especialidad: code (bugs y tests), security
-    (cookies, tokens, validación), UX (flujo, foco, estados) y UI (diseño y responsive).
-- **Qué significa:** cada decisión queda documentada y es auditable. **#907** escaló a un
-  humano porque toca autenticación, que es justo lo que el approver tiene prohibido aprobar
-  solo.
+  - las pestañas **Timeline**, **Spec**, **Diff**, **Gate**, **Reviews** y **Cost**, cada una
+    con su número. La pestaña elegida queda en la URL (`?tab=spec`), así que un enlace abre
+    justo esa parte;
+  - en **Timeline**, cada cambio de etapa con su hora relativa ("12m ago"); al pasar el cursor
+    aparece la hora exacta en UTC. Los artefactos se abren con un clic;
+  - en **Spec**, **Gate** y **Reviews**, cada artefacto completo: el encabezado (`DECISION`,
+    `RISK`, `GATE`…) como una tablita y después el texto;
+  - en **Cost**, la tabla **Agent runs** con el modelo, los tokens, el costo y la duración;
+  - a la derecha, **Details**, fijo mientras bajas: estado, riesgo, ronda, costo, tokens, tiempo,
+    superficies, autor, repositorio, pull request y preview.
+- **Qué significa:** cada decisión queda documentada y es auditable. **#907** escaló porque toca
+  autenticación, que el approver nunca aprueba solo.
+
+### Waiting — `/waiting`
+
+- **Qué haces:** abre **Waiting** en el sidebar. Recorre la lista con `j` y `k` y abre el job con
+  `Enter`.
+- **Qué debes ver:** a la izquierda, cada job que espera a una persona, el que lleva más tiempo
+  primero, con su motivo ("Needs info from the author", "Needs a decision" o "Needs a retry") y
+  cuánto lleva esperando. A la derecha, el elegido: la pregunta, por qué se detuvo, qué puede
+  hacer una persona y los botones **Open the job**, **Pull request** (en jobs reales) y
+  **Replay**. El elegido queda en la URL (`?job=…`). Si nadie espera, lo dice: "Nobody is
+  waiting".
+- **Qué significa:** es la bandeja de entrada de la persona que supervisa la fábrica.
 
 ### Replay — `/replay`
 
-- **Qué haces:** pulsa **Play**, cambia la velocidad (1x, 4x, 16x) y arrastra la barra a
-  cualquier paso.
-- **Qué debes ver:** una barra de controles fija arriba (Play, Restart, la barra de pasos y la
-  velocidad); debajo, el pipeline sobre el fondo de puntos y dos columnas. Desde antes de dar
-  Play ya ves todo lo que va a pasar en gris: a la izquierda la lista de artefactos que se van a
-  escribir, y a la derecha la línea de tiempo completa. Conforme avanza el replay, cada paso
-  se ilumina y cada artefacto se abre en el momento en que el agente lo escribió.
-- **Qué significa:** es la reproducción de un job grabado, sin llamar a ningún modelo ni gastar
-  API. `/replay` abre el job más instructivo; `/replay/<slug>` abre cualquier otro.
+- **Qué haces:** pulsa **Play** (o la barra espaciadora), cambia la velocidad (**1x**, **2x**,
+  **4x**) y avanza o retrocede paso a paso con `←` y `→`. Copia la URL en un paso cualquiera y
+  ábrela en otra pestaña.
+- **Qué debes ver:** la barra de controles fija arriba; debajo, el pipeline sobre el fondo de
+  puntos, la lista de artefactos (en gris los que faltan) y la línea de tiempo completa. Cada
+  paso se ilumina al llegar y cada artefacto se abre cuando su agente lo escribió. La URL lleva
+  el paso (`?step=7`) y un enlace compartido abre justo en ese momento.
+- **Qué significa:** es un job grabado reproducido sin llamar a ningún modelo ni gastar API.
 
 ### Architecture — `/architecture`
 
-- **Qué haces:** pasa el cursor (o toca) cada nodo del diagrama y recorre **One stage, end to
-  end** con **Next** o **Play**.
-- **Qué debes ver:** los tres planos (GitHub, control plane y data plane) como bandas con su
-  nombre a la izquierda y los nodos repartidos en todo el ancho, sobre el fondo de puntos. Las
-  líneas unen a los nodos que se comunican y llevan su etiqueta encima (signed webhooks, OIDC
-  runner calls, workflow_dispatch, Realtime changes, pg_cron sweep…). Al pasar el cursor por un
-  nodo, sus conexiones se encienden en azul con un flujo animado. Si el diagrama no cabe (por
-  ejemplo a 1024 px con el sidebar abierto) se desplaza de lado con las flechas junto a **The
-  system**; en el celular los planos se apilan y las conexiones aparecen como lista en **How
-  they talk**. Debajo, **What it does** en dos columnas: la responsabilidad de la caja
-  elegida a la izquierda y la leyenda de los planos a la derecha. Luego la secuencia de una
-  etapa en 7 pasos, las decisiones de arquitectura como lista con divisores y los créditos.
+- **Qué haces:** pasa el cursor (o el foco) por el nombre de un plano (**GitHub**, **Control
+  plane**, **Data plane**) y después por cada nodo. Recorre **One stage, end to end** con
+  **Next** o **Play**.
+- **Qué debes ver:** los tres planos como bandas con los nodos repartidos en todo el ancho. Al
+  señalar un plano, sus nodos quedan encendidos, los demás se atenúan y una línea arriba explica
+  su papel (por ejemplo "Data plane · The record: jobs, runs, artifacts and the event log…").
+  Al señalar un nodo, sus conexiones se encienden en violeta con un flujo animado y **What it
+  does** explica su responsabilidad. En el celular los planos se apilan y las conexiones salen
+  como lista en **How they talk**. Debajo, la secuencia de una etapa en 7 pasos, las decisiones
+  de arquitectura y los créditos.
 - **Qué significa:** es la explicación técnica para un ingeniero. Cada decisión enlaza a su
-  registro completo dentro de la app.
+  registro completo.
 
 ### Docs — `/docs/usage` y `/docs/decisions`
 
@@ -212,30 +208,32 @@ Todas las páginas comparten el mismo marco:
 
 ### Paleta de comandos — `⌘K` (o `Ctrl+K`)
 
-- **Qué haces:** escribe `905` y pulsa Enter (abre ese job); luego prueba `stats`, `outbox` o
-  `review`.
-- **Qué debes ver:** los resultados agrupados en **Jobs**, **Pages**, **Stages** y **Docs**. Un
-  número de issue o un título exacto aparece primero; `stats` encuentra solo #904 y #905, y
-  `outbox` encuentra la decisión de arquitectura del outbox. Si nada coincide, lo dice y sugiere
-  qué escribir.
-- **Qué significa:** se puede navegar todo sin ratón. El primer `Tab` de cualquier página
-  muestra además un enlace "Skip to content".
+- **Qué haces:** escribe `905` y pulsa Enter (abre ese job). Vuelve a abrir la paleta: arriba
+  está **Recent** con lo último que abriste. Escribe `sidebar` y elige **Toggle the sidebar**;
+  escribe `keybaord` (con la errata) y verás que encuentra igual **#908 Add keyboard
+  shortcuts**. En el celular, la paleta se abre con la lupa de la barra superior.
+- **Qué debes ver:** los resultados agrupados en **Jobs**, **Pages**, **Stages**, **Docs** y
+  **Actions**; cada acción muestra su atajo (por ejemplo `⌘ B`). Un número de issue o un título
+  exacto aparece primero; las palabras cortas tienen que coincidir exactas, así que `stats`
+  nunca encuentra "Spec". Abajo, la ayuda `↑ ↓ move · ↵ open · esc close`.
+- **Qué significa:** todo se puede hacer sin ratón. El primer `Tab` de cualquier página muestra
+  además un enlace "Skip to content".
 
 ### Tour guiado — botón **Take the tour** en el Overview
 
 - **Qué haces:** pulsa **Take the tour · 1 min** y avanza con **Next** (o Enter). **Back**
   regresa y **Escape** o la ✕ lo terminan en cualquier momento.
-- **Qué debes ver:** seis paradas con una explicación corta cada una: el pipeline, **At a
-  glance**, el board, un job (el que espera a una persona), el Replay y Architecture. La parte
+- **Qué debes ver:** seis paradas con una explicación corta cada una: el pipeline, las métricas, el board, un job (el que espera a una persona), el Replay y Architecture. La parte
   de la que habla se marca con un borde azul y la página cambia sola cuando hace falta.
 - **Qué significa:** un reclutador entiende el producto en un minuto sin que nadie se lo
   explique. Nunca se abre solo.
 
-### Página no encontrada
+### Página no encontrada y error
 
 - **Qué haces:** abre una dirección que no existe, por ejemplo `/jobs/no-existe`.
 - **Qué debes ver:** "Nothing at this address" y el botón **Open the board**. El servidor
-  responde con un 404 real.
+  responde con un 404 real. Si una página falla al cargar, verás "This page could not load"
+  con **Try again** y **Back to the overview**.
 
 ---
 
@@ -287,7 +285,7 @@ actualiza sola.
 | 0:20–0:45 | Overview     | Señala el pipeline: "Cada etapa tiene un dueño: intake, spec, build, un gate determinista con lint, tests y build, cuatro revisores especializados y un approver. Si algo falla, vuelve al builder, con un máximo de tres rondas." |
 | 0:45–1:15 | Board        | Haz clic en **Needs human**: "El estado vive en Postgres y una función de la base de datos rechaza cualquier movimiento ilegal. Los filtros quedan en la URL."                                                                     |
 | 1:15–1:45 | Job #907     | Señala el bloque **Waiting on a person**: "Este job tocaba autenticación, así que el approver escaló con una pregunta concreta y las opciones para la persona. Debajo todo es auditable: cada artefacto, revisión, costo y token." |
-| 1:45–2:20 | Replay       | Pulsa **Play** a 4x: "Esto es un job grabado reproducido paso a paso, sin gastar API."                                                                                                                                             |
+| 1:45–2:20 | Replay       | Pulsa **Play** a 4x (o la barra espaciadora): "Esto es un job grabado reproducido paso a paso, sin gastar API."                                                                                                                    |
 | 2:20–2:50 | Architecture | Pasa por las cajas: "Control plane en Vercel, ejecución en GitHub Actions con identidad OIDC, datos en Supabase con outbox transaccional y webhooks idempotentes. Cada decisión está escrita como ADR."                            |
 | 2:50–3:00 | Cierre       | "Es accesible (WCAG 2.2 AA, verificado con axe), responsive desde 320 px y con Lighthouse 100. Los datos de ejemplo siempre están marcados como Sample: las métricas nunca mienten."                                               |
 
