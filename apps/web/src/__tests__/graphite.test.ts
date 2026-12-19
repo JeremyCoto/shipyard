@@ -72,6 +72,13 @@ describe("graphite palette", () => {
     expect(matches(stage, (f) => owners.has(f))).toEqual([])
   })
 
+  // Merged (light violet) and flow (violet) share a hue family; they stay apart by never meeting.
+  it("keeps merged off the architecture, where the violet means flow", () => {
+    const merged = /(?<![\w-])(?:text|bg|border|fill|stroke|ring)-merged\b|var\(--merged\)/g
+    const architecture = (f: string) => !f.startsWith(join("components", "architecture"))
+    expect(matches(merged, architecture)).toEqual([])
+  })
+
   it("spends the violet only on the architecture's flow", () => {
     const flow = /(?<![\w-])(?:text|bg|border|fill|stroke)-flow\b|var\(--flow\)/g
     const owners = new Set([
