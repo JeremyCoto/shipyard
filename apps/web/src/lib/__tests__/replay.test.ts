@@ -8,6 +8,7 @@ import {
   visibleCount,
   type ReplayFrame,
   type ReplayRun,
+  parseStep,
 } from "../replay"
 import type { JobCardView } from "../view-models"
 
@@ -79,8 +80,25 @@ describe("stepDelayMs", () => {
     expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T10:00:01Z", 1)).toBe(600)
     expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T10:01:00Z", 1)).toBe(2000)
     expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z", 1)).toBe(2400)
-    expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z", 16)).toBe(150)
+    expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z", 4)).toBe(600)
+    expect(stepDelayMs("2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z", 2)).toBe(1200)
     expect(stepDelayMs("2026-12-02T10:01:00Z", "2026-12-02T10:00:00Z", 4)).toBe(150)
+  })
+})
+
+describe("parseStep", () => {
+  it("opens a shared link on its step, counted from 1", () => {
+    expect(parseStep("3", 13)).toBe(2)
+    expect(parseStep(["5", "9"], 13)).toBe(4)
+  })
+
+  it("keeps a bad or missing step inside the recording", () => {
+    expect(parseStep(undefined, 13)).toBe(0)
+    expect(parseStep("0", 13)).toBe(0)
+    expect(parseStep("99", 13)).toBe(12)
+    expect(parseStep("2.5", 13)).toBe(0)
+    expect(parseStep("abc", 13)).toBe(0)
+    expect(parseStep("3", 0)).toBe(0)
   })
 })
 

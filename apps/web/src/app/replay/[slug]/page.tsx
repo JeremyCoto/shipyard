@@ -8,6 +8,10 @@ interface Params {
   params: Promise<{ slug: string }>
 }
 
+interface PageProps extends Params {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const detail = await getJobDetail(slug)
@@ -18,7 +22,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-export default async function ReplayPage({ params }: Params) {
+export default async function ReplayPage({ params, searchParams }: PageProps) {
   await connection()
-  return <ReplayView slug={(await params).slug} />
+  const { step } = await searchParams
+  return <ReplayView slug={(await params).slug} {...(step ? { step } : {})} />
 }

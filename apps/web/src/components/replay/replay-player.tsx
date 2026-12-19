@@ -22,6 +22,8 @@ import {
   type ReplayRun,
   type Speed,
 } from "@/lib/replay"
+import { Kbd } from "@/components/ui/kbd"
+import { canUsePageShortcut } from "@/lib/keyboard"
 import { cn } from "@/lib/utils"
 import type { JobCardView } from "@/lib/view-models"
 
@@ -33,6 +35,8 @@ interface ReplayPlayerProps {
   maxRounds: number
   /** Server-rendered artifacts, in the order they were written. */
   artifacts: readonly { at: string; label: string; round: number; node: ReactNode }[]
+  /** The step a shared link opens on. */
+  initialIndex?: number
 }
 
 /** Plays a recorded job back step by step. Nothing calls a model: it is all stored data. */
@@ -43,10 +47,22 @@ export function ReplayPlayer({
   routedReviewers,
   maxRounds,
   artifacts,
+  initialIndex = 0,
 }: ReplayPlayerProps) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(initialIndex)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState<Speed>(4)
+  const [speed, setSpeed] = useState<Speed>(2)
+  // Artifacts slide in as the replay writes them; the ones already written when the page
+  // opens are simply there.
+  const [firstShown] = useState(() => {
+    const start = frames[initialIndex] ?? frames[0]
+    return start
+      ? visibleCount(
+          artifacts.map((a) => a.at),
+          start,
+        )
+      : 0
+  })
   const sliderId = useId()
   const last = frames.length - 1
   const frame = frames[index] ?? frames[0]
@@ -67,6 +83,42 @@ export function ReplayPlayer({
     }
   }, [playing, index, last, frames, speed])
 
+  // The moment lives in the URL (?step=, from 1), so a link opens on the same step.
+  useEffect(() => {
+    if (playing) return
+    const url = new URL(window.location.href)
+    if (index === 0) url.searchParams.delete("step")
+    else url.searchParams.set("step", String(index + 1))
+    window.history.replaceState(window.history.state, "", url)
+  }, [index, playing])
+
+  const togglePlay = () => {
+    if (index >= last) setIndex(0)
+    setPlaying((p) => !p)
+  }
+
+  // Space plays and pauses; the arrows step back and forward. The slider keeps its own arrows,
+  // and a focused button keeps its own Space.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !canUsePageShortcut(event)) return
+      const onControl =
+        event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement
+      if (event.key === " " && !onControl) {
+        event.preventDefault()
+        togglePlay()
+      } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault()
+        setPlaying(false)
+        setIndex((i) => Math.min(Math.max(i + (event.key === "ArrowRight" ? 1 : -1), 0), last))
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+    }
+  })
+
   if (!frame) return null
   const card = cardAt(base, frame, runs, routedReviewers)
   const shown = visibleCount(
@@ -84,13 +136,7 @@ export function ReplayPlayer({
           className="sticky top-(--topbar-height) z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-bg gutter-x py-2"
         >
           <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                if (index >= last) setIndex(0)
-                setPlaying((p) => !p)
-              }}
-            >
+            <Button size="sm" aria-keyshortcuts="Space" onClick={togglePlay}>
               {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
               {playing ? "Pause" : index >= last ? "Play again" : "Play"}
             </Button>
@@ -130,7 +176,17 @@ export function ReplayPlayer({
               <span className="truncate">
                 Step {index + 1} of {frames.length} · {frame.entry.title}
               </span>
-              <span className="shrink-0 tabular-nums">round {frame.round}</span>
+              <span className="flex shrink-0 items-center gap-3">
+                <span
+                  aria-hidden
+                  className="hidden items-center gap-1 lg:flex pointer-coarse:hidden"
+                >
+                  <Kbd>space</Kbd>
+                  <Kbd>←</Kbd>
+                  <Kbd>→</Kbd>
+                </span>
+                <span className="tabular-nums">round {frame.round}</span>
+              </span>
             </p>
           </div>
           <div
@@ -186,8 +242,9 @@ export function ReplayPlayer({
                 i < shown ? (
                   <motion.li
                     key={`written-${String(i)}`}
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={i >= firstShown ? { opacity: 0, y: 8 } : false}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
                   >
                     {a.node}
                   </motion.li>
