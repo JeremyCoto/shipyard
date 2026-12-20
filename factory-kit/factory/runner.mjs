@@ -20021,23 +20021,55 @@ function fakeSpec(ctx) {
 ${NOTE2}
 `;
 }
+function notePathTest(ctx) {
+  return `src/factory/${ctx.job.slug}.test.ts`;
+}
+var scenario = (ctx) => ctx.simulation.scenario;
+var firstTry = (ctx, name) => scenario(ctx) === name && ctx.run.round === 1;
 function buildNote(ctx) {
   const scope = flat(section(latest(ctx, "intake"), "Scope") ?? ctx.issue.title);
-  return `# Build note: ${flat(ctx.issue.title)}
+  const parts = [
+    `# Build note: ${flat(ctx.issue.title)}`,
+    `Issue #${ctx.job.issueNumber}, round ${ctx.run.round}.`,
+    "The simulated model client recorded this note instead of implementing the change, so every\nstage of the factory (gate, reviews, approval, pull request) can be exercised without calling a\nmodel.",
+    `## Scope
 
-Issue #${ctx.job.issueNumber}, round ${ctx.run.round}.
+${scope}`
+  ];
+  if (!firstTry(ctx, "gate-fail"))
+    parts.push("## Checks\n\n`bash factory/checks.sh` must pass on the branch.");
+  if (!firstTry(ctx, "changes")) parts.push(`## Links
 
-The simulated model client recorded this note instead of implementing the change, so every
-stage of the factory (gate, reviews, approval, pull request) can be exercised without calling a
-model.
-
-## Scope
-
-${scope}
+- Issue: ${ctx.job.issueUrl}`);
+  return `${parts.join("\n\n")}
 `;
+}
+function noteTest(ctx) {
+  return `import { readFileSync } from "node:fs"
+import { expect, it } from "vitest"
+
+// Written by the simulated model client for the gate-fail scenario of issue #${ctx.job.issueNumber}.
+it("the build note for #${ctx.job.issueNumber} lists its checks", () => {
+  const note = readFileSync("${notePath(ctx)}", "utf8")
+  expect(note).toContain("## Checks")
+})
+`;
+}
+function buildLog(ctx) {
+  const round = ctx.run.round;
+  if (round === 1) return `Round 1: wrote the build note and pushed it.`;
+  if (scenario(ctx) === "gate-fail")
+    return `Round ${round}: the gate failed on the note's test; added the missing Checks section.`;
+  if (scenario(ctx) === "changes")
+    return `Round ${round}: the code review asked for a link to the issue; added a Links section.`;
+  if (latest(ctx, "feedback") !== null)
+    return `Round ${round}: applied the person's feedback and pushed the note again.`;
+  return `Round ${round}: rewrote the build note and pushed it.`;
 }
 function fakeBuild(ctx) {
   const path = notePath(ctx);
+  const extra = scenario(ctx) === "gate-fail" ? `
+- \`${notePathTest(ctx)}\` (new)` : "";
   return `STATUS: READY
 
 ## Summary
@@ -20047,7 +20079,7 @@ function fakeBuild(ctx) {
 - A real model would implement the spec here
 
 ## Changes
-- \`${path}\` (new)
+- \`${path}\` (new)${extra}
 
 ## Acceptance criteria
 - [x] 1. \`${path}\` states the scope: written this round.
@@ -20057,12 +20089,27 @@ function fakeBuild(ctx) {
 - Not run by the simulated client; the gate runs \`bash factory/checks.sh\`.
 
 ## Log
-- Round ${ctx.run.round}: wrote the build note and pushed it.
+- ${buildLog(ctx)}
 
 ${NOTE2}
 `;
 }
 function fakeReview(ctx, reviewer) {
+  if (reviewer === "code" && firstTry(ctx, "changes")) {
+    return `VERDICT: CHANGES
+
+## Summary
+- One finding: the build note does not link the issue it answers
+- Anyone reading the note on \`main\` cannot find the request
+- Fix: add a Links section with the issue URL
+
+## Findings
+1. \`${notePath(ctx)}\`: there is no link to issue #${ctx.job.issueNumber}. Add a \`## Links\` section with ${ctx.job.issueUrl}.
+
+## Notes
+1. ${NOTE2}
+`;
+  }
   return `VERDICT: PASS
 
 ## Summary
@@ -20077,23 +20124,60 @@ None.
 1. Round ${ctx.run.round} only adds \`${notePath(ctx)}\`. ${NOTE2}
 `;
 }
+function escalation(ctx) {
+  if (ctx.job.surfaces.includes("security"))
+    return {
+      why: "It touches security-sensitive code. The approver never merges a security change alone.",
+      question: "Every check and review passed. Merge the pull request, or ask for changes?"
+    };
+  if (ctx.job.risk === "high")
+    return {
+      why: "Intake rated it high risk, and high-risk changes always go to a person.",
+      question: "Every check and review passed. Merge the pull request, or ask for changes?"
+    };
+  if (scenario(ctx) === "escalate" && latest(ctx, "feedback") === null)
+    return {
+      why: "The escalate scenario stops here on purpose, to show the factory handing a decision to a person.",
+      question: "Keep the build note as it is, or change it? Answer with `/factory feedback <text>` for one more round, or merge the pull request."
+    };
+  return null;
+}
 function fakeDecision(ctx) {
+  const escalated = escalation(ctx);
+  if (escalated === null) {
+    return `APPROVE
+
+## Summary
+- Approved: the spec's two criteria are met this round
+- The gate and every routed review passed
+- One documentation file changed, nothing sensitive
+
+## Why
+The spec asks for the build note and a passing gate, and both hold. I read \`${notePath(ctx)}\` on the branch myself.
+
+## Acceptance criteria
+1. Met: \`${notePath(ctx)}\` states the scope.
+2. Met: the gate passed this round.
+
+${NOTE2}
+`;
+  }
   return `ESCALATE
 
 ## Summary
-- Escalated: the simulated client recorded a build note, not the feature
+- Escalated: a person decides before this merges
 - The gate and every review passed
-- A person decides whether to merge the note or close the pull request
+- The pull request is ready for review
 
 ## Why
-Nothing in this round implements issue #${ctx.job.issueNumber}. The approver only approves what it would merge itself, and a build note is not the change that was asked for.
+${escalated.why}
 
 ## Acceptance criteria
 1. Met: \`${notePath(ctx)}\` states the scope.
 2. Met: the gate passed this round.
 
 ## For the human
-Should this pull request be closed, or merged to keep the build note? The feature itself needs a run with the real model client.
+${escalated.question}
 
 ${NOTE2}
 `;
@@ -20115,7 +20199,14 @@ async function pushBuildNote(task, run) {
   const path = notePath(context2);
   await mkdir(dirname(join(cwd, path)), { recursive: true });
   await writeFile(join(cwd, path), buildNote(context2));
-  await git(run, cwd, ["add", "--", path]);
+  const paths = [path];
+  if (context2.simulation.scenario === "gate-fail") {
+    const test = notePathTest(context2);
+    await mkdir(dirname(join(cwd, test)), { recursive: true });
+    await writeFile(join(cwd, test), noteTest(context2));
+    paths.push(test);
+  }
+  await git(run, cwd, ["add", "--", ...paths]);
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd });
   if (staged.code !== 0) await commitNote(run, cwd, context2);
   await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`]);
@@ -20576,6 +20667,9 @@ function parseArtifact(kind, source) {
   }
 }
 
+// ../core/src/simulation.ts
+var SIMULATION_SCENARIOS = ["gate-fail", "changes", "escalate"];
+
 // src/context.ts
 var comment = external_exports.object({ author: external_exports.string(), body: external_exports.string(), createdAt: external_exports.string() });
 var runContextSchema = external_exports.object({
@@ -20613,7 +20707,9 @@ var runContextSchema = external_exports.object({
   config: external_exports.object({
     protectedPaths: external_exports.array(external_exports.string()),
     timeoutMinutes: external_exports.number().int()
-  })
+  }),
+  // An older control plane sends no simulation block: no scenario.
+  simulation: external_exports.object({ scenario: external_exports.enum(SIMULATION_SCENARIOS).nullable() }).default({ scenario: null })
 });
 function quote(text) {
   const lines = text.replace(/\r\n?/g, "\n").trim().split("\n");

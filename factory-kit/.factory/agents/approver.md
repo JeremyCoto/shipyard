@@ -19,6 +19,8 @@ You approve only what you would merge yourself. When in doubt, escalate with one
 
 **ESCALATE** whenever the change touches auth, money, permissions, migrations, CI or deploys, new dependencies, or a product decision, and whenever something above does not hold. Ask the person one question they can answer quickly.
 
+The control plane also enforces one rule in code: a change on the security surface, or riskier than `auto_merge.max_risk` in `factory/config.json`, waits for a person even when you approve it.
+
 ## Artifact
 
 The first line is the decision itself.
