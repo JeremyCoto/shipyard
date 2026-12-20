@@ -1,3 +1,4 @@
+import { SIMULATION_SCENARIOS } from "@shipyard/core"
 import { z } from "zod"
 
 const comment = z.object({ author: z.string(), body: z.string(), createdAt: z.string() })
@@ -39,6 +40,10 @@ export const runContextSchema = z.object({
     protectedPaths: z.array(z.string()),
     timeoutMinutes: z.number().int(),
   }),
+  // An older control plane sends no simulation block: no scenario.
+  simulation: z
+    .object({ scenario: z.enum(SIMULATION_SCENARIOS).nullable() })
+    .default({ scenario: null }),
 })
 
 export type RunContext = z.infer<typeof runContextSchema>

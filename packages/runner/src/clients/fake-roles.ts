@@ -1,8 +1,9 @@
 import type { RunContext } from "../context"
 
 // Simulated spec, build, review and approval. They exercise every stage for real (a real branch,
-// commit, gate and PR) without calling a model, and say so in every artifact. Because nothing
-// here implements the feature, the simulated approver always hands the decision to a person.
+// commit, gate and PR) without calling a model, and say so in every artifact. The deliverable is
+// a build note, which the spec says, so a low-risk job can merge on its own. A `factory:sim:*`
+// label (set by a maintainer, never the issue text) plays one branch of the pipeline on purpose.
 
 export const NOTE = "_Written by the simulated model client: no model was called for this run._"
 
@@ -58,24 +59,57 @@ ${NOTE}
 `
 }
 
+/** Where the gate-fail scenario's test lives: it checks the build note lists its checks. */
+export function notePathTest(ctx: RunContext): string {
+  return `src/factory/${ctx.job.slug}.test.ts`
+}
+
+const scenario = (ctx: RunContext) => ctx.simulation.scenario
+/** Round 1 of a scenario leaves out what its gate or reviewer then asks for. */
+const firstTry = (ctx: RunContext, name: string) => scenario(ctx) === name && ctx.run.round === 1
+
 export function buildNote(ctx: RunContext): string {
   const scope = flat(section(latest(ctx, "intake"), "Scope") ?? ctx.issue.title)
-  return `# Build note: ${flat(ctx.issue.title)}
+  const parts = [
+    `# Build note: ${flat(ctx.issue.title)}`,
+    `Issue #${ctx.job.issueNumber}, round ${ctx.run.round}.`,
+    "The simulated model client recorded this note instead of implementing the change, so every\nstage of the factory (gate, reviews, approval, pull request) can be exercised without calling a\nmodel.",
+    `## Scope\n\n${scope}`,
+  ]
+  if (!firstTry(ctx, "gate-fail"))
+    parts.push("## Checks\n\n`bash factory/checks.sh` must pass on the branch.")
+  if (!firstTry(ctx, "changes")) parts.push(`## Links\n\n- Issue: ${ctx.job.issueUrl}`)
+  return `${parts.join("\n\n")}\n`
+}
 
-Issue #${ctx.job.issueNumber}, round ${ctx.run.round}.
+/** The test the gate-fail scenario ships: it fails until the note has its Checks section. */
+export function noteTest(ctx: RunContext): string {
+  return `import { readFileSync } from "node:fs"
+import { expect, it } from "vitest"
 
-The simulated model client recorded this note instead of implementing the change, so every
-stage of the factory (gate, reviews, approval, pull request) can be exercised without calling a
-model.
-
-## Scope
-
-${scope}
+// Written by the simulated model client for the gate-fail scenario of issue #${ctx.job.issueNumber}.
+it("the build note for #${ctx.job.issueNumber} lists its checks", () => {
+  const note = readFileSync("${notePath(ctx)}", "utf8")
+  expect(note).toContain("## Checks")
+})
 `
+}
+
+function buildLog(ctx: RunContext): string {
+  const round = ctx.run.round
+  if (round === 1) return `Round 1: wrote the build note and pushed it.`
+  if (scenario(ctx) === "gate-fail")
+    return `Round ${round}: the gate failed on the note's test; added the missing Checks section.`
+  if (scenario(ctx) === "changes")
+    return `Round ${round}: the code review asked for a link to the issue; added a Links section.`
+  if (latest(ctx, "feedback") !== null)
+    return `Round ${round}: applied the person's feedback and pushed the note again.`
+  return `Round ${round}: rewrote the build note and pushed it.`
 }
 
 export function fakeBuild(ctx: RunContext): string {
   const path = notePath(ctx)
+  const extra = scenario(ctx) === "gate-fail" ? `\n- \`${notePathTest(ctx)}\` (new)` : ""
   return `STATUS: READY
 
 ## Summary
@@ -85,7 +119,7 @@ export function fakeBuild(ctx: RunContext): string {
 - A real model would implement the spec here
 
 ## Changes
-- \`${path}\` (new)
+- \`${path}\` (new)${extra}
 
 ## Acceptance criteria
 - [x] 1. \`${path}\` states the scope: written this round.
@@ -95,13 +129,28 @@ export function fakeBuild(ctx: RunContext): string {
 - Not run by the simulated client; the gate runs \`bash factory/checks.sh\`.
 
 ## Log
-- Round ${ctx.run.round}: wrote the build note and pushed it.
+- ${buildLog(ctx)}
 
 ${NOTE}
 `
 }
 
 export function fakeReview(ctx: RunContext, reviewer: string): string {
+  if (reviewer === "code" && firstTry(ctx, "changes")) {
+    return `VERDICT: CHANGES
+
+## Summary
+- One finding: the build note does not link the issue it answers
+- Anyone reading the note on \`main\` cannot find the request
+- Fix: add a Links section with the issue URL
+
+## Findings
+1. \`${notePath(ctx)}\`: there is no link to issue #${ctx.job.issueNumber}. Add a \`## Links\` section with ${ctx.job.issueUrl}.
+
+## Notes
+1. ${NOTE}
+`
+  }
   return `VERDICT: PASS
 
 ## Summary
@@ -117,23 +166,62 @@ None.
 `
 }
 
+function escalation(ctx: RunContext): { why: string; question: string } | null {
+  if (ctx.job.surfaces.includes("security"))
+    return {
+      why: "It touches security-sensitive code. The approver never merges a security change alone.",
+      question: "Every check and review passed. Merge the pull request, or ask for changes?",
+    }
+  if (ctx.job.risk === "high")
+    return {
+      why: "Intake rated it high risk, and high-risk changes always go to a person.",
+      question: "Every check and review passed. Merge the pull request, or ask for changes?",
+    }
+  if (scenario(ctx) === "escalate" && latest(ctx, "feedback") === null)
+    return {
+      why: "The escalate scenario stops here on purpose, to show the factory handing a decision to a person.",
+      question:
+        "Keep the build note as it is, or change it? Answer with `/factory feedback <text>` for one more round, or merge the pull request.",
+    }
+  return null
+}
+
 export function fakeDecision(ctx: RunContext): string {
+  const escalated = escalation(ctx)
+  if (escalated === null) {
+    return `APPROVE
+
+## Summary
+- Approved: the spec's two criteria are met this round
+- The gate and every routed review passed
+- One documentation file changed, nothing sensitive
+
+## Why
+The spec asks for the build note and a passing gate, and both hold. I read \`${notePath(ctx)}\` on the branch myself.
+
+## Acceptance criteria
+1. Met: \`${notePath(ctx)}\` states the scope.
+2. Met: the gate passed this round.
+
+${NOTE}
+`
+  }
   return `ESCALATE
 
 ## Summary
-- Escalated: the simulated client recorded a build note, not the feature
+- Escalated: a person decides before this merges
 - The gate and every review passed
-- A person decides whether to merge the note or close the pull request
+- The pull request is ready for review
 
 ## Why
-Nothing in this round implements issue #${ctx.job.issueNumber}. The approver only approves what it would merge itself, and a build note is not the change that was asked for.
+${escalated.why}
 
 ## Acceptance criteria
 1. Met: \`${notePath(ctx)}\` states the scope.
 2. Met: the gate passed this round.
 
 ## For the human
-Should this pull request be closed, or merged to keep the build note? The feature itself needs a run with the real model client.
+${escalated.question}
 
 ${NOTE}
 `

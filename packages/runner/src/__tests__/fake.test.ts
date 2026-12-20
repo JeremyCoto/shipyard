@@ -5,7 +5,17 @@ import { parseArtifact, type ArtifactKind } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
 import { fakeClient } from "../clients/fake"
 import { fakeIntake, readIssue } from "../clients/fake-intake"
-import { fakeBuild, fakeDecision, fakeReview, fakeSpec, latest, NOTE } from "../clients/fake-roles"
+import {
+  buildNote,
+  fakeBuild,
+  fakeDecision,
+  fakeReview,
+  fakeSpec,
+  latest,
+  NOTE,
+  notePathTest,
+  noteTest,
+} from "../clients/fake-roles"
 import { makeContext, scriptedExec } from "./helpers"
 
 const valid = (kind: ArtifactKind, md: string) => {
@@ -87,9 +97,55 @@ describe("simulated spec, build, reviews and approval", () => {
     for (const kind of ["code", "security", "ux", "ui"] as const) {
       valid(`review_${kind}`, fakeReview(ctx, kind))
     }
-    const decision = valid("decision", fakeDecision(ctx))
-    // A build note is never the requested feature, so a person always decides.
-    expect(decision.startsWith("ESCALATE")).toBe(true)
+    // The spec's deliverable is the note, so a low-risk job with every check green is approved.
+    expect(valid("decision", fakeDecision(ctx)).startsWith("APPROVE")).toBe(true)
+  })
+
+  it("escalates high-risk and security changes, like the real approver's rules", () => {
+    const high = fakeDecision(makeContext({ risk: "high", surfaces: [] }))
+    expect(valid("decision", high)).toContain("high-risk changes always go to a person")
+    const security = fakeDecision(makeContext({ surfaces: ["security"] }))
+    expect(security).toMatch(/^ESCALATE/)
+    expect(security).toContain("security-sensitive")
+  })
+
+  it("plays the gate-fail scenario: round 1 leaves out what its test checks", () => {
+    const one = makeContext({ role: "builder", scenario: "gate-fail" })
+    expect(buildNote(one)).not.toContain("## Checks")
+    expect(noteTest(one)).toContain('expect(note).toContain("## Checks")')
+    expect(noteTest(one)).toContain("docs/factory/004-show-weekly-focus-stats.md")
+    expect(notePathTest(one)).toBe("src/factory/004-show-weekly-focus-stats.test.ts")
+    const two = makeContext({ role: "builder", scenario: "gate-fail", round: 2 })
+    expect(buildNote(two)).toContain("## Checks")
+    expect(valid("build", fakeBuild(two))).toContain("the gate failed on the note's test")
+    expect(fakeBuild(one)).toContain(notePathTest(one))
+  })
+
+  it("plays the changes scenario: the code review asks for the issue link once", () => {
+    const one = makeContext({ scenario: "changes" })
+    expect(buildNote(one)).not.toContain("## Links")
+    expect(valid("review_code", fakeReview(one, "code"))).toMatch(/^VERDICT: CHANGES/)
+    expect(fakeReview(one, "ux")).toMatch(/^VERDICT: PASS/)
+    const two = makeContext({ scenario: "changes", round: 2 })
+    expect(buildNote(two)).toContain(
+      "## Links\n\n- Issue: https://github.com/acme/playground/issues/4",
+    )
+    expect(fakeReview(two, "code")).toMatch(/^VERDICT: PASS/)
+    expect(fakeBuild(two)).toContain("asked for a link to the issue")
+  })
+
+  it("plays the escalate scenario: a person decides, and their feedback lets it through", () => {
+    const asked = valid("decision", fakeDecision(makeContext({ scenario: "escalate" })))
+    expect(asked).toMatch(/^ESCALATE/)
+    expect(asked).toContain("/factory feedback <text>")
+    const answered = makeContext({
+      scenario: "escalate",
+      round: 2,
+      artifacts: [{ kind: "feedback", round: 2, markdown: "AUTHOR: ana\n\nKeep it short." }],
+    })
+    expect(fakeDecision(answered)).toMatch(/^APPROVE/)
+    expect(fakeBuild(answered)).toContain("applied the person's feedback")
+    expect(fakeBuild(makeContext({ round: 2 }))).toContain("rewrote the build note")
   })
 
   it("reads the newest round of an artifact", () => {
@@ -133,6 +189,29 @@ describe("the simulated client", () => {
       "push",
       "origin",
       "HEAD:refs/heads/factory/004-show-weekly-focus-stats",
+    ])
+  })
+
+  it("adds the scenario's test in a gate-fail build, in the same commit", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "runner-"))
+    const { calls, run } = scriptedExec((call) => (call.args[0] === "diff" ? { code: 1 } : {}))
+    await fakeClient(run).run({
+      context: makeContext({ role: "builder", kind: "build", scenario: "gate-fail" }),
+      systemPrompt: "",
+      userPrompt: "",
+      cwd,
+      timeoutMs: 1000,
+    })
+    const test = await readFile(
+      join(cwd, "src/factory/004-show-weekly-focus-stats.test.ts"),
+      "utf8",
+    )
+    expect(test).toContain('it("the build note for #4 lists its checks"')
+    expect(calls[0]?.args).toEqual([
+      "add",
+      "--",
+      "docs/factory/004-show-weekly-focus-stats.md",
+      "src/factory/004-show-weekly-focus-stats.test.ts",
     ])
   })
 

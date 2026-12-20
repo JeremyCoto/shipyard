@@ -30,6 +30,9 @@ export function makeContext(
     artifacts?: RunContext["artifacts"]
     round?: number
     model?: string | null
+    scenario?: RunContext["simulation"]["scenario"]
+    risk?: string
+    surfaces?: string[]
   } = {},
 ): RunContext {
   const title = overrides.title ?? "Show weekly focus stats"
@@ -53,8 +56,8 @@ export function makeContext(
       baseBranch: "main",
       round: overrides.round ?? 1,
       maxRounds: 3,
-      risk: "low",
-      surfaces: ["ui"],
+      risk: overrides.risk ?? "low",
+      surfaces: overrides.surfaces ?? ["ui"],
       prNumber: null,
       headSha: null,
     },
@@ -71,6 +74,7 @@ export function makeContext(
       protectedPaths: ["factory/**", ".factory/**", ".github/workflows/**"],
       timeoutMinutes: 10,
     },
+    simulation: { scenario: overrides.scenario ?? null },
   }
 }
 
