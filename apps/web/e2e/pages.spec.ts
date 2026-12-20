@@ -1,4 +1,5 @@
 import { expect, expectNoAxeViolations, expectNoPageOverflow, test } from "./helpers"
+import { ADR_INDEX } from "../src/content/adr-index.generated"
 
 // Runs against the seed: 8 sample jobs, one per outcome, and no real jobs.
 const MERGED_JOB = "903-persist-completed-pomodoros-per"
@@ -247,7 +248,7 @@ test.describe("architecture", () => {
     await expect(page.getByText("Step 2 of 7")).toBeVisible()
     await expect(
       page.getByRole("region", { name: "Decisions" }).getByRole("link", { name: /^ADR-\d{3}/ }),
-    ).toHaveCount(13)
+    ).toHaveCount(ADR_INDEX.length)
     await expectNoAxeViolations(page)
   })
 })
@@ -351,7 +352,7 @@ test("the sitemap lists every public page and robots points to it", async ({ req
   for (const path of ["/", "/board", "/architecture", "/docs/usage", "/docs/decisions"]) {
     expect(urls).toContain(path)
   }
-  expect(urls.filter((u) => u.startsWith("/docs/decisions/"))).toHaveLength(13)
+  expect(urls.filter((u) => u.startsWith("/docs/decisions/"))).toHaveLength(ADR_INDEX.length)
   expect(urls.filter((u) => u.startsWith("/jobs/"))).toHaveLength(8)
   expect(urls.filter((u) => u.startsWith("/replay/"))).toHaveLength(8)
   // A URL whose page names another canonical does not belong in a sitemap.
