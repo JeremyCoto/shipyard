@@ -147,6 +147,9 @@ describe("job lookups by pull request and branch", () => {
     expect(await jobs.findLiveByPr(t.db, repo.id, 502)).toBeUndefined()
     expect((await jobs.findLatestByBranch(t.db, repo.id, "factory/x"))?.id).toBe(job.id)
     expect(await jobs.findLatestByBranch(t.db, repo.id, "factory/y")).toBeUndefined()
+    await jobs.update(t.db, job.id, { headSha: "a".repeat(40) })
+    expect((await jobs.findLatestByHeadSha(t.db, repo.id, "a".repeat(40)))?.id).toBe(job.id)
+    expect(await jobs.findLatestByHeadSha(t.db, repo.id, "b".repeat(40))).toBeUndefined()
   })
 })
 
