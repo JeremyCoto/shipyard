@@ -16,3 +16,4 @@ Format: [MADR](https://adr.github.io/madr/). One file per decision, numbered, ne
 - [ADR-012: Daily budget, concurrency cap and kill switch](012-budget-and-kill-switch.md)
 - [ADR-013: Isolated tests, production-only effects](013-isolated-tests-production-only-effects.md)
 - [ADR-014: A deterministic merge policy behind the approver](014-deterministic-merge-policy.md)
+- [ADR-015: The builder pushes with a scoped, short-lived App token](015-builder-pushes-with-a-scoped-app-token.md)
