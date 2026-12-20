@@ -8,6 +8,7 @@ import {
   hasAtLeast,
   isPullRequestMerged,
   markReadyForReview,
+  isBehind,
   mergePullRequest,
   openDraftPullRequest,
   permissionOf,
@@ -387,6 +388,23 @@ describe("updateBranch", () => {
     await expect(
       updateBranch(await client(), REPO, { pr: 4, base: "main", headSha: "abc" }),
     ).rejects.toThrow()
+  })
+})
+
+describe("isBehind", () => {
+  it.each([
+    [0, false],
+    [2, true],
+  ])("compares the base with the head (behind by %s)", async (behind, expected) => {
+    let basehead = ""
+    server.use(
+      http.get(`${R}/compare/:basehead`, ({ params }) => {
+        basehead = String(params.basehead)
+        return HttpResponse.json({ behind_by: behind, ahead_by: 1 })
+      }),
+    )
+    expect(await isBehind(await client(), REPO, { base: "main", headSha: "abc" })).toBe(expected)
+    expect(basehead).toBe("main...abc")
   })
 })
 
