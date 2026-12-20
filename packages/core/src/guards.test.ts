@@ -279,7 +279,10 @@ describe("review", () => {
 
 describe("approve and merging", () => {
   it("follows the approver's decision", () => {
-    expectOk(job("approve"), "merging", { decision: { round: 1, artifact: A.approve } })
+    expectOk(job("approve"), "merging", {
+      intake: A.accept,
+      decision: { round: 1, artifact: A.approve },
+    })
     expectGuard(
       job("approve"),
       "merging",
@@ -294,6 +297,42 @@ describe("approve and merging", () => {
       { decision: { round: 1, artifact: A.approve } },
       /ESCALATE/,
     )
+  })
+
+  it("never auto-merges a security or too-risky change, whatever the approver says", () => {
+    const approved = { round: 1, artifact: A.approve }
+    const withIntake = (risk: "low" | "medium" | "high", surfaces: ("ui" | "security")[]) => ({
+      ...A.accept,
+      header: { ...A.accept.header, risk, surfaces },
+    })
+    expectOk(job("approve"), "merging", {
+      intake: withIntake("medium", ["ui"]),
+      decision: approved,
+    })
+    expectGuard(
+      job("approve"),
+      "merging",
+      { intake: withIntake("high", []), decision: approved },
+      /merge policy: .*high risk/,
+    )
+    expectGuard(
+      job("approve"),
+      "merging",
+      { intake: withIntake("low", ["security"]), decision: approved },
+      /merge policy: .*security/,
+    )
+    expectGuard(
+      job("approve"),
+      "merging",
+      { intake: withIntake("medium", []), decision: approved, autoMergeMaxRisk: "low" },
+      /up to low risk/,
+    )
+    expectGuard(job("approve"), "merging", { decision: approved }, /requires an intake artifact/)
+    expectOk(job("approve"), "needs_human", {
+      intake: withIntake("high", []),
+      decision: approved,
+      escalation: { reason: "policy" },
+    })
   })
 
   it("merges only with passing merge checks and confirmation", () => {
