@@ -31,15 +31,18 @@ export const tokenHandler = http.post(`${API}/app/installations/:id/access_token
   )
 })
 
-export async function client(
-  options: { timeoutMs?: number; retries?: number } = {},
-): Promise<GitHubClient> {
-  const app = createGitHubApp({
+export function app(options: { timeoutMs?: number; retries?: number } = {}) {
+  return createGitHubApp({
     appId: 1,
     privateKey: PRIVATE_KEY,
     log: quietLog,
     retryAfterBaseMs: 1,
     ...options,
   })
-  return app.forInstallation(42)
+}
+
+export async function client(
+  options: { timeoutMs?: number; retries?: number } = {},
+): Promise<GitHubClient> {
+  return app(options).forInstallation(42)
 }

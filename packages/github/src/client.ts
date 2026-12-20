@@ -104,9 +104,20 @@ function clientClass(options: GitHubAppOptions) {
 }
 
 /** The GitHub App identity: hands out clients that act as one installation. */
+/** A short-lived installation token that can only write one repository's contents. */
+export interface PushToken {
+  readonly token: string
+  readonly expiresAt: string
+}
+
 export interface GitHubApp {
   /** A client authenticated as the installation; its token is cached until shortly before expiry. */
   forInstallation(installationId: number): Promise<GitHubClient>
+  /**
+   * Mints a fresh installation token limited to `contents: write` on one repository. GitHub runs
+   * workflows for pushes made with it, unlike pushes made with a workflow's own GITHUB_TOKEN.
+   */
+  pushToken(installationId: number, repositoryId: number): Promise<PushToken>
 }
 
 export function createGitHubApp(options: GitHubAppOptions): GitHubApp {
@@ -119,5 +130,16 @@ export function createGitHubApp(options: GitHubAppOptions): GitHubApp {
   })
   return {
     forInstallation: (installationId) => app.getInstallationOctokit(installationId),
+    pushToken: async (installationId, repositoryId) => {
+      const { data } = await app.octokit.request(
+        "POST /app/installations/{installation_id}/access_tokens",
+        {
+          installation_id: installationId,
+          repository_ids: [repositoryId],
+          permissions: { contents: "write" },
+        },
+      )
+      return { token: data.token, expiresAt: data.expires_at }
+    },
   }
 }

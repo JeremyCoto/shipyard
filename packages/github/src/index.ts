@@ -2,6 +2,7 @@ export {
   createGitHubApp,
   type GitHubApp,
   type GitHubAppOptions,
+  type PushToken,
   type GitHubClient,
   type GitHubLog,
 } from "./client"
