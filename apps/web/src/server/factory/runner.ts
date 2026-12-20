@@ -1,4 +1,6 @@
 import {
+  simulationScenario,
+  type SimulationScenario,
   estimateCostUsd,
   parseArtifact,
   reviewArtifactKind,
@@ -128,6 +130,8 @@ export interface RunContext {
     protectedPaths: string[]
     timeoutMinutes: number
   }
+  /** The branch a simulated run plays, from a `factory:sim:*` label; ignored by the real client. */
+  simulation: { scenario: SimulationScenario | null }
 }
 
 /** What a started run needs to do its work. Only the Actions run that started it may ask. */
@@ -181,6 +185,7 @@ export async function runContext(
         protectedPaths: ctx.config.protected_paths,
         timeoutMinutes: ctx.config.timeouts_minutes[run.role],
       },
+      simulation: { scenario: simulationScenario(issue.labels) },
     },
   }
 }
