@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto"
 import type { z } from "zod"
 import { admitQueued } from "./admission"
 import { feedbackJob, rejectJob, retryJob } from "./commands"
-import { notAllowedComment, queuedComment } from "./comments"
+import { notAllowedComment, previewComment, queuedComment } from "./comments"
 import { loadFactoryConfig } from "./config-loader"
 import type { FactoryContext } from "./context"
 import { toOutbox } from "./effects"
@@ -396,7 +396,18 @@ async function onDeploymentStatus(
   if (!url.startsWith("https://")) return "ignored"
   const job = await jobsRepo.findLatestByBranch(ctx.db, ctx.repository.id, p.deployment.ref)
   if (!job) return "ignored"
-  await jobsRepo.update(ctx.db, job.id, { previewUrl: url })
+  if (job.previewUrl === url) return "ignored"
+  await ctx.db.transaction(async (tx) => {
+    await jobsRepo.update(tx, job.id, { previewUrl: url })
+    if (job.prNumber === null) return
+    // One preview comment per PR, edited in place as new deployments land.
+    await outboxRepo.enqueue(
+      tx,
+      toOutbox(job.id, `preview-${url}`, [
+        { kind: "comment", issue: job.prNumber, key: "preview", body: previewComment(url) },
+      ]),
+    )
+  })
   return "processed"
 }
 
