@@ -127,6 +127,65 @@ describe("merging", () => {
     expect(h.gh.checkRuns.at(-1)?.title).toBe("Merge gate failed")
   })
 
+  it("brings the branch up to date again when another merge lands first, then merges", async () => {
+    const { job, pr } = await toMerging(27)
+    await h.drain()
+    const sync = (head: string) =>
+      h.deliver("pull_request", {
+        action: "synchronize",
+        pull_request: {
+          number: pr.number,
+          html_url: "https://github.com/x",
+          head: { sha: head, ref: pr.head },
+        },
+      })
+    // Another job merged while this merge gate ran: GitHub now refuses the merge as out of date.
+    h.gh.behindBy = 1
+    await h.run(job.id, "gate", ok(checksAt(HEAD)))
+    await h.drain()
+    expect(pr.merged).toBe(false)
+    expect((await h.job(27)).stage).toBe("merging")
+    // The factory updated the branch; its push brings a new head and a new merge gate.
+    const newHead = "d".repeat(40)
+    pr.sha = newHead
+    h.gh.behindBy = 0
+    await sync(newHead)
+    expect(await agentRunsRepo.listActive(h.t.db, job.id, "gate", job.round)).toHaveLength(1)
+    await h.run(job.id, "gate", ok(checksAt(newHead)))
+    await h.drain()
+    expect(pr.merged).toBe(true)
+    expect(h.gh.merges.filter((m) => m.pr === pr.number)).toEqual([{ pr: pr.number, sha: newHead }])
+  })
+
+  it("hands it to a person when the base keeps moving past the retry limit", async () => {
+    const { job, pr } = await toMerging(28)
+    await h.drain()
+    h.gh.behindBy = 1
+    let head = HEAD
+    // Three merge gates per round: the first one and two retries.
+    for (const next of ["e", "f"]) {
+      await h.run(job.id, "gate", ok(checksAt(head)))
+      await h.drain()
+      expect((await h.job(28)).stage).toBe("merging")
+      head = next.repeat(40)
+      pr.sha = head
+      await h.deliver("pull_request", {
+        action: "synchronize",
+        pull_request: {
+          number: pr.number,
+          html_url: "https://github.com/x",
+          head: { sha: head, ref: pr.head },
+        },
+      })
+    }
+    await h.run(job.id, "gate", ok(checksAt(head)))
+    await h.drain()
+    h.gh.behindBy = 0
+    expect(pr.merged).toBe(false)
+    expect((await h.job(28)).stage).toBe("needs_human")
+    expect(h.gh.commentsOn(28).at(-1)?.body).toContain("GitHub refused the merge")
+  })
+
   it("closes the job as merged when the issue closes on the factory's merge", async () => {
     const { job, pr } = await toMerging(24)
     await h.drain()
