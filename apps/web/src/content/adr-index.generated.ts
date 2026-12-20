@@ -106,5 +106,13 @@ export const ADR_INDEX: readonly AdrSummary[] = [
     "status": "accepted",
     "date": "2026-12-16",
     "summary": "There is one Supabase project, one GitHub App, one playground repository and one production deployment."
+  },
+  {
+    "slug": "014-deterministic-merge-policy",
+    "number": "014",
+    "title": "A deterministic merge policy behind the approver",
+    "status": "accepted",
+    "date": "2026-12-19",
+    "summary": "The approver agent decides between APPROVE and ESCALATE, and its prompt tells it to escalate anything touching auth, money, permissions, migrations, CI, deploys or new dependencies."
   }
 ]
