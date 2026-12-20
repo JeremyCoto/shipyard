@@ -9,7 +9,7 @@ import {
   type ReviewerKind,
 } from "@shipyard/core"
 import { agentRunsRepo, artifactsRepo, jobsRepo, type AgentRunRow, type JobRow } from "@shipyard/db"
-import type { IssueThread } from "@shipyard/github"
+import type { IssueThread, PushToken } from "@shipyard/github"
 import { z } from "zod"
 import type { RunnerIdentity } from "../oidc/runner-token"
 import { advance } from "./advance"
@@ -71,6 +71,41 @@ function artifactKindFor(role: AgentRole, stage: JobRow["stage"]): ArtifactKind 
 
 function ownsRun(run: AgentRunRow, identity: RunnerIdentity) {
   return run.githubRunId !== null && run.githubRunId === identity.runId
+}
+
+export interface PushGrant extends PushToken {
+  readonly repository: string
+  readonly branch: string
+}
+
+/**
+ * Hands the builder run a token that can push its branch (ADR-015). Only a builder run that is
+ * running and bound to this very Actions run gets one, and only for a factory branch.
+ */
+export async function grantPush(
+  ctx: FactoryContext,
+  agentRunId: string,
+  identity: RunnerIdentity,
+  mint: () => Promise<PushToken>,
+): Promise<RunnerResult<PushGrant>> {
+  const run = await agentRunsRepo.findById(ctx.db, agentRunId)
+  if (!run) return refuse(404, "run_not_found", "No such agent run")
+  if (!ownsRun(run, identity))
+    return refuse(409, "run_bound_elsewhere", "This agent run belongs to another workflow run")
+  if (run.role !== "builder") return refuse(409, "not_a_builder", "Only the builder may push")
+  if (run.status !== "running") return refuse(409, "run_finished", `This run is ${run.status}`)
+  const job = await jobsRepo.findById(ctx.db, run.jobId)
+  if (!job?.branch?.startsWith("factory/") || job.round !== run.round)
+    return refuse(409, "stale_run", "This run no longer owns the job's branch")
+  const token = await mint()
+  return {
+    ok: true,
+    value: {
+      ...token,
+      repository: `${ctx.repository.owner}/${ctx.repository.name}`,
+      branch: job.branch,
+    },
+  }
 }
 
 /** Binds the run to the Actions run that started it; any other run is refused from then on. */

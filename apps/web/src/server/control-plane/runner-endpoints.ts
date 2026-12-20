@@ -1,5 +1,5 @@
 import { agentRunsRepo, type Database } from "@shipyard/db"
-import type { IssueThread } from "@shipyard/github"
+import type { IssueThread, PushToken } from "@shipyard/github"
 import type { NextResponse } from "next/server"
 import { z } from "zod"
 import type { RunnerIdentity, RunnerTokenError } from "../oidc/runner-token"
@@ -7,6 +7,7 @@ import type { FactoryContext } from "../factory/context"
 import {
   completeRun,
   completeSchema,
+  grantPush,
   runContext,
   startRun,
   type RunnerResult,
@@ -26,6 +27,8 @@ export interface RunnerEndpointDeps {
   readonly context: () => Promise<FactoryContext>
   /** The issue and people's comments on it, read with the App's installation token. */
   readonly issueThread: (ctx: FactoryContext, issue: number) => Promise<IssueThread>
+  /** A fresh App token limited to writing this repository's contents (ADR-015). */
+  readonly pushToken: (ctx: FactoryContext) => Promise<PushToken>
   readonly afterResponse: (task: () => Promise<void>) => void
   readonly drainOutbox: () => Promise<void>
   readonly log: { info(o: object, m: string): void; warn(o: object, m: string): void }
@@ -125,6 +128,33 @@ export async function completeEndpoint(
       "agent run completed",
     )
     deps.afterResponse(deps.drainOutbox)
+  }
+  return fromResult(result, requestId)
+}
+
+/** POST /api/runner/agent-runs/[id]/push-token — the builder's only write credential. */
+export async function pushTokenEndpoint(
+  request: Request,
+  id: string,
+  deps: RunnerEndpointDeps,
+  requestId: string,
+) {
+  if (!uuid.safeParse(id).success)
+    return apiError(404, "run_not_found", "No such agent run", requestId)
+  const auth = await authorize(request, deps, requestId)
+  if (!auth.ok) return auth.response
+  const result = await grantPush(auth.ctx, id, auth.identity, () => deps.pushToken(auth.ctx))
+  if (result.ok) {
+    // Never log the token itself.
+    deps.log.info(
+      {
+        requestId,
+        agentRunId: id,
+        githubRunId: auth.identity.runId,
+        expiresAt: result.value.expiresAt,
+      },
+      "push token granted",
+    )
   }
   return fromResult(result, requestId)
 }
