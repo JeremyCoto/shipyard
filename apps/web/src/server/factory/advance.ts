@@ -1,4 +1,12 @@
-import { route, type Artifact, type ChecksArtifact } from "@shipyard/core"
+import {
+  autoMergeMaxRisk,
+  mergeVerdict,
+  route,
+  SURFACES,
+  type Artifact,
+  type ChecksArtifact,
+  type Surface,
+} from "@shipyard/core"
 import { jobsRepo, outboxRepo, type AgentRunRow, type Database, type JobRow } from "@shipyard/db"
 import { randomUUID } from "node:crypto"
 import type { FactoryContext } from "./context"
@@ -113,8 +121,24 @@ export async function advance(
     case "review_ui":
       return afterReview(tx, ctx, job, actor)
     case "decision": {
-      if (artifact.header.decision === "APPROVE")
-        return moveJob(tx, ctx, job, { to: "merging", actor })
+      if (artifact.header.decision === "APPROVE") {
+        const verdict = mergeVerdict(
+          { risk: job.risk ?? "high", surfaces: surfacesOf(job) },
+          autoMergeMaxRisk(ctx.config),
+        )
+        if (verdict.allowed) return moveJob(tx, ctx, job, { to: "merging", actor })
+        // The approver would merge it, but the policy keeps this kind of change for a person.
+        return moveJob(tx, ctx, job, {
+          to: "needs_human",
+          actor: "system",
+          evidence: { escalation: { reason: "policy" } },
+          payload: { reason: "policy", policy: verdict.reason },
+          notice: {
+            why: `The approver approved it, but it waits for a person: ${verdict.why}`,
+            question: "Every check and review passed. Merge the pull request, or ask for changes?",
+          },
+        })
+      }
       return moveJob(tx, ctx, job, {
         to: "needs_human",
         actor,
@@ -151,4 +175,9 @@ async function afterReview(
     actor,
     notice: { why: `Reviewers (${who}) still ask for changes after ${String(job.round)} rounds.` },
   })
+}
+
+/** The job's stored surfaces, keeping only the ones core knows. */
+function surfacesOf(job: Pick<JobRow, "surfaces">): Surface[] {
+  return SURFACES.filter((surface) => job.surfaces.includes(surface))
 }

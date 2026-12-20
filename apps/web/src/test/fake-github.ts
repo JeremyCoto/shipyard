@@ -170,6 +170,7 @@ export class FakeGitHub {
           number: n,
           title: issue.title,
           body: issue.body,
+          labels: this.labelsOn(n).map((name) => ({ name })),
           user: { login: issue.author },
         })
       }),

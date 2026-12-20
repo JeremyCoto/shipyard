@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto"
-import { planTransition, type Evidence, type Stage, type TransitionError } from "@shipyard/core"
+import {
+  autoMergeMaxRisk,
+  planTransition,
+  type Evidence,
+  type Stage,
+  type TransitionError,
+} from "@shipyard/core"
 import { jobsRepo, outboxRepo, type Database, type JobRow } from "@shipyard/db"
 import type { FactoryContext } from "./context"
 import { toOutbox } from "./effects"
@@ -34,7 +40,10 @@ export async function moveJob(
   job: JobRow,
   input: MoveInput,
 ): Promise<JobRow> {
-  const evidence = await loadEvidence(tx, job, input.evidence)
+  const evidence = await loadEvidence(tx, job, {
+    autoMergeMaxRisk: autoMergeMaxRisk(ctx.config),
+    ...input.evidence,
+  })
   const plan = planTransition(
     { stage: job.stage, round: job.round, maxRounds: job.maxRounds },
     input.to,
