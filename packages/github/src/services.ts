@@ -267,16 +267,25 @@ export type UpdateBranchResult = "updated" | "up_to_date" | "conflict"
  * Merges the base branch into the PR branch so the merge gate runs on what would land. Compares
  * first, so an up-to-date branch is never touched; a refusal after that means a conflict.
  */
+/** True when the base branch has commits the PR's head does not have yet. */
+export async function isBehind(
+  gh: GitHubClient,
+  repo: RepoRef,
+  input: { base: string; headSha: string },
+): Promise<boolean> {
+  const { data } = await gh.rest.repos.compareCommitsWithBasehead({
+    ...repo,
+    basehead: `${input.base}...${input.headSha}`,
+  })
+  return data.behind_by > 0
+}
+
 export async function updateBranch(
   gh: GitHubClient,
   repo: RepoRef,
   input: { pr: number; base: string; headSha: string },
 ): Promise<UpdateBranchResult> {
-  const { data } = await gh.rest.repos.compareCommitsWithBasehead({
-    ...repo,
-    basehead: `${input.base}...${input.headSha}`,
-  })
-  if (data.behind_by === 0) return "up_to_date"
+  if (!(await isBehind(gh, repo, input))) return "up_to_date"
   try {
     await gh.rest.pulls.updateBranch({
       ...repo,
