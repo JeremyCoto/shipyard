@@ -114,5 +114,13 @@ export const ADR_INDEX: readonly AdrSummary[] = [
     "status": "accepted",
     "date": "2026-12-19",
     "summary": "The approver agent decides between APPROVE and ESCALATE, and its prompt tells it to escalate anything touching auth, money, permissions, migrations, CI, deploys or new dependencies."
+  },
+  {
+    "slug": "015-builder-pushes-with-a-scoped-app-token",
+    "number": "015",
+    "title": "The builder pushes with a scoped, short-lived App token",
+    "status": "accepted",
+    "date": "2026-12-20",
+    "summary": "The builder pushed its branch with the workflow's own GITHUB_TOKEN (ADR-007)."
   }
 ]

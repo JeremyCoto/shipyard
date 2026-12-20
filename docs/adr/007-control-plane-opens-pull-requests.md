@@ -1,6 +1,7 @@
 # ADR-007: The control plane opens PRs with the App identity
 
 - Status: accepted
+- Amended by: [ADR-015](015-builder-pushes-with-a-scoped-app-token.md), on how the builder pushes
 - Date: 2026-12-10
 - Deciders: Jeremy Coto
 
