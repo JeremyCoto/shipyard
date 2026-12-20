@@ -128,9 +128,17 @@ export async function readIssue(
   gh: GitHubClient,
   repo: RepoRef,
   issue: number,
-): Promise<{ title: string; body: string; author: string }> {
+): Promise<{ title: string; body: string; author: string; labels: string[] }> {
   const { data } = await gh.rest.issues.get({ ...repo, issue_number: issue })
-  return { title: data.title, body: data.body ?? "", author: data.user?.login ?? "ghost" }
+  const labels = data.labels.map((label) =>
+    typeof label === "string" ? label : (label.name ?? ""),
+  )
+  return {
+    title: data.title,
+    body: data.body ?? "",
+    author: data.user?.login ?? "ghost",
+    labels: labels.filter((name) => name !== ""),
+  }
 }
 
 export interface IssueComment {
@@ -143,6 +151,8 @@ export interface IssueThread {
   title: string
   body: string
   author: string
+  /** Label names. Only people with triage access can set them. */
+  labels: string[]
   comments: IssueComment[]
 }
 

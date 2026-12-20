@@ -511,13 +511,21 @@ describe("reading issues and PRs", () => {
   it("reads an issue, with an empty body and a deleted author handled", async () => {
     server.use(
       http.get(`${R}/issues/7`, () =>
-        HttpResponse.json({ number: 7, title: "Dark mode", body: null, user: null }),
+        HttpResponse.json({
+          number: 7,
+          title: "Dark mode",
+          body: null,
+          user: null,
+          // GitHub sends label objects; a name can be missing, and old payloads sent strings.
+          labels: [{ name: "factory" }, "factory:sim:changes", { name: null }],
+        }),
       ),
     )
     expect(await readIssue(await client(), REPO, 7)).toEqual({
       title: "Dark mode",
       body: "",
       author: "ghost",
+      labels: ["factory", "factory:sim:changes"],
     })
   })
 
@@ -529,6 +537,7 @@ describe("reading issues and PRs", () => {
           title: "Stats",
           body: "Better stats",
           user: { login: "ana" },
+          labels: [],
         }),
       ),
       http.get(`${R}/issues/7/comments`, () =>
@@ -556,6 +565,7 @@ describe("reading issues and PRs", () => {
     const thread = await readIssueThread(await client(), REPO, 7, { maxComments: 2, maxChars: 100 })
     expect(thread).toEqual({
       title: "Stats",
+      labels: [],
       body: "Better stats",
       author: "ana",
       comments: [
