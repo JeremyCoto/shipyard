@@ -7,7 +7,9 @@ import type {
   ReviewArtifact,
   SpecArtifact,
 } from "./artifacts/kinds"
+import { DEFAULT_AUTO_MERGE_MAX_RISK, mergeVerdict } from "./merge-policy"
 import { err, ok, type Result } from "./result"
+import type { RiskLevel } from "./risk"
 import type { ReviewerKind } from "./roles"
 import { isTerminal, type Stage } from "./stages"
 import { isLegalTransition, ROUND_INCREMENTING_SOURCES } from "./transitions"
@@ -27,7 +29,7 @@ export interface RoundArtifact<A> {
 }
 
 /** Why a job is being sent to a human outside the normal verdict paths. */
-export type EscalationReason = "infra" | "timeout" | "outbox_dead" | "merge_failed"
+export type EscalationReason = "infra" | "timeout" | "outbox_dead" | "merge_failed" | "policy"
 
 /**
  * Evidence available when a transition is attempted. Each guard reads only what it needs;
@@ -54,6 +56,8 @@ export interface Evidence {
   /** Capacity, budget and kill-switch check (ADR-012). */
   readonly admission?: { readonly allowed: boolean }
   readonly escalation?: { readonly reason: EscalationReason }
+  /** The highest risk that may merge without a person (config `auto_merge.max_risk`). */
+  readonly autoMergeMaxRisk?: RiskLevel
 }
 
 /** Why {@link planTransition} refused a move. */
@@ -93,6 +97,23 @@ function hasRoundsLeft(job: JobState): boolean {
 }
 
 const escalated: Guard = (_job, ev) => (ev.escalation ? null : "requires an escalation reason")
+
+function both(...guards: Guard[]): Guard {
+  return (job, ev) => {
+    for (const guard of guards) {
+      const failure = guard(job, ev)
+      if (failure !== null) return failure
+    }
+    return null
+  }
+}
+
+/** The approver's APPROVE is not enough: a security or too-risky change always goes to a person. */
+const policyAllowsMerge: Guard = (_job, ev) => {
+  if (!ev.intake) return "requires an intake artifact"
+  const verdict = mergeVerdict(ev.intake.header, ev.autoMergeMaxRisk ?? DEFAULT_AUTO_MERGE_MAX_RISK)
+  return verdict.allowed ? null : `merge policy: ${verdict.why}`
+}
 
 function either(...guards: Guard[]): Guard {
   return (job, ev) => {
@@ -236,7 +257,7 @@ const GUARDS: Readonly<Partial<Record<`${Stage}>${Stage}`, Guard>>> = {
   "review>approve": allReviewsPass,
   "review>build": someReviewChanges("left"),
   "review>needs_human": either(someReviewChanges("exhausted"), escalated),
-  "approve>merging": approverDecision("APPROVE"),
+  "approve>merging": both(approverDecision("APPROVE"), policyAllowsMerge),
   "approve>needs_human": either(approverDecision("ESCALATE"), escalated),
   "merging>merged": mergeChecksPass,
   "merging>needs_human": either(mergeChecksFail, escalated),

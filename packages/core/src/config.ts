@@ -43,6 +43,11 @@ export const factoryConfigSchema = z
     protected_paths: z.array(z.string().min(1)).min(1),
     timeouts_minutes: z.record(z.enum(AGENT_ROLES), z.number().int().min(1).max(360)),
     daily_budget_usd: z.number().positive(),
+    /** Optional: the highest risk that merges without a person (default medium). */
+    auto_merge: z
+      .object({ max_risk: z.enum(RISK_LEVELS) })
+      .strict()
+      .optional(),
     prices_usd_per_mtok: z.record(modelIdSchema, priceSchema),
   })
   .strict()
@@ -126,6 +131,7 @@ export const defaultConfig: FactoryConfig = {
     approver: 15,
   },
   daily_budget_usd: 10,
+  auto_merge: { max_risk: "medium" },
   // USD per million tokens (platform.claude.com/docs/en/about-claude/pricing, 2026-12-10; Haiku at the
   // ≤100k-token prompt tier). Fallback only: the CLI's JSON result reports cost directly.
   prices_usd_per_mtok: {
