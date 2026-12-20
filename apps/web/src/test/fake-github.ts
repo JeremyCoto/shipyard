@@ -246,6 +246,8 @@ export class FakeGitHub {
           return HttpResponse.json({ message: "Pull Request is still a draft" }, { status: 405 })
         if (pr.sha !== body.sha)
           return HttpResponse.json({ message: "Head branch was modified" }, { status: 409 })
+        if (this.behindBy > 0)
+          return HttpResponse.json({ message: "Head branch is out of date" }, { status: 405 })
         pr.merged = true
         pr.state = "closed"
         this.merges.push({ pr: pr.number, sha: body.sha })

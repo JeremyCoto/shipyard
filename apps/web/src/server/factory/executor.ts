@@ -3,6 +3,7 @@ import {
   dispatchWorkflow,
   ensureLabels,
   markReadyForReview,
+  isBehind,
   mergePullRequest,
   openDraftPullRequest,
   publishCheckRun,
@@ -205,6 +206,10 @@ async function syncBranch(deps: ExecutorDeps, job: JobRow) {
   }
 }
 
+// How many times one round may bring its branch up to date and re-run the merge gate when other
+// merges land first. Beyond that the base is moving too fast and a person decides.
+const MAX_MERGE_GATES = 3
+
 async function merge(deps: ExecutorDeps, job: JobRow, sha: string) {
   const { ctx } = deps
   if (job.stage !== "merging" || job.prNumber === null) return
@@ -212,6 +217,12 @@ async function merge(deps: ExecutorDeps, job: JobRow, sha: string) {
     method: ctx.config.merge_method,
     sha,
   })
+  if (
+    !result.merged &&
+    result.reason === "not_mergeable" &&
+    (await retryAfterBaseMoved(deps, job, sha))
+  )
+    return
   if (!result.merged) {
     const why =
       result.reason === "head_moved"
@@ -220,6 +231,29 @@ async function merge(deps: ExecutorDeps, job: JobRow, sha: string) {
     return escalate(deps, job, why)
   }
   // The pull_request.closed webhook moves the job to merged; it carries GitHub's word for it.
+}
+
+/**
+ * Another job merged after this one's merge gate, so a branch protection that requires
+ * up-to-date branches refuses the merge. That is a race, not a judgment call: bring the branch
+ * up to date again and re-run the merge gate on the new head.
+ */
+async function retryAfterBaseMoved(deps: ExecutorDeps, job: JobRow, sha: string) {
+  const { ctx } = deps
+  const behind = await isBehind(deps.gh, repoRef(ctx), {
+    base: ctx.repository.defaultBranch,
+    headSha: sha,
+  })
+  if (!behind) return false
+  const runs = await agentRunsRepo.listByJob(ctx.db, job.id)
+  // The round's first gate run is the normal gate; the rest are merge gates.
+  const mergeGates = runs.filter((r) => r.role === "gate" && r.round === job.round).length - 1
+  if (mergeGates >= MAX_MERGE_GATES) return false
+  await outboxRepo.enqueue(
+    ctx.db,
+    toOutbox(job.id, `resync-${sha}-${String(mergeGates)}`, [{ kind: "update_branch" }]),
+  )
+  return true
 }
 
 async function escalate(deps: ExecutorDeps, job: JobRow, why: string) {
