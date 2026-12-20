@@ -47,6 +47,7 @@
     "approver": 15
   },
   "daily_budget_usd": 5,
+  "auto_merge": { "max_risk": "medium" },
   "prices_usd_per_mtok": {
     "claude-opus-5-5": {
       "input": 4,
