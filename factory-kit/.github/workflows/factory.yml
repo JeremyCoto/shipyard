@@ -108,20 +108,24 @@ jobs:
           ROLE: ${{ inputs.role }}
         run: node "$RUNNER" fail "The $ROLE workflow failed before it could report"
 
-  # The builder is the only role that may push, and only its own branch.
+  # The builder is the only role that may push, and only its own branch. The agent holds no write
+  # credential at all: it commits, and the push step pushes with a one-hour App token the control
+  # plane grants this run alone (ADR-015). A GITHUB_TOKEN push would leave the PR's CI waiting for
+  # approval.
   builder:
     if: inputs.role == 'builder'
     name: builder
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Check out the trusted base
         uses: actions/checkout@v7
         with:
@@ -156,6 +160,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ env.SHIPYARD_MODEL_CLIENT == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
         run: node "$RUNNER" agent
+      - name: Push the job branch
+        run: node "$RUNNER" push
       - name: Report the result
         run: node "$RUNNER" complete
       - name: Report a failed step

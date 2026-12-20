@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { parseArtifact, type ArtifactKind } from "@shipyard/core"
+import { z } from "zod"
 import type { ModelClient, Usage } from "./clients/types"
 import { artifactFileName, issueMarkdown, runContextSchema, type RunContext } from "./context"
 import type { RunnerEnv } from "./env"
@@ -63,6 +64,72 @@ export async function context(deps: StepDeps): Promise<RunContext> {
     await writeFile(join(dir, "artifacts", artifactFileName(artifact)), artifact.markdown)
   }
   return ctx
+}
+
+const pushGrantSchema = z.object({
+  token: z.string().min(1),
+  expiresAt: z.string(),
+  repository: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+  branch: z.string().regex(/^factory\/[\w./-]+$/),
+})
+
+// Local git settings that could run a program or send the push somewhere else. The agent step can
+// write .git/config, so the push step refuses to run with any of them set.
+const UNSAFE_GIT_CONFIG =
+  /^(include|includeif|url|credential|http|remote\.[^.]+\.(pushurl|receivepack)|core\.(hookspath|sshcommand|fsmonitor|askpass|gitproxy)|protocol|filter|diff|merge)\b/i
+
+async function assertSafeGitConfig(deps: StepDeps): Promise<void> {
+  const local = await deps.run("git", ["config", "--local", "--name-only", "--list"], {
+    cwd: deps.cwd,
+  })
+  const unsafe = local.stdout
+    .split("\n")
+    .map((key) => key.trim())
+    .filter((key) => key !== "" && UNSAFE_GIT_CONFIG.test(key))
+  if (unsafe.length > 0)
+    throw new Error(`Refusing to push: the checkout's git config sets ${unsafe.join(", ")}`)
+}
+
+/**
+ * Pushes the builder's commits (ADR-015). The token comes from the control plane, is limited to
+ * this repository's contents, expires within the hour and never reaches the agent: it lives in
+ * this process and in git's environment for one command.
+ */
+export async function push(deps: StepDeps, log: (line: string) => void): Promise<string> {
+  const { env } = deps
+  await assertSafeGitConfig(deps)
+  const grant = pushGrantSchema.parse(
+    await deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/push-token`, {}),
+  )
+  const basic = Buffer.from(`x-access-token:${grant.token}`).toString("base64")
+  // Actions replaces masked values with *** in every later log line.
+  log(`::add-mask::${grant.token}`)
+  log(`::add-mask::${basic}`)
+  const result = await deps.run(
+    "git",
+    [
+      "-c",
+      "core.hooksPath=/dev/null",
+      "push",
+      `https://github.com/${grant.repository}.git`,
+      `HEAD:refs/heads/${grant.branch}`,
+    ],
+    {
+      cwd: deps.cwd,
+      env: {
+        GIT_TERMINAL_PROMPT: "0",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+        GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+      },
+    },
+  )
+  if (result.code !== 0) {
+    const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***")
+    throw new Error(`git push to ${grant.branch} failed: ${reason}`)
+  }
+  return grant.branch
 }
 
 /** Runs the role's agent through the chosen model client. */

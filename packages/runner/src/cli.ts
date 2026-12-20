@@ -4,12 +4,13 @@ import type { ModelClient } from "./clients/types"
 import { readEnv, type RunnerEnv } from "./env"
 import { exec, type Exec } from "./exec"
 import { controlPlane, requestOidcToken, type Fetch } from "./http"
-import { agent, checks, complete, context, judge, start, type StepDeps } from "./steps"
+import { agent, checks, complete, context, judge, push, start, type StepDeps } from "./steps"
 
 export const COMMANDS = [
   "start",
   "context",
   "agent",
+  "push",
   "checks",
   "verdict",
   "complete",
@@ -67,6 +68,9 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     case "agent":
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`)
       await agent(deps)
+      break
+    case "push":
+      io.log(`Pushed ${await push(deps, io.log)}`)
       break
     case "checks":
       await checks(deps)

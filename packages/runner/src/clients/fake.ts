@@ -14,11 +14,10 @@ import {
 } from "./fake-roles"
 import { NO_USAGE, type AgentTask, type ModelClient } from "./types"
 
-/** Commits and pushes the build note: the one real change a simulated build makes. */
-async function pushBuildNote(task: AgentTask, run: Exec): Promise<void> {
+/** Commits the build note: the one real change a simulated build makes. The push step sends it. */
+async function commitBuildNote(task: AgentTask, run: Exec): Promise<void> {
   const { context, cwd } = task
-  const branch = context.job.branch
-  if (branch === null) throw new Error("The job has no branch to build on")
+  if (context.job.branch === null) throw new Error("The job has no branch to build on")
   const path = notePath(context)
   await mkdir(dirname(join(cwd, path)), { recursive: true })
   await writeFile(join(cwd, path), buildNote(context))
@@ -30,10 +29,9 @@ async function pushBuildNote(task: AgentTask, run: Exec): Promise<void> {
     paths.push(test)
   }
   await git(run, cwd, ["add", "--", ...paths])
-  // A retried run finds its note already committed; it only needs to push.
+  // A retried run finds its note already committed.
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd })
   if (staged.code !== 0) await commitNote(run, cwd, context)
-  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`])
 }
 
 async function commitNote(run: Exec, cwd: string, context: AgentTask["context"]): Promise<void> {
@@ -61,7 +59,7 @@ export function fakeClient(run: Exec): ModelClient {
       if (role === "intake") artifact = fakeIntake(ctx)
       else if (role === "spec_writer") artifact = fakeSpec(ctx)
       else if (role === "builder") {
-        await pushBuildNote(task, run)
+        await commitBuildNote(task, run)
         artifact = fakeBuild(ctx)
       } else if (role === "approver") artifact = fakeDecision(ctx)
       else if (role.startsWith("reviewer_"))
