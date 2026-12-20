@@ -26,7 +26,6 @@ const ROLE_TOOLS: Record<string, { tools: string[]; allowed: string[]; maxTurns:
       "Bash(bash factory/checks.sh)",
       "Bash(git add -- *)",
       "Bash(git commit *)",
-      "Bash(git push origin HEAD:refs/heads/factory/*)",
       ...GIT_READ,
     ],
     maxTurns: 80,

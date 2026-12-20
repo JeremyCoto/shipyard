@@ -65,4 +65,25 @@ describe("the factory kit", () => {
     for (const name of workflow.match(/^ {4}name: .*$/gm) ?? []) expect(name).not.toContain("${{")
     expect(workflow).toMatch(/^permissions: \{\}$/m)
   })
+
+  it("gives no job a write credential: the builder pushes with the control plane's token", async () => {
+    const workflow = await readFile(join(KIT, ".github/workflows/factory.yml"), "utf8")
+    // A GITHUB_TOKEN push leaves the PR's CI waiting for approval (ADR-015).
+    expect(workflow).not.toMatch(/contents: write/)
+    const checkouts = workflow.split("uses: actions/checkout@").slice(1)
+    expect(checkouts.length).toBeGreaterThan(0)
+    for (const step of checkouts) {
+      const block = step.split("\n      - ")[0] ?? ""
+      expect(block, block).toContain("persist-credentials: false")
+    }
+    const builder = workflow.slice(
+      workflow.indexOf("\n  builder:"),
+      workflow.indexOf("\n  gate-prepare:"),
+    )
+    const order = ['$RUNNER" agent', '$RUNNER" push', '$RUNNER" complete'].map((s) =>
+      builder.indexOf(s),
+    )
+    expect(order.every((i) => i > 0)).toBe(true)
+    expect([...order].sort((x, y) => x - y)).toEqual(order)
+  })
 })

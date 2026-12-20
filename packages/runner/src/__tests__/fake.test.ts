@@ -165,7 +165,7 @@ describe("simulated spec, build, reviews and approval", () => {
 })
 
 describe("the simulated client", () => {
-  it("commits and pushes the build note for a builder run, and nothing else", async () => {
+  it("commits the build note for a builder run and never pushes it", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "runner-"))
     const { calls, run } = scriptedExec((call) => (call.args[0] === "diff" ? { code: 1 } : {}))
     const result = await fakeClient(run).run({
@@ -183,12 +183,6 @@ describe("the simulated client", () => {
       "add --",
       "diff --cached",
       "commit -m",
-      "push origin",
-    ])
-    expect(calls[3]?.args).toEqual([
-      "push",
-      "origin",
-      "HEAD:refs/heads/factory/004-show-weekly-focus-stats",
     ])
   })
 
@@ -246,7 +240,11 @@ describe("the simulated client", () => {
       }),
     ).rejects.toThrow(/no branch/)
     const rejected = scriptedExec((call) =>
-      call.args[0] === "push" ? { code: 1, stderr: "rejected: non-fast-forward" } : {},
+      call.args[0] === "diff"
+        ? { code: 1 }
+        : call.args[0] === "commit"
+          ? { code: 1, stderr: "rejected: empty ident" }
+          : {},
     )
     await expect(
       fakeClient(rejected.run).run({
@@ -256,6 +254,6 @@ describe("the simulated client", () => {
         cwd,
         timeoutMs: 1,
       }),
-    ).rejects.toThrow(/git push .* failed: rejected/)
+    ).rejects.toThrow(/git commit .* failed: rejected/)
   })
 })

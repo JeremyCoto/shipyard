@@ -19742,7 +19742,6 @@ var ROLE_TOOLS = {
       "Bash(bash factory/checks.sh)",
       "Bash(git add -- *)",
       "Bash(git commit *)",
-      "Bash(git push origin HEAD:refs/heads/factory/*)",
       ...GIT_READ
     ],
     maxTurns: 80
@@ -20192,10 +20191,9 @@ var NO_USAGE = {
 };
 
 // src/clients/fake.ts
-async function pushBuildNote(task, run) {
+async function commitBuildNote(task, run) {
   const { context: context2, cwd } = task;
-  const branch = context2.job.branch;
-  if (branch === null) throw new Error("The job has no branch to build on");
+  if (context2.job.branch === null) throw new Error("The job has no branch to build on");
   const path = notePath(context2);
   await mkdir(dirname(join(cwd, path)), { recursive: true });
   await writeFile(join(cwd, path), buildNote(context2));
@@ -20209,7 +20207,6 @@ async function pushBuildNote(task, run) {
   await git(run, cwd, ["add", "--", ...paths]);
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd });
   if (staged.code !== 0) await commitNote(run, cwd, context2);
-  await git(run, cwd, ["push", "origin", `HEAD:refs/heads/${branch}`]);
 }
 async function commitNote(run, cwd, context2) {
   await git(run, cwd, [
@@ -20231,7 +20228,7 @@ function fakeClient(run) {
       if (role === "intake") artifact = fakeIntake(ctx);
       else if (role === "spec_writer") artifact = fakeSpec(ctx);
       else if (role === "builder") {
-        await pushBuildNote(task, run);
+        await commitBuildNote(task, run);
         artifact = fakeBuild(ctx);
       } else if (role === "approver") artifact = fakeDecision(ctx);
       else if (role.startsWith("reviewer_"))
@@ -20894,6 +20891,56 @@ async function context(deps) {
   }
   return ctx;
 }
+var pushGrantSchema = external_exports.object({
+  token: external_exports.string().min(1),
+  expiresAt: external_exports.string(),
+  repository: external_exports.string().regex(/^[\w.-]+\/[\w.-]+$/),
+  branch: external_exports.string().regex(/^factory\/[\w./-]+$/)
+});
+var UNSAFE_GIT_CONFIG = /^(include|includeif|url|credential|http|remote\.[^.]+\.(pushurl|receivepack)|core\.(hookspath|sshcommand|fsmonitor|askpass|gitproxy)|protocol|filter|diff|merge)\b/i;
+async function assertSafeGitConfig(deps) {
+  const local = await deps.run("git", ["config", "--local", "--name-only", "--list"], {
+    cwd: deps.cwd
+  });
+  const unsafe = local.stdout.split("\n").map((key) => key.trim()).filter((key) => key !== "" && UNSAFE_GIT_CONFIG.test(key));
+  if (unsafe.length > 0)
+    throw new Error(`Refusing to push: the checkout's git config sets ${unsafe.join(", ")}`);
+}
+async function push(deps, log) {
+  const { env } = deps;
+  await assertSafeGitConfig(deps);
+  const grant = pushGrantSchema.parse(
+    await deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/push-token`, {})
+  );
+  const basic = Buffer.from(`x-access-token:${grant.token}`).toString("base64");
+  log(`::add-mask::${grant.token}`);
+  log(`::add-mask::${basic}`);
+  const result = await deps.run(
+    "git",
+    [
+      "-c",
+      "core.hooksPath=/dev/null",
+      "push",
+      `https://github.com/${grant.repository}.git`,
+      `HEAD:refs/heads/${grant.branch}`
+    ],
+    {
+      cwd: deps.cwd,
+      env: {
+        GIT_TERMINAL_PROMPT: "0",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+        GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`
+      }
+    }
+  );
+  if (result.code !== 0) {
+    const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***");
+    throw new Error(`git push to ${grant.branch} failed: ${reason}`);
+  }
+  return grant.branch;
+}
 async function agent(deps) {
   const { env } = deps;
   const ctx = await loadContext(env);
@@ -20990,6 +21037,7 @@ var COMMANDS = [
   "start",
   "context",
   "agent",
+  "push",
   "checks",
   "verdict",
   "complete",
@@ -21028,6 +21076,9 @@ async function main(argv, io) {
     case "agent":
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`);
       await agent(deps);
+      break;
+    case "push":
+      io.log(`Pushed ${await push(deps, io.log)}`);
       break;
     case "checks":
       await checks(deps);

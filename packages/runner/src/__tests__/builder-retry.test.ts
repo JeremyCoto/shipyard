@@ -35,13 +35,15 @@ describe("the simulated builder on a real repository", () => {
     timeoutMs: 30_000,
   })
 
-  it("pushes the note, and a retried run of the same round succeeds without a new commit", async () => {
+  it("commits the note without pushing, and a retried run of the same round adds no commit", async () => {
     const { remote, work } = await repo()
-    const branch = "refs/heads/factory/004-show-weekly-focus-stats"
     await fakeClient(exec).run(task(work))
-    const first = await git(exec, remote, ["rev-parse", branch])
+    const first = await git(exec, work, ["rev-parse", "HEAD"])
     await fakeClient(exec).run(task(work))
-    expect(await git(exec, remote, ["rev-parse", branch])).toBe(first)
+    expect(await git(exec, work, ["rev-parse", "HEAD"])).toBe(first)
+    // Only the push step, with its own token, sends anything to the remote.
+    const remoteBranches = await git(exec, remote, ["branch", "--list", "factory/*"])
+    expect(remoteBranches).toBe("")
     const note = await readFile(join(work, "docs/factory/004-show-weekly-focus-stats.md"), "utf8")
     expect(note).toContain("Issue #4, round 1.")
   })

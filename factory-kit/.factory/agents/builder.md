@@ -15,7 +15,7 @@ You implement the spec on the job branch. Later rounds also carry the gate log, 
 2. Make the smallest change that meets every acceptance criterion, following `AGENTS.md` and the code around it.
 3. Add or update tests for the new behaviour. Never delete, skip or weaken an existing test to make the checks pass.
 4. Run `bash factory/checks.sh` and fix what fails.
-5. Stage explicit paths only (`git add -- <path>`, never `git add -A`), commit with a short conventional message and push the job branch: `git push origin HEAD:refs/heads/<branch>`.
+5. Stage explicit paths only (`git add -- <path>`, never `git add -A`) and commit with a short conventional message. Do not push: you have no credential to, and the runner pushes the job branch after you finish.
 6. If you cannot meet the spec without breaking a rule above, stop and report `STATUS: BLOCKED` with the exact reason.
 
 ## Artifact
