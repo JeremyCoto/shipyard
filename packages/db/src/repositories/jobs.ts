@@ -69,6 +69,17 @@ export async function findLatestByBranch(db: Database, repositoryId: string, bra
   return row
 }
 
+/** The newest job whose branch head is `sha`, for events that name a commit, not a branch. */
+export async function findLatestByHeadSha(db: Database, repositoryId: string, sha: string) {
+  const [row] = await db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.repositoryId, repositoryId), eq(jobs.headSha, sha)))
+    .orderBy(desc(jobs.createdAt))
+    .limit(1)
+  return row
+}
+
 /** Locks the job row until the surrounding transaction ends. Use inside `db.transaction`. */
 export async function lockById(db: Database, id: string): Promise<JobRow> {
   const [row] = await db.select().from(jobs).where(eq(jobs.id, id)).for("update").limit(1)

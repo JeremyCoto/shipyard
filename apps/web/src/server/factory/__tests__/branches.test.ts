@@ -244,6 +244,16 @@ describe("other events", () => {
     const previews = h.gh.commentsOn(130).filter((c) => c.body.includes("Preview deployed"))
     expect(previews).toHaveLength(1)
     expect(previews[0]?.body).toContain("https://p3.vercel.app")
+
+    // Vercel puts the commit, not the branch, in `ref`: the job is found by its head.
+    await jobsRepo.update(h.t.db, job.id, { headSha: HEAD })
+    expect(
+      await h.deliver("deployment_status", {
+        deployment_status: { state: "success", environment_url: "https://p4.vercel.app" },
+        deployment: { ref: HEAD, sha: HEAD, environment: "Preview" },
+      }),
+    ).toBe("processed")
+    expect((await h.job(30)).previewUrl).toBe("https://p4.vercel.app")
   })
 
   it("follows issue title edits and ignores other repositories, PR issues and bots", async () => {

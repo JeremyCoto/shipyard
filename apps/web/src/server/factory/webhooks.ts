@@ -394,7 +394,10 @@ async function onDeploymentStatus(
   if (state !== "success" || p.deployment.environment.toLowerCase().includes("production"))
     return "ignored"
   if (!url.startsWith("https://")) return "ignored"
-  const job = await jobsRepo.findLatestByBranch(ctx.db, ctx.repository.id, p.deployment.ref)
+  // Vercel names the deployed commit in `ref`; other providers name the branch.
+  const job =
+    (await jobsRepo.findLatestByBranch(ctx.db, ctx.repository.id, p.deployment.ref)) ??
+    (await jobsRepo.findLatestByHeadSha(ctx.db, ctx.repository.id, p.deployment.sha))
   if (!job) return "ignored"
   if (job.previewUrl === url) return "ignored"
   await ctx.db.transaction(async (tx) => {
