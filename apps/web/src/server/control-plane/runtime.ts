@@ -165,6 +165,8 @@ export function runnerDeps(): RunnerEndpointDeps {
         issue,
         THREAD_LIMITS,
       ),
+    pushToken: (ctx) =>
+      rt.app.pushToken(ctx.repository.installationId, ctx.repository.githubRepoId),
     afterResponse: schedule,
     drainOutbox: () => drainOutbox(rt),
     log: logger.child({ component: "runner" }),

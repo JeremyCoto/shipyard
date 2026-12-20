@@ -3,12 +3,13 @@ import { agentRunsRepo, deliveriesRepo, outboxRepo } from "@shipyard/db"
 import { readIssueThread, signWebhookBody } from "@shipyard/github"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from "jose"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { Harness, quiet } from "../../factory/__tests__/harness"
+import { Harness, ok, quiet } from "../../factory/__tests__/harness"
 import { createRunnerTokenVerifier } from "../../oidc/runner-token"
 import { checkHealth } from "../health"
 import {
   completeEndpoint,
   contextEndpoint,
+  pushTokenEndpoint,
   startEndpoint,
   type RunnerEndpointDeps,
 } from "../runner-endpoints"
@@ -204,11 +205,16 @@ describe("runner endpoints", () => {
           issue,
           { maxComments: 20, maxChars: 8000 },
         ),
+      pushToken: () => {
+        minted.count += 1
+        return Promise.resolve({ token: "ghs_push_only", expiresAt: "2026-12-20T05:00:00Z" })
+      },
       afterResponse: () => undefined,
       drainOutbox: () => Promise.resolve(),
       log: quiet,
     }
   }
+  const minted = { count: 0 }
 
   async function bearer(runId: string, claims: Record<string, unknown> = {}) {
     const token = await new SignJWT({
@@ -314,6 +320,65 @@ describe("runner endpoints", () => {
     expect((await startEndpoint(call("/start", auth, {}), "not-a-uuid", deps, "r")).status).toBe(
       404,
     )
+  })
+
+  it("hands a push token only to the running builder of this Actions run", async () => {
+    await h.label(52)
+    const job = await h.job(52)
+    await h.drain()
+    await h.run(job.id, "intake", ok(fx.intakeAccept))
+    await h.drain()
+    await h.run(job.id, "spec_writer", ok(fx.spec))
+    await h.drain()
+    const builder = await h.pending(job.id, "builder")
+    const deps = runnerDeps()
+    const auth = await bearer("777201")
+    const code = async (res: Response) =>
+      ((await res.json()) as { error: { code: string } }).error.code
+    const ask = (token: string | null, id = builder.id) =>
+      pushTokenEndpoint(call("/push-token", token, {}), id, deps, "r")
+
+    expect((await ask(null)).status).toBe(401)
+    // Not started by this Actions run yet: nothing to grant.
+    expect(await code(await ask(auth))).toBe("run_bound_elsewhere")
+    await startEndpoint(call("/start", auth, {}), builder.id, deps, "r")
+    // Another Actions run cannot borrow it.
+    expect(await code(await ask(await bearer("777202")))).toBe("run_bound_elsewhere")
+    const granted = await ask(auth)
+    expect(granted.status).toBe(200)
+    expect(await granted.json()).toEqual({
+      token: "ghs_push_only",
+      expiresAt: "2026-12-20T05:00:00Z",
+      repository: `${h.gh.owner}/${h.gh.repo}`,
+      branch: job.branch,
+    })
+    expect(minted.count).toBe(1)
+
+    // Any other role is refused, even when its run is bound to the caller.
+    const intake = (await agentRunsRepo.listByJob(h.t.db, job.id)).find((r) => r.role === "intake")
+    if (!intake?.githubRunId) throw new Error("no intake run")
+    const intakeAuth = await bearer(String(intake.githubRunId))
+    expect(await code(await ask(intakeAuth, intake.id))).toBe("not_a_builder")
+
+    // A finished builder run gets nothing more.
+    await completeEndpoint(
+      call("/complete", auth, {
+        status: "succeeded",
+        artifact: fx.buildReady,
+        costUsd: 0,
+        durationMs: 1,
+        headSha: "a".repeat(40),
+      }),
+      builder.id,
+      deps,
+      "r",
+    )
+    expect(await code(await ask(auth))).toBe("run_finished")
+    expect(await code(await ask(auth, "00000000-0000-4000-8000-000000000000"))).toBe(
+      "run_not_found",
+    )
+    expect((await ask(auth, "nope")).status).toBe(404)
+    expect(minted.count).toBe(1)
   })
 })
 
