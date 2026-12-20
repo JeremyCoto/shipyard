@@ -187,11 +187,11 @@ describe("labels, questions and rejections", () => {
 })
 
 describe("rounds, escalation and the operator's commands", () => {
-  async function toGate(issue: number) {
+  async function toGate(issue: number, intake = fx.intakeAccept) {
     await h.label(issue)
     const job = await h.job(issue)
     await h.drain()
-    await h.run(job.id, "intake", ok(fx.intakeAccept))
+    await h.run(job.id, "intake", ok(intake))
     await h.drain()
     await h.run(job.id, "spec_writer", ok(fx.spec))
     await h.drain()
@@ -262,6 +262,25 @@ describe("rounds, escalation and the operator's commands", () => {
       "processed",
     )
     expect((await h.job(7)).stage).toBe("rejected")
+  })
+
+  it("hands an approved high-risk change to a person instead of merging it", async () => {
+    const job = await toGate(40, fx.intakeAccept.replace("RISK: low", "RISK: high"))
+    expect((await h.job(40)).risk).toBe("high")
+    await h.run(job.id, "gate", ok(checksAt(HEAD)))
+    await h.drain()
+    for (const role of ["reviewer_code", "reviewer_ux", "reviewer_ui"])
+      await h.run(job.id, role, ok(fx.reviewPass))
+    await h.drain()
+    await h.run(job.id, "approver", ok(fx.decisionApprove))
+    expect((await h.job(40)).stage).toBe("needs_human")
+    await h.drain()
+    const comment = h.gh.commentsOn(40).at(-1)?.body ?? ""
+    expect(comment).toContain("policy auto-merges only up to medium risk")
+    expect(comment).toContain("Merge the pull request, or ask for changes?")
+    expect(h.gh.labelsOn(40)).toContain("factory:needs-human")
+    const pr = (await h.job(40)).prNumber
+    expect(h.gh.merges.some((m) => m.pr === pr)).toBe(false)
   })
 })
 
@@ -403,13 +422,22 @@ describe("failures, retries and idempotency", () => {
       ok: false,
       code: "run_bound_elsewhere",
     })
-    const thread = () => Promise.resolve({ title: "t", body: "b", author: "octocat", comments: [] })
+    const thread = () =>
+      Promise.resolve({
+        title: "t",
+        body: "b",
+        author: "octocat",
+        labels: ["factory", "factory:sim:changes"],
+        comments: [],
+      })
     expect(await runContext(ctx, run.id, other, thread)).toMatchObject({
       ok: false,
       code: "run_not_started_here",
     })
     const context = await runContext(ctx, run.id, mine, thread)
     expect(context.ok && context.value.run.artifactKind).toBe("intake")
+    // A maintainer's scenario label reaches the simulated client; the issue text never does.
+    expect(context.ok && context.value.simulation).toEqual({ scenario: "changes" })
     expect(await completeRun(ctx, run.id, other, ok(fx.intakeAccept))).toMatchObject({ ok: false })
     expect(await completeRun(ctx, run.id, mine, ok(fx.intakeAccept))).toMatchObject({
       ok: true,
