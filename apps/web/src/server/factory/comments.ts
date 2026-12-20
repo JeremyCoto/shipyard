@@ -95,3 +95,7 @@ export function pullRequestBody(siteUrl: string, slug: string, issue: number) {
     `every review and the cost are on the job page.\n\n${link(siteUrl, slug)}`
   )
 }
+
+export function previewComment(url: string) {
+  return `**Preview deployed.** See this branch running at ${url}`
+}

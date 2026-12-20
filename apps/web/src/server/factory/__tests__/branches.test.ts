@@ -174,6 +174,17 @@ describe("other events", () => {
     expect(await deploy("success", "Preview", "javascript:alert(1)")).toBe("ignored")
     expect(await deploy("success", "Preview", "https://p.vercel.app")).toBe("processed")
     expect((await h.job(30)).previewUrl).toBe("https://p.vercel.app")
+    expect(await deploy("success", "Preview", "https://p.vercel.app")).toBe("ignored")
+
+    // Once the job has a PR, each new preview edits one comment on it.
+    await jobsRepo.update(h.t.db, job.id, { prNumber: 130 })
+    expect(await deploy("success", "Preview", "https://p2.vercel.app")).toBe("processed")
+    await h.drain()
+    expect(await deploy("success", "Preview", "https://p3.vercel.app")).toBe("processed")
+    await h.drain()
+    const previews = h.gh.commentsOn(130).filter((c) => c.body.includes("Preview deployed"))
+    expect(previews).toHaveLength(1)
+    expect(previews[0]?.body).toContain("https://p3.vercel.app")
   })
 
   it("follows issue title edits and ignores other repositories, PR issues and bots", async () => {
