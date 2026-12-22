@@ -63,7 +63,16 @@ describe("runner token verification", () => {
         runId: 9876543210,
         runAttempt: 1,
         runUrl: `https://github.com/${REPO}/actions/runs/9876543210`,
+        environment: null,
       },
+    })
+  })
+
+  it("reports the environment a job runs in, which tells the push job from the agent's", async () => {
+    const signed = await token({ claims: { environment: "shipyard-push" } })
+    expect(await verifier()(`Bearer ${signed}`, "main")).toMatchObject({
+      ok: true,
+      identity: { environment: "shipyard-push" },
     })
   })
 
