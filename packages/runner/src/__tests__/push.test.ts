@@ -160,6 +160,18 @@ describe("push", () => {
     expect(s.lines.at(-1)).toBe("Push token revoked")
   })
 
+  it("works with the relative work dir Actions uses, from the job's own directory", async () => {
+    const s = await setup()
+    await bundle(s.deps(s.build))
+    const root = join(s.work, "..")
+    const relative: StepDeps = {
+      ...s.deps(root),
+      env: makeEnv({ SHIPYARD_WORK_DIR: "work" }),
+    }
+    expect(await push(relative, s.log)).toBe(BRANCH)
+    expect(await git(exec, s.remote, ["branch", "--list"])).toBe(BRANCH)
+  })
+
   it("revokes the token even when the push fails, and keeps it out of the error", async () => {
     const s = await setup({ pushFails: true })
     await bundle(s.deps(s.build))
