@@ -5072,7 +5072,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve2) {
+function isRecursive(inst, stack, resolve3) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -5082,7 +5082,7 @@ function isRecursive(inst, stack, resolve2) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve2);
+      const answer = isRecursive(child, stack, resolve3);
       if (answer > result)
         result = answer;
     }
@@ -5093,7 +5093,7 @@ function isRecursive(inst, stack, resolve2) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve2) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -5157,7 +5157,7 @@ function isRecursive(inst, stack, resolve2) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve2 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -19840,7 +19840,7 @@ import { dirname, join } from "node:path";
 
 // src/exec.ts
 import { spawn } from "node:child_process";
-var exec = (command, args, options) => new Promise((resolve2, reject) => {
+var exec = (command, args, options) => new Promise((resolve3, reject) => {
   const hasInput = options.input !== void 0;
   const child = spawn(command, args, {
     cwd: options.cwd,
@@ -19855,7 +19855,7 @@ var exec = (command, args, options) => new Promise((resolve2, reject) => {
   child.stderr?.setEncoding("utf8").on("data", (chunk) => stderr += chunk);
   child.on("error", reject);
   child.on("close", (code) => {
-    resolve2({ code: code ?? 1, stdout, stderr });
+    resolve3({ code: code ?? 1, stdout, stderr });
   });
   if (child.stdin) {
     child.stdin.on("error", () => void 0);
@@ -20274,8 +20274,8 @@ var RunnerHttpError = class extends Error {
   status;
   code;
 };
-var sleep = (ms) => new Promise((resolve2) => {
-  setTimeout(resolve2, ms);
+var sleep = (ms) => new Promise((resolve3) => {
+  setTimeout(resolve3, ms);
 });
 async function withRetry(attempt, delayMs) {
   for (let i = 1; ; i++) {
@@ -20336,7 +20336,7 @@ function controlPlane(env, token, fetcher, delayMs = BASE_DELAY_MS) {
 
 // src/steps.ts
 import { mkdir as mkdir2, readFile, writeFile as writeFile2 } from "node:fs/promises";
-import { join as join3 } from "node:path";
+import { join as join3, resolve as resolve2 } from "node:path";
 
 // ../core/src/result.ts
 var ok = (value) => ({ ok: true, value });
@@ -20944,7 +20944,8 @@ async function push(deps, log) {
   log(`::add-mask::${grant.token}`);
   log(`::add-mask::${basic}`);
   const ref = `refs/heads/${grant.branch}`;
-  const repo = join3(env.SHIPYARD_WORK_DIR, "push");
+  const repo = resolve2(deps.cwd, env.SHIPYARD_WORK_DIR, "push");
+  const out = resolve2(deps.cwd, outDir(env));
   const isolated = { GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1" };
   const gitIn = (args, extra = {}) => deps.run("git", ["-c", "core.hooksPath=/dev/null", ...args], {
     cwd: repo,
@@ -20958,7 +20959,7 @@ async function push(deps, log) {
   try {
     await mkdir2(repo, { recursive: true });
     await must(["init", "--quiet"], "git init");
-    const bundlePath = join3(outDir(env), BUNDLE_FILE);
+    const bundlePath = join3(out, BUNDLE_FILE);
     const heads = (await must(["bundle", "list-heads", bundlePath], "Reading the bundle")).split("\n").map((line) => line.trim().split(" ")[1]).filter((name) => name !== void 0);
     if (heads.length !== 1 || heads[0] !== ref)
       throw new Error(
@@ -20978,10 +20979,7 @@ async function push(deps, log) {
       const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***");
       throw new Error(`git push to ${grant.branch} failed: ${reason}`);
     }
-    await writeFile2(
-      join3(outDir(env), PUSHED_FILE),
-      JSON.stringify({ branch: grant.branch, headSha })
-    );
+    await writeFile2(join3(out, PUSHED_FILE), JSON.stringify({ branch: grant.branch, headSha }));
     return grant.branch;
   } finally {
     await revoke(deps, grant, log);

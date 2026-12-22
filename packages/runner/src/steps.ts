@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { parseArtifact, type ArtifactKind } from "@shipyard/core"
 import { z } from "zod"
 import type { ModelClient, Usage } from "./clients/types"
@@ -141,7 +141,9 @@ export async function push(deps: StepDeps, log: (line: string) => void): Promise
   log(`::add-mask::${grant.token}`)
   log(`::add-mask::${basic}`)
   const ref = `refs/heads/${grant.branch}`
-  const repo = join(env.SHIPYARD_WORK_DIR, "push")
+  // git runs inside the fresh repository, so every path here is absolute against the job's dir.
+  const repo = resolve(deps.cwd, env.SHIPYARD_WORK_DIR, "push")
+  const out = resolve(deps.cwd, outDir(env))
   const isolated = { GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1" }
   const gitIn = (args: string[], extra: Record<string, string> = {}) =>
     deps.run("git", ["-c", "core.hooksPath=/dev/null", ...args], {
@@ -156,7 +158,7 @@ export async function push(deps: StepDeps, log: (line: string) => void): Promise
   try {
     await mkdir(repo, { recursive: true })
     await must(["init", "--quiet"], "git init")
-    const bundlePath = join(outDir(env), BUNDLE_FILE)
+    const bundlePath = join(out, BUNDLE_FILE)
     const heads = (await must(["bundle", "list-heads", bundlePath], "Reading the bundle"))
       .split("\n")
       .map((line) => line.trim().split(" ")[1])
@@ -179,10 +181,7 @@ export async function push(deps: StepDeps, log: (line: string) => void): Promise
       const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***")
       throw new Error(`git push to ${grant.branch} failed: ${reason}`)
     }
-    await writeFile(
-      join(outDir(env), PUSHED_FILE),
-      JSON.stringify({ branch: grant.branch, headSha }),
-    )
+    await writeFile(join(out, PUSHED_FILE), JSON.stringify({ branch: grant.branch, headSha }))
     return grant.branch
   } finally {
     await revoke(deps, grant, log)
