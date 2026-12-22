@@ -99,11 +99,12 @@ sequenceDiagram
   GH-->>GA: start run (job_id, agent_run_id, role, round)
   GA->>CP: GET /api/runner/jobs/{id}/context (OIDC JWT)
   CP-->>GA: issue (quoted), prior artifacts, config, role prompt
-  GA->>GA: Claude Code headless → commit (no write credential)
-  GA->>CP: POST /api/runner/agent-runs/{id}/push-token (OIDC)
+  GA->>GA: builder job: Claude Code headless → commit → git bundle (no write credential)
+  GA->>GA: builder-push job (fresh VM, environment shipyard-push): receive the bundle
+  GA->>CP: POST /api/runner/agent-runs/{id}/push-token (OIDC, environment claim)
   CP-->>GA: one-hour App token, contents:write on this repo only
-  GA->>GA: push factory/<slug>
-  GA->>CP: POST /api/runner/agent-runs/{id}/complete (artifact, usage, cost, sha)
+  GA->>GH: push only refs/heads/factory/<slug>, then DELETE /installation/token
+  GA->>CP: POST /api/runner/agent-runs/{id}/complete (artifact, usage, cost, pushed sha)
   CP->>DB: tx FOR UPDATE: validate contract, save artifact, close run, build → gate, outbox open_pr + dispatch gate
   DB-->>UI: Realtime changes
 ```
