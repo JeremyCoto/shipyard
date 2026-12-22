@@ -20897,49 +20897,95 @@ var pushGrantSchema = external_exports.object({
   repository: external_exports.string().regex(/^[\w.-]+\/[\w.-]+$/),
   branch: external_exports.string().regex(/^factory\/[\w./-]+$/)
 });
-var UNSAFE_GIT_CONFIG = /^(include|includeif|url|credential|http|remote\.[^.]+\.(pushurl|receivepack)|core\.(hookspath|sshcommand|fsmonitor|askpass|gitproxy)|protocol|filter|diff|merge)\b/i;
-async function assertSafeGitConfig(deps) {
-  const local = await deps.run("git", ["config", "--local", "--name-only", "--list"], {
-    cwd: deps.cwd
-  });
-  const unsafe = local.stdout.split("\n").map((key) => key.trim()).filter((key) => key !== "" && UNSAFE_GIT_CONFIG.test(key));
-  if (unsafe.length > 0)
-    throw new Error(`Refusing to push: the checkout's git config sets ${unsafe.join(", ")}`);
+var pushedSchema = external_exports.object({ branch: external_exports.string(), headSha: external_exports.string().regex(/^[0-9a-f]{40}$/) });
+var BUNDLE_FILE = "branch.bundle";
+var PUSHED_FILE = "pushed.json";
+var GITHUB_API = "https://api.github.com";
+async function bundle(deps) {
+  const { env } = deps;
+  const branch = (await loadContext(env)).job.branch;
+  if (!branch?.startsWith("factory/")) throw new Error(`Not a factory branch: ${String(branch)}`);
+  await mkdir2(outDir(env), { recursive: true });
+  await git(deps.run, deps.cwd, [
+    "bundle",
+    "create",
+    join3(outDir(env), BUNDLE_FILE),
+    `refs/heads/${branch}`
+  ]);
+  return branch;
+}
+async function revoke(deps, grant, log) {
+  try {
+    const res = await deps.fetch(`${GITHUB_API}/installation/token`, {
+      method: "DELETE",
+      headers: {
+        authorization: `Bearer ${grant.token}`,
+        accept: "application/vnd.github+json",
+        "x-github-api-version": "2022-11-28"
+      }
+    });
+    if (res.status === 204) log("Push token revoked");
+    else
+      log(
+        `::warning::GitHub refused to revoke the push token (HTTP ${String(res.status)}); it expires at ${grant.expiresAt}`
+      );
+  } catch {
+    log(
+      `::warning::Could not reach GitHub to revoke the push token; it expires at ${grant.expiresAt}`
+    );
+  }
 }
 async function push(deps, log) {
   const { env } = deps;
-  await assertSafeGitConfig(deps);
   const grant = pushGrantSchema.parse(
     await deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/push-token`, {})
   );
   const basic = Buffer.from(`x-access-token:${grant.token}`).toString("base64");
   log(`::add-mask::${grant.token}`);
   log(`::add-mask::${basic}`);
-  const result = await deps.run(
-    "git",
-    [
-      "-c",
-      "core.hooksPath=/dev/null",
-      "push",
-      `https://github.com/${grant.repository}.git`,
-      `HEAD:refs/heads/${grant.branch}`
-    ],
-    {
-      cwd: deps.cwd,
-      env: {
-        GIT_TERMINAL_PROMPT: "0",
-        GIT_CONFIG_NOSYSTEM: "1",
+  const ref = `refs/heads/${grant.branch}`;
+  const repo = join3(env.SHIPYARD_WORK_DIR, "push");
+  const isolated = { GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1" };
+  const gitIn = (args, extra = {}) => deps.run("git", ["-c", "core.hooksPath=/dev/null", ...args], {
+    cwd: repo,
+    env: { ...isolated, ...extra }
+  });
+  const must = async (args, what) => {
+    const result = await gitIn(args);
+    if (result.code !== 0) throw new Error(`${what} failed: ${result.stderr.trim()}`);
+    return result.stdout.trim();
+  };
+  try {
+    await mkdir2(repo, { recursive: true });
+    await must(["init", "--quiet"], "git init");
+    const bundlePath = join3(outDir(env), BUNDLE_FILE);
+    const heads = (await must(["bundle", "list-heads", bundlePath], "Reading the bundle")).split("\n").map((line) => line.trim().split(" ")[1]).filter((name) => name !== void 0);
+    if (heads.length !== 1 || heads[0] !== ref)
+      throw new Error(
+        `Refusing to push: the bundle must hold exactly ${ref}, it holds ${heads.join(", ") || "nothing"}`
+      );
+    await must(["fetch", "--quiet", "--no-tags", bundlePath, `${ref}:${ref}`], "Reading the build");
+    const headSha = await must(["rev-parse", ref], "git rev-parse");
+    const result = await gitIn(
+      ["push", `https://github.com/${grant.repository}.git`, `${ref}:${ref}`],
+      {
         GIT_CONFIG_COUNT: "1",
         GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
         GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`
       }
+    );
+    if (result.code !== 0) {
+      const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***");
+      throw new Error(`git push to ${grant.branch} failed: ${reason}`);
     }
-  );
-  if (result.code !== 0) {
-    const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***");
-    throw new Error(`git push to ${grant.branch} failed: ${reason}`);
+    await writeFile2(
+      join3(outDir(env), PUSHED_FILE),
+      JSON.stringify({ branch: grant.branch, headSha })
+    );
+    return grant.branch;
+  } finally {
+    await revoke(deps, grant, log);
   }
-  return grant.branch;
 }
 async function agent(deps) {
   const { env } = deps;
@@ -20991,6 +21037,12 @@ async function judge(deps) {
     durationMs: parsed.data.durationMs
   });
 }
+async function headOf(deps, role) {
+  if (role === "gate") return git(deps.run, deps.cwd, ["rev-parse", "HEAD"]);
+  if (role !== "builder") return void 0;
+  const raw = await readFile(join3(outDir(deps.env), PUSHED_FILE), "utf8").catch(() => null);
+  return raw === null ? null : pushedSchema.parse(JSON.parse(raw)).headSha;
+}
 async function readOut(env) {
   const read = (name) => readFile(join3(outDir(env), name), "utf8").catch(() => null);
   const [rawResult, artifact] = await Promise.all([read("result.json"), read("artifact.md")]);
@@ -21009,8 +21061,14 @@ async function complete(deps, failure2) {
     };
   } else {
     const parsed = parseArtifact(ctx.run.artifactKind, artifact);
-    const headSha = ctx.run.role === "builder" || ctx.run.role === "gate" ? await git(deps.run, deps.cwd, ["rev-parse", "HEAD"]) : void 0;
-    report = parsed.ok ? {
+    const headSha = await headOf(deps, ctx.run.role);
+    report = headSha === null ? {
+      status: "failed",
+      error: "The build was never pushed",
+      costUsd: result.costUsd,
+      usage: result.usage,
+      durationMs: result.durationMs
+    } : parsed.ok ? {
       status: "succeeded",
       artifact,
       costUsd: result.costUsd,
@@ -21037,6 +21095,7 @@ var COMMANDS = [
   "start",
   "context",
   "agent",
+  "bundle",
   "push",
   "checks",
   "verdict",
@@ -21055,14 +21114,15 @@ async function main(argv, io) {
     return 2;
   }
   const env = readEnv(io.env);
-  const needsApi = command !== "agent" && command !== "checks" && command !== "verdict";
+  const needsApi = command !== "agent" && command !== "bundle" && command !== "checks" && command !== "verdict";
   const token = needsApi ? await requestOidcToken(env, io.fetch) : "";
   const deps = {
     env,
     api: controlPlane(env, token, io.fetch),
     run: io.run,
     cwd: io.cwd,
-    client: () => chooseClient(env, io.run)
+    client: () => chooseClient(env, io.run),
+    fetch: io.fetch
   };
   switch (command) {
     case "start":
@@ -21076,6 +21136,9 @@ async function main(argv, io) {
     case "agent":
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`);
       await agent(deps);
+      break;
+    case "bundle":
+      io.log(`Bundled ${await bundle(deps)}`);
       break;
     case "push":
       io.log(`Pushed ${await push(deps, io.log)}`);

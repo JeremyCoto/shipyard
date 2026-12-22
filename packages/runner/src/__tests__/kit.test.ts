@@ -1,6 +1,6 @@
 import { readFile, readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { AGENT_ROLES, parseFactoryConfig } from "@shipyard/core"
+import { AGENT_ROLES, parseFactoryConfig, PUSH_ENVIRONMENT } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
 
 const KIT = join(import.meta.dirname, "../../../../factory-kit")
@@ -66,7 +66,7 @@ describe("the factory kit", () => {
     expect(workflow).toMatch(/^permissions: \{\}$/m)
   })
 
-  it("gives no job a write credential: the builder pushes with the control plane's token", async () => {
+  it("gives no job a write credential, and keeps the push token away from the agent's job", async () => {
     const workflow = await readFile(join(KIT, ".github/workflows/factory.yml"), "utf8")
     // A GITHUB_TOKEN push leaves the PR's CI waiting for approval (ADR-015).
     expect(workflow).not.toMatch(/contents: write/)
@@ -76,14 +76,38 @@ describe("the factory kit", () => {
       const block = step.split("\n      - ")[0] ?? ""
       expect(block, block).toContain("persist-credentials: false")
     }
-    const builder = workflow.slice(
-      workflow.indexOf("\n  builder:"),
-      workflow.indexOf("\n  gate-prepare:"),
+    const job = (name: string, next: string) =>
+      workflow.slice(workflow.indexOf(`\n  ${name}:`), workflow.indexOf(`\n  ${next}:`))
+    const steps = (text: string, wanted: string[]) => {
+      const at = wanted.map((step) => text.indexOf(step))
+      expect(
+        at.every((i) => i > 0),
+        wanted.join(" → "),
+      ).toBe(true)
+      expect([...at].sort((x, y) => x - y)).toEqual(at)
+    }
+    // The agent's job builds and packs; it never pushes, reports a build or names an environment.
+    const builder = job("builder", "builder-push")
+    steps(builder, ['$RUNNER" agent', '$RUNNER" bundle', "actions/upload-artifact@"])
+    expect(builder).not.toContain('$RUNNER" push')
+    expect(builder).not.toContain('$RUNNER" complete')
+    expect(builder).not.toContain("environment:")
+    // The push job runs only trusted code, in the environment the control plane checks for.
+    const pusher = job("builder-push", "gate-prepare")
+    expect(pusher).toContain("needs: builder")
+    expect(pusher).toContain(
+      `environment:\n      name: ${PUSH_ENVIRONMENT}\n      deployment: false`,
     )
-    const order = ['$RUNNER" agent', '$RUNNER" push', '$RUNNER" complete'].map((s) =>
-      builder.indexOf(s),
-    )
-    expect(order.every((i) => i > 0)).toBe(true)
-    expect([...order].sort((x, y) => x - y)).toEqual(order)
+    steps(pusher, [
+      "actions/download-artifact@",
+      '$RUNNER" context',
+      '$RUNNER" push',
+      '$RUNNER" complete',
+    ])
+    expect(pusher).not.toContain('$RUNNER" agent')
+    expect(pusher).not.toContain("Check out the repository")
+    expect(pusher.match(/ref: \$\{\{ github\.sha \}\}/g)).toHaveLength(1)
+    // No other job may run in that environment.
+    expect(workflow.split(`name: ${PUSH_ENVIRONMENT}`)).toHaveLength(2)
   })
 })
