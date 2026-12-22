@@ -108,15 +108,16 @@ jobs:
           ROLE: ${{ inputs.role }}
         run: node "$RUNNER" fail "The $ROLE workflow failed before it could report"
 
-  # The builder is the only role that may push, and only its own branch. The agent holds no write
-  # credential at all: it commits, and the push step pushes with a one-hour App token the control
-  # plane grants this run alone (ADR-015). A GITHUB_TOKEN push would leave the PR's CI waiting for
-  # approval.
+  # The builder in two jobs (ADR-015). `builder` runs the agent with no write credential at all: it
+  # commits and packs the job branch into a bundle. `builder-push` never runs the agent's code: on a
+  # fresh machine, in the shipyard-push environment the control plane checks for, it takes a
+  # one-hour App token, pushes only the job's branch from the bundle and revokes the token. A
+  # GITHUB_TOKEN push would leave the PR's CI waiting for approval.
   builder:
     if: inputs.role == 'builder'
     name: builder
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
@@ -160,13 +161,56 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ env.SHIPYARD_MODEL_CLIENT == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
         run: node "$RUNNER" agent
+      - name: Pack the job branch
+        run: node "$RUNNER" bundle
+      - name: Hand the build to the push job
+        uses: actions/upload-artifact@v7
+        with:
+          name: shipyard-build
+          path: .shipyard/out
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Report a failed step
+        if: failure() && hashFiles('.shipyard/base/factory/runner.mjs') != ''
+        run: node "$RUNNER" fail "The builder workflow failed before it could report"
+
+  builder-push:
+    needs: builder
+    if: inputs.role == 'builder'
+    name: builder push
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: shipyard-push
+      deployment: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the trusted base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .shipyard/base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .shipyard/base/.nvmrc
+      - name: Receive the build
+        uses: actions/download-artifact@v8
+        with:
+          name: shipyard-build
+          path: .shipyard/out
+      - name: Read the job context
+        run: node "$RUNNER" context
       - name: Push the job branch
         run: node "$RUNNER" push
       - name: Report the result
         run: node "$RUNNER" complete
       - name: Report a failed step
         if: failure() && hashFiles('.shipyard/base/factory/runner.mjs') != ''
-        run: node "$RUNNER" fail "The builder workflow failed before it could report"
+        run: node "$RUNNER" fail "The builder's push job failed before it could report"
 
   # The gate in three jobs. Only `gate-checks` runs the branch's code, and it has no OIDC token and
   # no write access; `gate-report` never runs branch code, reads the commit and the protected paths

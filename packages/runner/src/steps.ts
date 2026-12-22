@@ -7,7 +7,7 @@ import { artifactFileName, issueMarkdown, runContextSchema, type RunContext } fr
 import type { RunnerEnv } from "./env"
 import { git, type Exec } from "./exec"
 import { checksResultSchema, runChecks, verdict } from "./gate"
-import type { ControlPlane } from "./http"
+import type { ControlPlane, Fetch } from "./http"
 import { userPrompt } from "./prompt"
 
 /** What a finished step leaves for `complete`, in `<work>/out/result.json`. */
@@ -26,6 +26,7 @@ export interface StepDeps {
   /** The job's checkout. */
   cwd: string
   client: () => ModelClient
+  fetch: Fetch
 }
 
 const jobDir = (env: RunnerEnv) => join(env.SHIPYARD_WORK_DIR, "job")
@@ -73,31 +74,65 @@ const pushGrantSchema = z.object({
   branch: z.string().regex(/^factory\/[\w./-]+$/),
 })
 
-// Local git settings that could run a program or send the push somewhere else. The agent step can
-// write .git/config, so the push step refuses to run with any of them set.
-const UNSAFE_GIT_CONFIG =
-  /^(include|includeif|url|credential|http|remote\.[^.]+\.(pushurl|receivepack)|core\.(hookspath|sshcommand|fsmonitor|askpass|gitproxy)|protocol|filter|diff|merge)\b/i
+const pushedSchema = z.object({ branch: z.string(), headSha: z.string().regex(/^[0-9a-f]{40}$/) })
 
-async function assertSafeGitConfig(deps: StepDeps): Promise<void> {
-  const local = await deps.run("git", ["config", "--local", "--name-only", "--list"], {
-    cwd: deps.cwd,
-  })
-  const unsafe = local.stdout
-    .split("\n")
-    .map((key) => key.trim())
-    .filter((key) => key !== "" && UNSAFE_GIT_CONFIG.test(key))
-  if (unsafe.length > 0)
-    throw new Error(`Refusing to push: the checkout's git config sets ${unsafe.join(", ")}`)
+const BUNDLE_FILE = "branch.bundle"
+const PUSHED_FILE = "pushed.json"
+const GITHUB_API = "https://api.github.com"
+
+/**
+ * Packs the job branch for the push job (ADR-015). Runs after the agent, in the agent's job, which
+ * holds no write credential: the bundle is only data, and the push job decides what to push.
+ */
+export async function bundle(deps: StepDeps): Promise<string> {
+  const { env } = deps
+  const branch = (await loadContext(env)).job.branch
+  if (!branch?.startsWith("factory/")) throw new Error(`Not a factory branch: ${String(branch)}`)
+  await mkdir(outDir(env), { recursive: true })
+  await git(deps.run, deps.cwd, [
+    "bundle",
+    "create",
+    join(outDir(env), BUNDLE_FILE),
+    `refs/heads/${branch}`,
+  ])
+  return branch
+}
+
+/** Revokes the token now rather than letting it live out its hour; never throws. */
+async function revoke(
+  deps: StepDeps,
+  grant: z.infer<typeof pushGrantSchema>,
+  log: (line: string) => void,
+) {
+  try {
+    const res = await deps.fetch(`${GITHUB_API}/installation/token`, {
+      method: "DELETE",
+      headers: {
+        authorization: `Bearer ${grant.token}`,
+        accept: "application/vnd.github+json",
+        "x-github-api-version": "2022-11-28",
+      },
+    })
+    if (res.status === 204) log("Push token revoked")
+    else
+      log(
+        `::warning::GitHub refused to revoke the push token (HTTP ${String(res.status)}); it expires at ${grant.expiresAt}`,
+      )
+  } catch {
+    log(
+      `::warning::Could not reach GitHub to revoke the push token; it expires at ${grant.expiresAt}`,
+    )
+  }
 }
 
 /**
- * Pushes the builder's commits (ADR-015). The token comes from the control plane, is limited to
- * this repository's contents, expires within the hour and never reaches the agent: it lives in
- * this process and in git's environment for one command.
+ * Pushes the builder's commits (ADR-015), in a job of its own that never runs the agent's code. The
+ * token comes from the control plane, can write only this repository's contents and is revoked
+ * as soon as the push ends, failed or not. Only the job's own branch leaves the bundle: a fresh
+ * repository of ours takes that one ref and pushes it to the branch the control plane named.
  */
 export async function push(deps: StepDeps, log: (line: string) => void): Promise<string> {
   const { env } = deps
-  await assertSafeGitConfig(deps)
   const grant = pushGrantSchema.parse(
     await deps.api.post(`/api/runner/agent-runs/${env.SHIPYARD_AGENT_RUN_ID}/push-token`, {}),
   )
@@ -105,31 +140,53 @@ export async function push(deps: StepDeps, log: (line: string) => void): Promise
   // Actions replaces masked values with *** in every later log line.
   log(`::add-mask::${grant.token}`)
   log(`::add-mask::${basic}`)
-  const result = await deps.run(
-    "git",
-    [
-      "-c",
-      "core.hooksPath=/dev/null",
-      "push",
-      `https://github.com/${grant.repository}.git`,
-      `HEAD:refs/heads/${grant.branch}`,
-    ],
-    {
-      cwd: deps.cwd,
-      env: {
-        GIT_TERMINAL_PROMPT: "0",
-        GIT_CONFIG_NOSYSTEM: "1",
+  const ref = `refs/heads/${grant.branch}`
+  const repo = join(env.SHIPYARD_WORK_DIR, "push")
+  const isolated = { GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1" }
+  const gitIn = (args: string[], extra: Record<string, string> = {}) =>
+    deps.run("git", ["-c", "core.hooksPath=/dev/null", ...args], {
+      cwd: repo,
+      env: { ...isolated, ...extra },
+    })
+  const must = async (args: string[], what: string) => {
+    const result = await gitIn(args)
+    if (result.code !== 0) throw new Error(`${what} failed: ${result.stderr.trim()}`)
+    return result.stdout.trim()
+  }
+  try {
+    await mkdir(repo, { recursive: true })
+    await must(["init", "--quiet"], "git init")
+    const bundlePath = join(outDir(env), BUNDLE_FILE)
+    const heads = (await must(["bundle", "list-heads", bundlePath], "Reading the bundle"))
+      .split("\n")
+      .map((line) => line.trim().split(" ")[1])
+      .filter((name) => name !== undefined)
+    if (heads.length !== 1 || heads[0] !== ref)
+      throw new Error(
+        `Refusing to push: the bundle must hold exactly ${ref}, it holds ${heads.join(", ") || "nothing"}`,
+      )
+    await must(["fetch", "--quiet", "--no-tags", bundlePath, `${ref}:${ref}`], "Reading the build")
+    const headSha = await must(["rev-parse", ref], "git rev-parse")
+    const result = await gitIn(
+      ["push", `https://github.com/${grant.repository}.git`, `${ref}:${ref}`],
+      {
         GIT_CONFIG_COUNT: "1",
         GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
         GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
       },
-    },
-  )
-  if (result.code !== 0) {
-    const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***")
-    throw new Error(`git push to ${grant.branch} failed: ${reason}`)
+    )
+    if (result.code !== 0) {
+      const reason = (result.stderr.trim() || result.stdout.trim()).split(grant.token).join("***")
+      throw new Error(`git push to ${grant.branch} failed: ${reason}`)
+    }
+    await writeFile(
+      join(outDir(env), PUSHED_FILE),
+      JSON.stringify({ branch: grant.branch, headSha }),
+    )
+    return grant.branch
+  } finally {
+    await revoke(deps, grant, log)
   }
-  return grant.branch
 }
 
 /** Runs the role's agent through the chosen model client. */
@@ -189,6 +246,17 @@ export async function judge(deps: StepDeps): Promise<void> {
   })
 }
 
+/**
+ * The commit a build or gate run reports: what the push job pushed, or what the gate checked.
+ * Null when a build was never pushed, which can only be reported as a failure.
+ */
+async function headOf(deps: StepDeps, role: string): Promise<string | undefined | null> {
+  if (role === "gate") return git(deps.run, deps.cwd, ["rev-parse", "HEAD"])
+  if (role !== "builder") return undefined
+  const raw = await readFile(join(outDir(deps.env), PUSHED_FILE), "utf8").catch(() => null)
+  return raw === null ? null : pushedSchema.parse(JSON.parse(raw)).headSha
+}
+
 async function readOut(
   env: RunnerEnv,
 ): Promise<{ result: StepResult | null; artifact: string | null }> {
@@ -216,30 +284,36 @@ export async function complete(deps: StepDeps, failure?: string): Promise<unknow
     }
   } else {
     const parsed = parseArtifact(ctx.run.artifactKind as ArtifactKind, artifact)
-    const headSha =
-      ctx.run.role === "builder" || ctx.run.role === "gate"
-        ? await git(deps.run, deps.cwd, ["rev-parse", "HEAD"])
-        : undefined
-    report = parsed.ok
-      ? {
-          status: "succeeded",
-          artifact,
-          costUsd: result.costUsd,
-          usage: result.usage,
-          durationMs: result.durationMs,
-          ...(headSha === undefined ? {} : { headSha }),
-        }
-      : {
-          status: "failed",
-          error:
-            `The ${ctx.run.artifactKind} artifact broke its contract: ${parsed.error.message}`.slice(
-              0,
-              4000,
-            ),
-          costUsd: result.costUsd,
-          usage: result.usage,
-          durationMs: result.durationMs,
-        }
+    const headSha = await headOf(deps, ctx.run.role)
+    report =
+      headSha === null
+        ? {
+            status: "failed",
+            error: "The build was never pushed",
+            costUsd: result.costUsd,
+            usage: result.usage,
+            durationMs: result.durationMs,
+          }
+        : parsed.ok
+          ? {
+              status: "succeeded",
+              artifact,
+              costUsd: result.costUsd,
+              usage: result.usage,
+              durationMs: result.durationMs,
+              ...(headSha === undefined ? {} : { headSha }),
+            }
+          : {
+              status: "failed",
+              error:
+                `The ${ctx.run.artifactKind} artifact broke its contract: ${parsed.error.message}`.slice(
+                  0,
+                  4000,
+                ),
+              costUsd: result.costUsd,
+              usage: result.usage,
+              durationMs: result.durationMs,
+            }
   }
   // Lets the control plane record which client answered, so simulated runs never pass as real ones.
   report = { ...report, client: env.SHIPYARD_MODEL_CLIENT }

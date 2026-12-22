@@ -4,12 +4,23 @@ import type { ModelClient } from "./clients/types"
 import { readEnv, type RunnerEnv } from "./env"
 import { exec, type Exec } from "./exec"
 import { controlPlane, requestOidcToken, type Fetch } from "./http"
-import { agent, checks, complete, context, judge, push, start, type StepDeps } from "./steps"
+import {
+  agent,
+  bundle,
+  checks,
+  complete,
+  context,
+  judge,
+  push,
+  start,
+  type StepDeps,
+} from "./steps"
 
 export const COMMANDS = [
   "start",
   "context",
   "agent",
+  "bundle",
   "push",
   "checks",
   "verdict",
@@ -47,7 +58,8 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   const env = readEnv(io.env)
   // Only steps that talk to the control plane ask for a token. `checks` runs the branch's code in a
   // job that cannot mint one at all.
-  const needsApi = command !== "agent" && command !== "checks" && command !== "verdict"
+  const needsApi =
+    command !== "agent" && command !== "bundle" && command !== "checks" && command !== "verdict"
   const token = needsApi ? await requestOidcToken(env, io.fetch) : ""
   const deps: StepDeps = {
     env,
@@ -55,6 +67,7 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     run: io.run,
     cwd: io.cwd,
     client: () => chooseClient(env, io.run),
+    fetch: io.fetch,
   }
   switch (command as Command) {
     case "start":
@@ -68,6 +81,9 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     case "agent":
       io.log(`Model client: ${env.SHIPYARD_MODEL_CLIENT}`)
       await agent(deps)
+      break
+    case "bundle":
+      io.log(`Bundled ${await bundle(deps)}`)
       break
     case "push":
       io.log(`Pushed ${await push(deps, io.log)}`)
