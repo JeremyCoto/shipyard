@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { defaultConfig, parseFactoryConfig } from "./config"
 import { estimateCostUsd } from "./cost"
 import { err, ok } from "./result"
+import { PUSH_ENVIRONMENT } from "./push"
 import { formatSurfaces, isRiskLevel, parseSurfaces, RISK_LEVELS } from "./risk"
 import { AGENT_ROLES, isAgentRole, reviewerRole } from "./roles"
 import { route, routedKinds } from "./routing"
@@ -178,5 +179,12 @@ describe("slug", () => {
 
   it("builds the factory branch", () => {
     expect(jobBranch("012-dark-mode")).toBe("factory/012-dark-mode")
+  })
+})
+
+describe("push environment", () => {
+  // The kit's workflow and the target repository's GitHub environment use this exact name.
+  it("is the name the factory kit's push job runs under", () => {
+    expect(PUSH_ENVIRONMENT).toBe("shipyard-push")
   })
 })
