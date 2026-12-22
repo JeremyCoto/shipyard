@@ -7,6 +7,8 @@ export interface RunnerIdentity {
   runId: number
   runAttempt: number
   runUrl: string
+  /** The GitHub environment the job runs in, or null when it names none. */
+  environment: string | null
 }
 
 export type RunnerTokenError =
@@ -22,6 +24,7 @@ const claimsSchema = z.object({
   event_name: z.string(),
   run_id: z.string().regex(/^\d+$/),
   run_attempt: z.string().regex(/^\d+$/),
+  environment: z.string().optional(),
 })
 
 export interface RunnerTokenVerifierOptions {
@@ -90,6 +93,7 @@ export function createRunnerTokenVerifier(options: RunnerTokenVerifierOptions) {
         runId,
         runAttempt: Number(c.run_attempt),
         runUrl: `https://github.com/${repository}/actions/runs/${String(runId)}`,
+        environment: c.environment ?? null,
       },
     }
   }

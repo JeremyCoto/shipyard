@@ -1,3 +1,4 @@
+import { PUSH_ENVIRONMENT } from "@shipyard/core"
 import * as fx from "@shipyard/core/fixtures"
 import { agentRunsRepo, deliveriesRepo, outboxRepo } from "@shipyard/db"
 import { readIssueThread, signWebhookBody } from "@shipyard/github"
@@ -322,7 +323,7 @@ describe("runner endpoints", () => {
     )
   })
 
-  it("hands a push token only to the running builder of this Actions run", async () => {
+  it("hands a push token only to the push job of the running builder of this Actions run", async () => {
     await h.label(52)
     const job = await h.job(52)
     await h.drain()
@@ -332,7 +333,9 @@ describe("runner endpoints", () => {
     await h.drain()
     const builder = await h.pending(job.id, "builder")
     const deps = runnerDeps()
+    // One Actions run, two jobs: the agent's job names no environment, the push job does.
     const auth = await bearer("777201")
+    const pushAuth = await bearer("777201", { environment: PUSH_ENVIRONMENT })
     const code = async (res: Response) =>
       ((await res.json()) as { error: { code: string } }).error.code
     const ask = (token: string | null, id = builder.id) =>
@@ -340,11 +343,21 @@ describe("runner endpoints", () => {
 
     expect((await ask(null)).status).toBe(401)
     // Not started by this Actions run yet: nothing to grant.
-    expect(await code(await ask(auth))).toBe("run_bound_elsewhere")
+    expect(await code(await ask(pushAuth))).toBe("run_bound_elsewhere")
     await startEndpoint(call("/start", auth, {}), builder.id, deps, "r")
     // Another Actions run cannot borrow it.
-    expect(await code(await ask(await bearer("777202")))).toBe("run_bound_elsewhere")
-    const granted = await ask(auth)
+    expect(await code(await ask(await bearer("777202", { environment: PUSH_ENVIRONMENT })))).toBe(
+      "run_bound_elsewhere",
+    )
+    // The job where the agent ran holds this run's identity, but never a push token.
+    const fromAgentJob = await ask(auth)
+    expect(fromAgentJob.status).toBe(403)
+    expect(await code(fromAgentJob)).toBe("not_push_job")
+    expect(await code(await ask(await bearer("777201", { environment: "production" })))).toBe(
+      "not_push_job",
+    )
+    expect(minted.count).toBe(0)
+    const granted = await ask(pushAuth)
     expect(granted.status).toBe(200)
     expect(await granted.json()).toEqual({
       token: "ghs_push_only",
@@ -357,27 +370,34 @@ describe("runner endpoints", () => {
     // Any other role is refused, even when its run is bound to the caller.
     const intake = (await agentRunsRepo.listByJob(h.t.db, job.id)).find((r) => r.role === "intake")
     if (!intake?.githubRunId) throw new Error("no intake run")
-    const intakeAuth = await bearer(String(intake.githubRunId))
+    const intakeAuth = await bearer(String(intake.githubRunId), { environment: PUSH_ENVIRONMENT })
     expect(await code(await ask(intakeAuth, intake.id))).toBe("not_a_builder")
 
-    // A finished builder run gets nothing more.
-    await completeEndpoint(
-      call("/complete", auth, {
-        status: "succeeded",
-        artifact: fx.buildReady,
-        costUsd: 0,
-        durationMs: 1,
-        headSha: "a".repeat(40),
-      }),
+    // Only the push job reports a build: the agent's job cannot claim one it never pushed.
+    const report = {
+      status: "succeeded",
+      artifact: fx.buildReady,
+      costUsd: 0,
+      durationMs: 1,
+      headSha: "a".repeat(40),
+    }
+    const claimed = await completeEndpoint(call("/complete", auth, report), builder.id, deps, "r")
+    expect(claimed.status).toBe(403)
+    expect(await code(claimed)).toBe("not_push_job")
+    const reported = await completeEndpoint(
+      call("/complete", pushAuth, report),
       builder.id,
       deps,
       "r",
     )
-    expect(await code(await ask(auth))).toBe("run_finished")
-    expect(await code(await ask(auth, "00000000-0000-4000-8000-000000000000"))).toBe(
+    expect(reported.status).toBe(200)
+
+    // A finished builder run gets nothing more.
+    expect(await code(await ask(pushAuth))).toBe("run_finished")
+    expect(await code(await ask(pushAuth, "00000000-0000-4000-8000-000000000000"))).toBe(
       "run_not_found",
     )
-    expect((await ask(auth, "nope")).status).toBe(404)
+    expect((await ask(pushAuth, "nope")).status).toBe(404)
     expect(minted.count).toBe(1)
   })
 })

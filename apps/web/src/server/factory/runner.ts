@@ -1,4 +1,5 @@
 import {
+  PUSH_ENVIRONMENT,
   simulationScenario,
   type SimulationScenario,
   estimateCostUsd,
@@ -17,9 +18,10 @@ import type { FactoryContext } from "./context"
 import { failRun, isCurrent } from "./failures"
 
 export type RunnerResult<T> =
-  { ok: true; value: T } | { ok: false; status: 404 | 409 | 422; code: string; message: string }
+  | { ok: true; value: T }
+  | { ok: false; status: 403 | 404 | 409 | 422; code: string; message: string }
 
-const refuse = (status: 404 | 409 | 422, code: string, message: string) =>
+const refuse = (status: 403 | 404 | 409 | 422, code: string, message: string) =>
   ({ ok: false, status, code, message }) as const
 
 const ARTIFACT_MAX_CHARS = 200_000
@@ -79,8 +81,9 @@ export interface PushGrant extends PushToken {
 }
 
 /**
- * Hands the builder run a token that can push its branch (ADR-015). Only a builder run that is
- * running and bound to this very Actions run gets one, and only for a factory branch.
+ * Hands the builder run a token that can push its branch (ADR-015). Only the push job of the
+ * running builder gets one: bound to this very Actions run, in the push environment (never the job
+ * where the agent ran), in the job's current round, and only for its factory branch.
  */
 export async function grantPush(
   ctx: FactoryContext,
@@ -94,6 +97,8 @@ export async function grantPush(
     return refuse(409, "run_bound_elsewhere", "This agent run belongs to another workflow run")
   if (run.role !== "builder") return refuse(409, "not_a_builder", "Only the builder may push")
   if (run.status !== "running") return refuse(409, "run_finished", `This run is ${run.status}`)
+  if (identity.environment !== PUSH_ENVIRONMENT)
+    return refuse(403, "not_push_job", `Only the ${PUSH_ENVIRONMENT} job may push`)
   const job = await jobsRepo.findById(ctx.db, run.jobId)
   if (!job?.branch?.startsWith("factory/") || job.round !== run.round)
     return refuse(409, "stale_run", "This run no longer owns the job's branch")
@@ -255,6 +260,13 @@ export async function completeRun(
     }
     if (!ownsRun(run, identity))
       return refuse(409, "run_not_started_here", "Call start from this workflow run first")
+    // A build counts only once it is pushed, so only the push job may report one as succeeded.
+    if (
+      run.role === "builder" &&
+      report.status === "succeeded" &&
+      identity.environment !== PUSH_ENVIRONMENT
+    )
+      return refuse(403, "not_push_job", `Only the ${PUSH_ENVIRONMENT} job may report a build`)
 
     const usage = report.usage ?? {
       inputTokens: 0,

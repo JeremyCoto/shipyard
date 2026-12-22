@@ -1,3 +1,4 @@
+import { PUSH_ENVIRONMENT } from "@shipyard/core"
 import { createTestDatabase, type TestDatabase } from "@shipyard/db/testing"
 import { agentRunsRepo, jobsRepo, repositoriesRepo, settingsRepo, type JobRow } from "@shipyard/db"
 import { setupServer } from "msw/node"
@@ -167,7 +168,9 @@ export class Harness {
     const identity = this.identity()
     const started = await startRun(await this.ctx(), run.id, identity)
     if (!started.ok) throw new Error(`start refused: ${started.code}`)
-    const done = await completeRun(await this.ctx(), run.id, identity, report)
+    // A builder starts in the agent's job and reports from the push job (ADR-015).
+    const reporter = role === "builder" ? { ...identity, environment: PUSH_ENVIRONMENT } : identity
+    const done = await completeRun(await this.ctx(), run.id, reporter, report)
     if (!done.ok) throw new Error(`complete refused: ${done.code}`)
     return { run, identity, result: done.value }
   }
@@ -179,6 +182,7 @@ export class Harness {
       runId: this.runIds,
       runAttempt: 1,
       runUrl: `https://github.com/${this.gh.owner}/${this.gh.repo}/actions/runs/${String(this.runIds)}`,
+      environment: null,
     }
   }
 }
