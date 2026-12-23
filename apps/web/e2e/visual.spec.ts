@@ -10,6 +10,8 @@ const PAGES = {
   waiting: "/waiting",
   replay: "/replay/903-persist-completed-pomodoros-per",
   architecture: "/architecture",
+  try: "/try",
+  operator: "/operator",
   usage: "/docs/usage",
   decisions: "/docs/decisions",
   decision: "/docs/decisions/004-transactional-outbox",
