@@ -2,6 +2,7 @@
 
 import {
   Boxes,
+  FlaskConical,
   LayoutDashboard,
   PlayCircle,
   SquareKanban,
@@ -18,6 +19,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/waiting": UserRound,
   "/replay": PlayCircle,
   "/architecture": Boxes,
+  "/try": FlaskConical,
 }
 
 export function SidebarNav() {

@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/board`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${base}/waiting`, changeFrequency: "hourly", priority: 0.8 },
     { url: `${base}/architecture`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/try`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/docs/usage`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/docs/decisions`, changeFrequency: "monthly", priority: 0.6 },
     ...ADR_INDEX.map((adr) => ({
