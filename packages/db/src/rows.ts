@@ -6,6 +6,7 @@ import type {
   jobs,
   outbox,
   repositories,
+  tryRequests,
   webhookDeliveries,
 } from "./schema"
 
@@ -18,3 +19,4 @@ export type JobEventRow = typeof jobEvents.$inferSelect
 export type OutboxRow = typeof outbox.$inferSelect
 export type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect
 export type FactorySettingsRow = typeof factorySettings.$inferSelect
+export type TryRequestRow = typeof tryRequests.$inferSelect
