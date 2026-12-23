@@ -4,6 +4,7 @@ import {
   jobsRepo,
   outboxRepo,
   repositoriesRepo,
+  tryRequestsRepo,
   type Database,
   type JobRow,
   type RepositoryRow,
@@ -54,6 +55,8 @@ export interface WebhookDeps {
   readonly siteUrl: string
   /** The one repository this deployment serves (FACTORY_REPO_OWNER / FACTORY_REPO_NAME). */
   readonly factoryRepo: { readonly owner: string; readonly name: string }
+  /** The App's slug. Its own bot labels issues for /try, so its labels are trusted. */
+  readonly appSlug: string
   readonly log: WebhookLog
 }
 
@@ -195,8 +198,11 @@ async function queueIssue(
   if (live || p.issue.state !== "open") return "ignored"
   const issue = p.issue.number
 
-  // Only people trusted with triage may spend the factory's budget (ADR-011).
-  if (!hasAtLeast(await permission(scope, p.sender.login), "triage")) {
+  // Only people trusted with triage may spend the factory's budget (ADR-011). The App's own bot
+  // labels the curated /try requests; no person can act as `<slug>[bot]`.
+  const trusted =
+    isOwnBot(deps, p.sender) || hasAtLeast(await permission(scope, p.sender.login), "triage")
+  if (!trusted) {
     deps.log.info(
       { issue, login: p.sender.login },
       "factory label from a user without triage access",
@@ -229,12 +235,18 @@ async function queueIssue(
   return "processed"
 }
 
+function isOwnBot(deps: WebhookDeps, sender: { login: string; type?: string | undefined }) {
+  return (
+    sender.type === "Bot" && sender.login.toLowerCase() === `${deps.appSlug}[bot]`.toLowerCase()
+  )
+}
+
 async function createJob(ctx: FactoryContext, p: IssuesPayload): Promise<JobRow> {
   const base = jobSlug(p.issue.number, p.issue.title)
   let slug = base
   // An issue that comes back after being closed gets a fresh slug and branch.
   for (let n = 2; await jobsRepo.findBySlug(ctx.db, slug); n++) slug = `${base}-r${String(n)}`
-  return jobsRepo.create(ctx.db, {
+  const job = await jobsRepo.create(ctx.db, {
     slug,
     repositoryId: ctx.repository.id,
     issueNumber: p.issue.number,
@@ -244,6 +256,9 @@ async function createJob(ctx: FactoryContext, p: IssuesPayload): Promise<JobRow>
     branch: jobBranch(slug),
     maxRounds: ctx.config.max_rounds,
   })
+  // A request from /try now has its job, so its page can follow it.
+  await tryRequestsRepo.linkJob(ctx.db, p.issue.number, job.id)
+  return job
 }
 
 // ---------------------------------------------------------------------------------------------

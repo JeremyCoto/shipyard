@@ -77,6 +77,8 @@ export function canAct(source: Pick<ServerEnv, "VERCEL_ENV" | "SHIPYARD_ACT"> = 
 
 export interface FactoryEnv {
   appId: number
+  /** The App's slug; its bot account is `<slug>[bot]`. */
+  appSlug: string
   privateKey: string
   webhookSecret: string
   apiUrl: string
@@ -90,6 +92,7 @@ export interface FactoryEnv {
 
 const factorySchema = z.object({
   GITHUB_APP_ID: z.number(),
+  GITHUB_APP_SLUG: z.string(),
   GITHUB_APP_PRIVATE_KEY: z.string(),
   GITHUB_WEBHOOK_SECRET: z.string(),
   FACTORY_REPO_OWNER: z.string(),
@@ -110,6 +113,7 @@ export function factoryEnv(
     ok: true,
     value: {
       appId: required.GITHUB_APP_ID,
+      appSlug: required.GITHUB_APP_SLUG,
       privateKey: required.GITHUB_APP_PRIVATE_KEY,
       webhookSecret: required.GITHUB_WEBHOOK_SECRET,
       apiUrl: source.GITHUB_API_URL,
