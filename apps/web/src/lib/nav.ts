@@ -13,6 +13,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/waiting", label: "Waiting", description: "Jobs paused on a person" },
   { href: "/replay", label: "Replay", description: "A recorded job, step by step" },
   { href: "/architecture", label: "Architecture", description: "How the planes fit together" },
+  { href: "/try", label: "Try it", description: "Send a curated request, watch it live" },
 ]
 
 const SOURCE_PATTERN = /^https:\/\/github\.com\/JeremyCoto\/shipyard$/
@@ -63,6 +64,8 @@ const SECTION_LABEL: Record<string, { label: string; href: Route }> = {
   replay: { label: "Replay", href: "/replay" },
   architecture: { label: "Architecture", href: "/architecture" },
   design: { label: "Design system", href: "/design" },
+  try: { label: "Try it", href: "/try" },
+  operator: { label: "Operator", href: "/operator" },
 }
 
 const DOCS_SECTION: Record<string, { label: string; href: Route }> = {
