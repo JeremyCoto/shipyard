@@ -228,6 +228,39 @@ esc clear` y cuántos jobs se muestran;
 - **Qué significa:** un reclutador entiende el producto en un minuto sin que nadie se lo
   explique. Nunca se abre solo.
 
+### Try it — `/try`
+
+Para que cualquier persona pruebe la fábrica de verdad, sin escribir nada libre.
+
+1. Arriba, **The factory now** dice si la fábrica acepta pedidos (**Open** o **Paused**), cuántos
+   pedidos hubo en las últimas 24 horas (máximo 20 en total) y cuándo puedes pedir otro.
+2. Haz clic en **Sign in with GitHub**. GitHub te pide permiso una vez y vuelves a `/try`.
+   Shipyard solo guarda tu login, tu id de GitHub y el pedido que elegiste.
+3. Elige uno de los 6 pedidos curados y haz clic en **Open the issue**. Lo esperado: Shipyard
+   abre el issue en el playground con su propia cuenta, tu login aparece en el issue y, en unos
+   segundos, aparece **Follow the job** para ver el job en vivo.
+4. El pedido **Upload tasks to a remote server** está fuera de alcance a propósito: intake lo
+   rechaza y explica por qué, para mostrar el control humano.
+5. Un segundo pedido en menos de 24 horas se bloquea con un mensaje que dice a qué hora puedes
+   volver. Si la fábrica está pausada o sin presupuesto, el botón explica eso mismo.
+
+### Operator — `/operator`
+
+Solo para la cuenta de `OPERATOR_GITHUB_LOGIN` (la tuya). Cualquier otra cuenta ve
+"Only the operator can open this page" y ningún dato.
+
+1. **Now**: si la fábrica admite jobs, cuántos corren contra la concurrencia, el gasto de hoy y
+   el total contra su tope, y los pedidos de Try it de las últimas 24 horas.
+2. **Controls**: **Pause the factory** / **Resume the factory** (el kill switch), la
+   concurrencia (1–20), el presupuesto diario y el tope total. Cada cambio se guarda solo y queda
+   registrado con tu login. Al reanudar, los jobs en cola entran en seguida.
+3. **Dead effects**: llamadas a GitHub que fallaron todos sus intentos, con **Retry** para
+   devolverlas a la cola.
+4. **Recent deliveries**: los últimos webhooks que envió GitHub y su estado.
+
+Los cambios solo se aplican en el deployment de producción; en local o en un preview la página
+lo dice y no toca nada.
+
 ### Página no encontrada y error
 
 - **Qué haces:** abre una dirección que no existe, por ejemplo `/jobs/no-existe`.
@@ -304,13 +337,12 @@ Board y el Job (añade unos 30 segundos).
 | ---------------------------------------------------------------------------- | ------- |
 | Reglas del dominio, base de datos, seguridad (RLS) y datos de muestra        | Hecho   |
 | Dashboard: Overview, Board, Job, Replay, Architecture, Docs y tiempo real    | Hecho   |
-| GitHub App, webhooks, API del runner y procesamiento del outbox              | Fase 5  |
-| Playground "Focus", factory kit y agente de intake en vivo                   | Fase 6  |
-| Pipeline completo hasta merge o needs human, con los 6 escenarios reales     | Fase 7  |
-| "Try it" público y panel del operador                                        | Fase 8  |
+| GitHub App, webhooks, API del runner y procesamiento del outbox              | Hecho   |
+| Playground "Focus", factory kit y agente de intake en vivo                   | Hecho   |
+| Pipeline completo hasta merge o needs human, con los 6 escenarios reales     | Hecho   |
+| "Try it" público y panel del operador                                        | Hecho   |
 | Endurecimiento para producción: CSP, rate limits, runbooks y métricas reales | Fase 9  |
 | README final, GIF, case study y guion de video                               | Fase 10 |
 
-Los pasos manuales pendientes (GitHub App, repositorio del playground, variables en Vercel,
-`ANTHROPIC_API_KEY`, OAuth de GitHub en Supabase y los secretos del cron en Vault) se guían uno
-por uno al final, como acordamos.
+El único paso pagado pendiente, `ANTHROPIC_API_KEY` para el cliente de modelo real, se deja
+para el final de la Fase 10, con su costo estimado y tu confirmación antes de activarlo.

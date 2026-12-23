@@ -122,5 +122,13 @@ export const ADR_INDEX: readonly AdrSummary[] = [
     "status": "accepted",
     "date": "2026-12-20",
     "summary": "The builder pushed its branch with the workflow's own GITHUB_TOKEN (ADR-007)."
+  },
+  {
+    "slug": "016-try-it-and-operator-access",
+    "number": "016",
+    "title": "Public \"Try it\" requests and operator access",
+    "status": "accepted",
+    "date": "2026-12-23",
+    "summary": "Visitors should be able to start a real job and watch it, and the operator needs a console to pause the factory, change its capacity and budgets, and retry failed effects."
   }
 ]
