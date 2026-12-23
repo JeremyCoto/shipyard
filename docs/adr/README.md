@@ -17,3 +17,4 @@ Format: [MADR](https://adr.github.io/madr/). One file per decision, numbered, ne
 - [ADR-013: Isolated tests, production-only effects](013-isolated-tests-production-only-effects.md)
 - [ADR-014: A deterministic merge policy behind the approver](014-deterministic-merge-policy.md)
 - [ADR-015: The builder pushes with a scoped, short-lived App token](015-builder-pushes-with-a-scoped-app-token.md)
+- [ADR-016: Public "Try it" requests and operator access](016-try-it-and-operator-access.md)
