@@ -42,6 +42,7 @@ const FACTORY = {
   FACTORY_REPO_OWNER: "JeremyCoto",
   FACTORY_REPO_NAME: "shipyard-playground",
   INTERNAL_SWEEP_SECRET: "s".repeat(40),
+  GITHUB_APP_SLUG: "shipyard-factory-jc",
 }
 
 describe("canAct", () => {
@@ -61,6 +62,7 @@ describe("factoryEnv", () => {
       ok: false,
       missing: [
         "GITHUB_APP_ID",
+        "GITHUB_APP_SLUG",
         "GITHUB_APP_PRIVATE_KEY",
         "GITHUB_WEBHOOK_SECRET",
         "FACTORY_REPO_OWNER",

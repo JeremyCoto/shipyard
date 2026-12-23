@@ -3,7 +3,7 @@ import type { FactoryContext } from "./context"
 import { spendCapReached } from "./budget"
 import { moveJob } from "./move"
 
-type WaitReason = "paused" | "spend_cap" | "budget" | "capacity"
+export type WaitReason = "paused" | "spend_cap" | "budget" | "capacity"
 
 export interface AdmissionResult {
   admitted: string[]
@@ -12,7 +12,7 @@ export interface AdmissionResult {
 }
 
 /** Midnight UTC: the daily budget resets then. */
-function startOfUtcDay(now: Date): Date {
+export function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 }
 
@@ -30,7 +30,7 @@ export async function admitQueued(
     const queued = await jobsRepo.listQueued(tx, 50)
     if (queued.length === 0) return { admitted: [], waitingFor: null }
 
-    const waitingFor = await blocker(tx, now)
+    const waitingFor = await admissionBlocker(tx, now)
     if (waitingFor !== null) return { admitted: [], waitingFor }
 
     const settings = await settingsRepo.get(tx)
@@ -50,7 +50,11 @@ export async function admitQueued(
   })
 }
 
-async function blocker(db: Database, now: Date): Promise<WaitReason | null> {
+/** What keeps new jobs out right now (kill switch, total or daily spend), or null. */
+export async function admissionBlocker(
+  db: Database,
+  now: Date = new Date(),
+): Promise<Exclude<WaitReason, "capacity"> | null> {
   const settings = await settingsRepo.get(db)
   if (settings.paused) return "paused"
   if (await spendCapReached(db)) return "spend_cap"

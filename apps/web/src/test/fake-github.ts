@@ -45,6 +45,10 @@ export class FakeGitHub {
   behindBy = 0
   updateBranchStatus = 202
   failNext = new Map<string, number>()
+  /** Issues the app opened through POST /issues, by number. */
+  created = new Map<number, { title: string; body: string }>()
+  closed = new Set<number>()
+  private nextIssue = 100
   private nextId = 1
 
   constructor(owner = "acme", repo = "playground") {
@@ -133,7 +137,29 @@ export class FakeGitHub {
         this.labels.add(body.name)
         return HttpResponse.json(body, { status: 201 })
       }),
+      http.post(`${B}/issues`, async ({ request }) => {
+        const tripped = this.trip("create_issue")
+        if (tripped) return tripped
+        const body = (await request.json()) as { title: string; body: string }
+        const number = this.nextIssue++
+        this.created.set(number, { title: body.title, body: body.body })
+        this.issues.set(number, { title: body.title, body: body.body, author: "app[bot]" })
+        return HttpResponse.json(
+          {
+            number,
+            html_url: `https://github.com/${this.owner}/${this.repo}/issues/${String(number)}`,
+          },
+          { status: 201 },
+        )
+      }),
+      http.patch(`${B}/issues/:n`, async ({ params, request }) => {
+        const body = (await request.json()) as { state?: string }
+        if (body.state === "closed") this.closed.add(Number(params.n))
+        return HttpResponse.json({ number: Number(params.n) })
+      }),
       http.post(`${B}/issues/:n/labels`, async ({ params, request }) => {
+        const tripped = this.trip("label")
+        if (tripped) return tripped
         const issue = Number(params.n)
         const body = (await request.json()) as { labels: string[] }
         const set = this.issueLabels.get(issue) ?? new Set<string>()

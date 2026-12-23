@@ -47,6 +47,7 @@ export class Harness {
       app: this.app,
       siteUrl: SITE,
       factoryRepo: { owner: this.gh.owner, name: this.gh.repo },
+      appSlug: "shipyard-test",
       log: quiet,
     }
   }
