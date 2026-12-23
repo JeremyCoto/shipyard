@@ -1,7 +1,15 @@
 import { cn } from "@/lib/utils"
 
 /** Initials instead of a remote avatar: no third-party request and nothing to break for sample authors. */
-export function AuthorAvatar({ login, className }: { login: string; className?: string }) {
+interface AuthorAvatarProps {
+  login: string
+  className?: string
+  /** What a screen reader hears; null when the login is already written next to it. */
+  srLabel?: string | null
+}
+
+export function AuthorAvatar({ login, className, srLabel }: AuthorAvatarProps) {
+  const label = srLabel === undefined ? `Opened by @${login}` : srLabel
   const initials =
     login
       .replace(/[^a-z0-9]/gi, "")
@@ -16,7 +24,7 @@ export function AuthorAvatar({ login, className }: { login: string; className?: 
       )}
     >
       <span aria-hidden>{initials}</span>
-      <span className="sr-only">Opened by @{login}</span>
+      {label ? <span className="sr-only">{label}</span> : null}
     </span>
   )
 }
