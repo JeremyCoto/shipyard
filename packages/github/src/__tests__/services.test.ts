@@ -1,7 +1,9 @@
 import { delay, http, HttpResponse } from "msw"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import {
+  accountIdOf,
   addLabels,
+  closeIssue,
   createIssue,
   dispatchWorkflow,
   ensureLabels,
@@ -134,6 +136,45 @@ describe("client", () => {
     await expect(
       ensureLabels(gh, REPO, [{ name: "x", color: "000000", description: "" }]),
     ).rejects.toThrow()
+  })
+})
+
+describe("closeIssue", () => {
+  it("closes the issue as not planned", async () => {
+    let body: unknown
+    server.use(
+      http.patch(`${R}/issues/7`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ number: 7 })
+      }),
+    )
+    await closeIssue(await client(), REPO, 7)
+    expect(body).toEqual({ state: "closed", state_reason: "not_planned" })
+  })
+})
+
+describe("accountIdOf", () => {
+  it("reads the numeric id behind a login", async () => {
+    server.use(http.get(`${API}/users/:login`, () => HttpResponse.json({ id: 4242, login: "x" })))
+    expect(await accountIdOf(await client(), "JeremyCoto")).toBe(4242)
+  })
+
+  it("answers null for a login that does not exist", async () => {
+    server.use(
+      http.get(`${API}/users/:login`, () =>
+        HttpResponse.json({ message: "Not Found" }, { status: 404 }),
+      ),
+    )
+    expect(await accountIdOf(await client(), "nobody-here")).toBeNull()
+  })
+
+  it("passes other failures up so callers fail closed", async () => {
+    server.use(
+      http.get(`${API}/users/:login`, () =>
+        HttpResponse.json({ message: "Forbidden" }, { status: 403 }),
+      ),
+    )
+    await expect(accountIdOf(await client(), "JeremyCoto")).rejects.toThrow()
   })
 })
 
