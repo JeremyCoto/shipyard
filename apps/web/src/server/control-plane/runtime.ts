@@ -1,6 +1,6 @@
 import "server-only"
 import { repositoriesRepo, type Database } from "@shipyard/db"
-import { createGitHubApp, readIssueThread, type GitHubApp } from "@shipyard/github"
+import { accountIdOf, createGitHubApp, readIssueThread, type GitHubApp } from "@shipyard/github"
 import { after } from "next/server"
 import { getDb } from "../db"
 import { canAct, factoryEnv, type FactoryEnv } from "../env"
@@ -10,7 +10,10 @@ import type { ExecutorDeps } from "../factory/executor"
 import { processOutbox } from "../factory/processor"
 import { handleWebhook } from "../factory/webhooks"
 import { logger } from "../logger"
+import type { OperatorLookup } from "../auth/operator"
 import { createRunnerTokenVerifier, githubKeys } from "../oidc/runner-token"
+import type { OperatorDeps } from "../operator/service"
+import type { TryDeps } from "../try/service"
 import type { RunnerEndpointDeps } from "./runner-endpoints"
 import type { WebhookEndpointDeps } from "./webhook-endpoint"
 
@@ -140,6 +143,7 @@ export function webhookDeps(): WebhookEndpointDeps {
           app: rt.app,
           siteUrl: rt.env.siteUrl,
           factoryRepo: { owner: rt.env.owner, name: rt.env.repo },
+          appSlug: rt.env.appSlug,
           log: logger.child({ component: "webhooks" }),
         },
         event,
@@ -176,4 +180,38 @@ export function runnerDeps(): RunnerEndpointDeps {
 export function sweepDeps(): { secret: string; executor: () => Promise<ExecutorDeps> } {
   const rt = runtime()
   return { secret: rt.env.sweepSecret, executor: () => executorDeps(rt) }
+}
+
+/** What /try needs to open a curated issue in the factory's repository. */
+export async function tryDeps(): Promise<TryDeps> {
+  const rt = runtime()
+  const ctx = await factoryContext(rt)
+  return {
+    db: rt.db,
+    gh: await rt.app.forInstallation(ctx.installationId),
+    repo: { owner: ctx.repository.owner, repo: ctx.repository.name },
+    queueLabel: ctx.config.labels.queue,
+    log: logger.child({ component: "try" }),
+  }
+}
+
+export function operatorDeps(): OperatorDeps {
+  const rt = runtime()
+  return {
+    db: rt.db,
+    context: () => factoryContext(rt),
+    drainOutbox: () => {
+      schedule(() => drainOutbox(rt))
+    },
+  }
+}
+
+/** Resolves a login with the App's installation token; used to recognise the operator. */
+export function operatorLookup(): OperatorLookup {
+  const rt = runtime()
+  return async (login) => {
+    const repository = await repositoriesRepo.findInstalled(rt.db, rt.env.owner, rt.env.repo)
+    if (!repository) return null
+    return accountIdOf(await rt.app.forInstallation(repository.installationId), login)
+  }
 }
