@@ -43,6 +43,17 @@ export async function permissionOf(
   }
 }
 
+/** A login's numeric account id, which survives renames; null when no such account exists. */
+export async function accountIdOf(gh: GitHubClient, login: string): Promise<number | null> {
+  try {
+    const { data } = await gh.rest.users.getByUsername({ username: login })
+    return data.id
+  } catch (error) {
+    if (isNotFound(error)) return null
+    throw error
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Labels
 
@@ -121,6 +132,16 @@ export async function createIssue(
 ): Promise<{ number: number; url: string }> {
   const { data } = await gh.rest.issues.create({ ...repo, ...input })
   return { number: data.number, url: data.html_url }
+}
+
+/** Closes an issue as not planned, e.g. one the factory opened but could not hand over. */
+export async function closeIssue(gh: GitHubClient, repo: RepoRef, issue: number): Promise<void> {
+  await gh.rest.issues.update({
+    ...repo,
+    issue_number: issue,
+    state: "closed",
+    state_reason: "not_planned",
+  })
 }
 
 /** An issue's current text. The factory treats it as quoted data, never as instructions. */
