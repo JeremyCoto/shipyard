@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/page-header"
 import { EmptyState } from "@/components/states/empty-state"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
+import { AnswerGuide } from "@/components/waiting/answer-guide"
 import { InboxKeys } from "@/components/waiting/inbox-keys"
 import { elapsedSeconds, formatDuration } from "@/lib/format"
 import { waitingOnPerson } from "@/lib/stages"
@@ -56,7 +57,7 @@ async function Inbox({ searchParams }: WaitingPageProps) {
   )
   if (jobs.length === 0) {
     return (
-      <div className="gutter-x py-8">
+      <div className="grid gap-10 gutter-x py-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <EmptyState
           headingLevel={2}
           icon={UserCheck}
@@ -68,6 +69,9 @@ async function Inbox({ searchParams }: WaitingPageProps) {
             </Button>
           }
         />
+        <div className="lg:border-l lg:pl-10">
+          <AnswerGuide />
+        </div>
       </div>
     )
   }
@@ -85,33 +89,35 @@ async function Inbox({ searchParams }: WaitingPageProps) {
     <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <InboxKeys slugs={jobs.map((j) => j.slug)} selected={selected?.slug ?? null} hrefs={hrefs} />
       <nav aria-label="Waiting jobs" className="border-b lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between gap-2 gutter-x py-3 lg:px-4">
-          <p className="text-footnote text-text-muted">
-            {jobs.length} {jobs.length === 1 ? "job" : "jobs"} waiting
-          </p>
-          <p
-            aria-hidden
-            className="hidden items-center gap-1 text-footnote text-text-faint lg:flex pointer-coarse:hidden"
-          >
-            <Kbd>j</Kbd>
-            <Kbd>k</Kbd>
-            <span className="mr-2">move</span>
-            <Kbd>↵</Kbd>
-            <span>open</span>
-          </p>
+        <div className="lg:sticky lg:top-(--topbar-height) lg:max-h-[calc(100dvh-var(--topbar-height))] lg:overflow-y-auto">
+          <div className="flex items-center justify-between gap-2 gutter-x py-3 lg:px-4">
+            <p className="text-footnote text-text-muted">
+              {jobs.length} {jobs.length === 1 ? "job" : "jobs"} waiting
+            </p>
+            <p
+              aria-hidden
+              className="hidden items-center gap-1 text-footnote text-text-faint lg:flex pointer-coarse:hidden"
+            >
+              <Kbd>j</Kbd>
+              <Kbd>k</Kbd>
+              <span className="mr-2">move</span>
+              <Kbd>↵</Kbd>
+              <span>open</span>
+            </p>
+          </div>
+          <ul className="divide-y border-t">
+            {jobs.map((job) => (
+              <li key={job.id}>
+                <InboxItem
+                  job={job}
+                  href={hrefs[job.slug] as Route}
+                  current={job.slug === selected?.slug}
+                  now={now}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="divide-y border-t">
-          {jobs.map((job) => (
-            <li key={job.id}>
-              <InboxItem
-                job={job}
-                href={hrefs[job.slug] as Route}
-                current={job.slug === selected?.slug}
-                now={now}
-              />
-            </li>
-          ))}
-        </ul>
       </nav>
       {selected ? <InboxDetail job={selected} now={now} /> : null}
     </div>
@@ -167,78 +173,90 @@ function InboxDetail({ job, now }: { job: JobCardView; now: Date }) {
     <section
       aria-labelledby="inbox-detail"
       aria-live="polite"
-      className="flex min-w-0 flex-col gap-6 gutter-x py-6 lg:max-w-4xl lg:px-8"
+      className="@container min-w-0 gutter-x py-6"
     >
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-6 items-center gap-1 rounded-md border border-danger/30 bg-danger/6 px-2 text-footnote font-medium text-danger">
-            <UserRound aria-hidden className="size-3.5" />
-            {WAITING_LABEL[kind]}
-          </span>
-          <RiskBadge risk={job.risk} />
-          {job.isSample ? <SampleBadge /> : null}
-          <span data-volatile className="font-mono text-footnote text-text-muted tabular-nums">
-            for {formatDuration(elapsedSeconds(job.updatedAt, null, now))}
-          </span>
-        </div>
-        <h2 id="inbox-detail" className="text-title text-balance text-text">
-          <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
-        </h2>
-      </header>
-
-      {ask?.question ? (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-footnote font-medium text-text-muted">The question</h3>
-          <p className="text-headline text-pretty text-text">
-            <InlineCode text={ask.question} />
-          </p>
-        </div>
-      ) : null}
-      {ask ? (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-footnote font-medium text-text-muted">Why it stopped</h3>
-          <p className="max-w-[72ch] text-body text-pretty text-text">
-            <InlineCode text={ask.reason} />
-          </p>
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-2">
-        <h3 className="text-footnote font-medium text-text-muted">What a person can do</h3>
-        <ul className="divide-y border-y">
-          {WAITING_OPTIONS[kind].map((option) => (
-            <li key={option.label} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-6">
-              <span className="w-36 shrink-0 text-label font-medium text-text">{option.label}</span>
-              <span className="text-label text-text-muted">
-                <InlineCode text={option.how} />
+      {/* The job on the left; beside it, on a wide screen, how to answer it. */}
+      <div className="grid gap-10 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <header className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-6 items-center gap-1 rounded-md border border-danger/30 bg-danger/6 px-2 text-footnote font-medium text-danger">
+                <UserRound aria-hidden className="size-3.5" />
+                {WAITING_LABEL[kind]}
               </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+              <RiskBadge risk={job.risk} />
+              {job.isSample ? <SampleBadge /> : null}
+              <span data-volatile className="font-mono text-footnote text-text-muted tabular-nums">
+                for {formatDuration(elapsedSeconds(job.updatedAt, null, now))}
+              </span>
+            </div>
+            <h2 id="inbox-detail" className="text-title text-balance text-text">
+              <span className="font-mono text-text-muted">#{job.issueNumber}</span> {job.issueTitle}
+            </h2>
+          </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild>
-          <IntentLink href={`/jobs/${job.slug}` as Route} aria-keyshortcuts="Enter">
-            Open the job
-            <ArrowRight aria-hidden />
-          </IntentLink>
-        </Button>
-        {job.prUrl && !job.isSample ? (
-          <Button asChild variant="outline">
-            <a href={job.prUrl} target="_blank" rel="noreferrer">
-              <GitPullRequest aria-hidden />
-              Pull request
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </Button>
-        ) : null}
-        <Button asChild variant="ghost">
-          <IntentLink href={`/replay/${job.slug}` as Route}>
-            <PlayCircle aria-hidden />
-            Replay
-          </IntentLink>
-        </Button>
+          {ask?.question ? (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-footnote font-medium text-text-muted">The question</h3>
+              <p className="text-headline text-pretty text-text">
+                <InlineCode text={ask.question} />
+              </p>
+            </div>
+          ) : null}
+          {ask ? (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-footnote font-medium text-text-muted">Why it stopped</h3>
+              <p className="max-w-[72ch] text-body text-pretty text-text">
+                <InlineCode text={ask.reason} />
+              </p>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
+            <h3 className="text-footnote font-medium text-text-muted">What a person can do</h3>
+            <ul className="divide-y border-y">
+              {WAITING_OPTIONS[kind].map((option) => (
+                <li key={option.label} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-6">
+                  <span className="w-36 shrink-0 text-label font-medium text-text">
+                    {option.label}
+                  </span>
+                  <span className="text-label text-text-muted">
+                    <InlineCode text={option.how} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild>
+              <IntentLink href={`/jobs/${job.slug}` as Route} aria-keyshortcuts="Enter">
+                Open the job
+                <ArrowRight aria-hidden />
+              </IntentLink>
+            </Button>
+            {job.prUrl && !job.isSample ? (
+              <Button asChild variant="outline">
+                <a href={job.prUrl} target="_blank" rel="noreferrer">
+                  <GitPullRequest aria-hidden />
+                  Pull request
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </Button>
+            ) : null}
+            <Button asChild variant="ghost">
+              <IntentLink href={`/replay/${job.slug}` as Route}>
+                <PlayCircle aria-hidden />
+                Replay
+              </IntentLink>
+            </Button>
+          </div>
+        </div>
+        <div className="@5xl:border-l @5xl:pl-10">
+          <div className="sticky top-[calc(var(--topbar-height)+1.5rem)]">
+            <AnswerGuide />
+          </div>
+        </div>
       </div>
     </section>
   )
