@@ -3,13 +3,13 @@
 import {
   REALTIME_SUBSCRIBE_STATES,
   type RealtimePostgresChangesPayload,
-} from "@supabase/supabase-js"
+} from "@supabase/realtime-js"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { startTransition, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { changeKey, describeChange, RecentKeys } from "@/lib/live"
 import { setLiveStatus } from "@/lib/live-status"
-import { getBrowserSupabase } from "@/lib/supabase/browser"
+import { getBrowserRealtime } from "@/lib/supabase/browser"
 import { cn } from "@/lib/utils"
 
 const STATUSES = ["connecting", "live", "reconnecting", "offline"] as const
@@ -40,8 +40,8 @@ const STATUS_TEXT: Record<Status, string> = {
  */
 export function LiveUpdates({ className }: LiveUpdatesProps) {
   const router = useRouter()
-  const supabase = getBrowserSupabase()
-  const [status, setStatus] = useState<Status>(supabase ? "connecting" : "offline")
+  const realtime = getBrowserRealtime()
+  const [status, setStatus] = useState<Status>(realtime ? "connecting" : "offline")
   const [announcement, setAnnouncement] = useState("")
   const seen = useRef(new RecentKeys())
   const lastChangeAt = useRef(0)
@@ -62,7 +62,7 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
   }, [pathname, search, router])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!realtime) return
     let timer: ReturnType<typeof setTimeout> | undefined
     let wasDisconnected = false
     // "Reconnecting" only after a real drop: failed attempts before the first connection are
@@ -97,7 +97,7 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
       }
     }
 
-    let channel = supabase.channel("shipyard:all", {
+    let channel = realtime.channel("shipyard:all", {
       config: { postgres_changes_options: { wait: true } },
     })
     for (const table of LIVE_TABLES) {
@@ -123,9 +123,9 @@ export function LiveUpdates({ className }: LiveUpdatesProps) {
       disposed = true
       clearTimeout(connectTimer)
       clearTimeout(timer)
-      void supabase.removeChannel(channel)
+      void realtime.removeChannel(channel)
     }
-  }, [supabase, router])
+  }, [realtime, router])
 
   return (
     <>
