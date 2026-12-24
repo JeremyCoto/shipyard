@@ -1,0 +1,12 @@
+/*
+ * Applied only while a visual baseline is captured. Elapsed times and the connection badge
+ * change while the test runs (some every second), so each gets a fixed box: the mask hides its
+ * text, and what follows it on the line no longer moves with the text's width.
+ */
+[data-volatile] {
+  display: inline-block !important;
+  width: 5ch !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  vertical-align: bottom !important;
+}
