@@ -44,3 +44,7 @@ supabase/.temp/
 
 # written by `next dev` on every start; not part of the project
 apps/web/AGENTS.md
+
+# Visual baselines for macOS are generated locally on the first run; only the Linux ones that
+# CI checks against are kept in git.
+apps/web/e2e/**/*-darwin.png

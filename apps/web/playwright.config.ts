@@ -10,6 +10,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // Only the Linux baselines CI checks against live in git. On another system the first run
+  // writes its own local baselines; on CI a missing one fails.
+  updateSnapshots: process.env.CI ? "none" : "missing",
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
