@@ -43,7 +43,12 @@ export function DocsNav({ toc, show = "all" }: DocsNavProps) {
         </Group>
       )}
       {show === "guide" ? null : (
-        <Group title="Decision records" href={DECISIONS_PATH} current={pathname === DECISIONS_PATH}>
+        <Group
+          title="Decision records"
+          href={DECISIONS_PATH}
+          current={pathname === DECISIONS_PATH}
+          flow={show === "decisions"}
+        >
           {ADR_INDEX.map((adr) => {
             const href = `${DECISIONS_PATH}/${adr.slug}`
             return (
@@ -67,10 +72,15 @@ interface GroupProps {
   title: string
   href: string
   current: boolean
+  /**
+   * Lay the items out in as many columns as the rail fits. On a very wide screen the records
+   * rail is several times the width of one title; columns fill it instead of a single list.
+   */
+  flow?: boolean
   children: ReactNode
 }
 
-function Group({ title, href, current, children }: GroupProps) {
+function Group({ title, href, current, flow = false, children }: GroupProps) {
   return (
     <div className="flex flex-col gap-1">
       <IntentLink
@@ -83,7 +93,15 @@ function Group({ title, href, current, children }: GroupProps) {
       >
         {title}
       </IntentLink>
-      <ul className="flex flex-col border-l">{children}</ul>
+      <ul
+        className={
+          flow
+            ? "grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-x-6 [&>li]:border-l"
+            : "flex flex-col border-l"
+        }
+      >
+        {children}
+      </ul>
     </div>
   )
 }

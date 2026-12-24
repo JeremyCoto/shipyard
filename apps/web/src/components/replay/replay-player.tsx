@@ -223,7 +223,9 @@ export function ReplayPlayer({
           <PipelineDiagram state={pipelineState([card])} maxRounds={maxRounds} />
         </Section>
 
-        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* From 1920px the rail widens so each timeline step reads on one line; its card stays
+            under 400px. */}
+        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] min-[120rem]:grid-cols-[minmax(0,1fr)_28rem]">
           <Section
             title={
               <>
