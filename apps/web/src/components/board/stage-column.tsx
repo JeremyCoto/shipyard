@@ -10,8 +10,10 @@ interface StageColumnProps {
   /** The full explanation, for the tooltip and assistive tech. */
   hint: string
   count: number
-  /** Columns that need a person stand out in red. */
+  /** Columns that need a person name themselves in red; their cards carry the red edge. */
   urgent?: boolean
+  /** Inside the board's shared grid: take its rows, so cards line up across columns. */
+  subgrid?: boolean
   children: ReactNode
 }
 
@@ -26,6 +28,7 @@ export function StageColumn({
   hint,
   count,
   urgent = false,
+  subgrid = false,
   children,
 }: StageColumnProps) {
   const headingId = `column-${id}`
@@ -34,11 +37,15 @@ export function StageColumn({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "relative flex w-[min(17rem,80vw)] flex-none snap-start flex-col gap-3 border-l px-3 py-4 first:border-l-0 md:w-auto md:min-w-58 md:flex-1",
-        alert && "bg-danger/[0.03]",
+        // Columns sit a fixed gap apart with the hairline drawn in the middle of it, so every
+        // column, and every card in it, is exactly as wide as the others.
+        "relative min-w-0 snap-start pt-4 not-first:before:absolute not-first:before:inset-y-0 not-first:before:-left-3 not-first:before:border-l not-first:before:border-border",
+        subgrid
+          ? "row-span-(--board-rows) grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid"
+          : "flex w-full flex-col gap-3 pb-4",
       )}
     >
-      <header className="flex min-w-0 flex-col gap-1 px-1">
+      <header className={cn("flex min-w-0 flex-col gap-1 px-1", subgrid && "pb-1")}>
         <div className="flex items-center gap-2">
           <h2
             id={headingId}
