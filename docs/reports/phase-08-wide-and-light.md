@@ -5,7 +5,7 @@ En pantallas anchas, el Board reparte las tarjetas de una etapa en varias pistas
 una sola. Las demás vistas se revisaron con el mismo criterio. El repositorio quedó más ligero:
 solo los baselines de Linux en git, capturas en WebP, dependencias revisadas y menos JS por página.
 En el camino aparecieron y se corrigieron tres bugs reales (uno en Safari, una regresión de la
-paleta y una carrera en la selección de la paleta) y una prueba visual inestable.
+paleta y una carrera en la selección de la paleta) y dos problemas de pruebas (una captura inestable y un falso positivo en WebKit/Linux).
 
 ## Checklist
 - [x] Cada etapa del Board reparte sus tarjetas en pistas de 256–396 px, con todas las tarjetas
@@ -168,9 +168,18 @@ con `git filter-repo`, y la decisión es tuya.
 4. **Prueba visual inestable (no era un bug del producto):** en la primera tanda de tres corridas
    falló solo la captura del job, y cada vez en más anchos (1, 4 y 6 fallos). La máscara ocultaba
    los tiempos («12m», «1h 5m»), pero no su ancho, y el resto de la línea se movía a medida que
-   pasaba el tiempo desde que se cargó la base de prueba. Ahora la prueba fija ese texto antes de
-   la captura, y los baselines se regeneraron. Con eso, las tres corridas siguientes pasaron sin
-   un solo fallo.
+   pasaba el tiempo desde que se cargó la base de prueba. Fijar el texto no bastó: en CI, que es
+   más lento, los tiempos que avanzan cada segundo se volvían a pintar antes de la captura. La
+   solución final es una hoja de estilos que solo se aplica durante la captura
+   (`e2e/visual-stable.css`, opción `stylePath` de Playwright) y le da a cada elemento volátil
+   una caja de ancho fijo. Con eso, 240 de 240 capturas repetidas pasaron y los baselines se
+   regeneraron.
+5. **Falso positivo de recorte en WebKit/Linux:** en CI, la prueba «nothing is clipped» marcaba
+   chips de las tarjetas a 768 y 1024 px. Eran los chips plegados en «+2», que la tarjeta deja
+   invisibles (`visibility: hidden`) para poder medirlos otra vez; el árbol de accesibilidad de
+   la traza confirma que no se ven. WebKit incluye su texto en `innerText`, y en macOS no se
+   pliegan a ese ancho, así que solo aparecía en Linux. La prueba ahora ignora lo invisible y
+   sigue fallando si un chip visible se sale de la tarjeta.
 
 ## Calidad
 | Check | Resultado |
