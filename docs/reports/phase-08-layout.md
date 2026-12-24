@@ -29,7 +29,8 @@ y el gasto es 0 USD.
 - [x] **axe sin violaciones** en todas las vistas, Chromium y WebKit.
 - [x] **Lighthouse 100/100/100/100 y CLS 0** en el build de producción local (2 corridas por
   página). LCP de 0.6 a 0.9 s.
-- [x] **e2e completos tres veces seguidas**: 422/422 en cada corrida, sin fallos intermitentes.
+- [x] **e2e completos tres veces seguidas**: 428/428 en cada corrida, sin fallos intermitentes, y en
+  verde también en CI (Linux).
 - [x] **Baselines visuales nuevos** a 6 anchos representativos en Chromium y WebKit, en macOS
   y Linux (ver Decisiones).
 - [x] **Capturas antes y después** de 9 vistas a 375, 834, 1440, 1920 y 2560 px, en
@@ -124,7 +125,7 @@ y el gasto es 0 USD.
 | lint | ✅ | ✅ 0 errores, 0 warnings |
 | typecheck | ✅ | ✅ |
 | unit | 960 | ✅ **968** (core 274, db 156, runner 69, github 60, config 11, web 398) |
-| e2e | 342 | ✅ **422** × 3 corridas seguidas, sin fallos |
+| e2e | 342 | ✅ **428** × 3 corridas seguidas, sin fallos, y CI en verde |
 | baselines visuales | 216 archivos, 51 MB (4 anchos) | ✅ 320 archivos, 79 MB (6 anchos × 2 navegadores × 2 sistemas) |
 | build | ✅ | ✅ |
 | knip | ✅ | ✅ sin código muerto |
@@ -151,7 +152,10 @@ ya documentados en `phase-08.md`:
 
 **Tests nuevos**: `e2e/layout.spec.ts` (18 anchos × 12 vistas), la línea sin repetidos y a la
 misma altura, las listas lado a lado con las filas alineadas, la ventana baja, `earlierResults`
-(unit), `code-block` (unit) y Try sin preselección ni horas en UTC (unit).
+(unit), `code-block` (unit) y Try sin preselección ni horas en UTC (unit). Después de la
+primera corrida de CI se agregaron 6 más: los chips que crecen después del primer render (2
+navegadores) y la altura de las filas de Recent jobs cuando cambia el reloj (390 y 320 px, 2
+navegadores).
 
 ## Capturas antes y después
 Las 90 capturas (9 vistas × 5 anchos × antes/después) están en
@@ -195,6 +199,42 @@ architecture, try, operator y usage.
   ahora todas las filas empiezan en la misma y (1066/1130/1194/1258/1322).
 - **Las líneas de Try it no cruzaban todo el ancho** (300–1880 en lugar de 260–1920 a 1920 px):
   la línea de arriba y la de abajo pasaron a un contenedor de borde a borde.
+
+### Lo que encontró CI en Linux (y no aparecía en macOS)
+La primera corrida de CI de este PR falló en WebKit sobre Linux. Antes de corregir nada se
+buscó la causa de cada falla, y resultaron ser tres problemas reales:
+
+1. **Chips de las tarjetas cortados** (falla real, se repetía siempre). `ChipRow` medía el ancho
+   de los chips una sola vez, en el primer render, cuando la fuente de respaldo todavía estaba
+   en pantalla. Al llegar Geist, los chips crecían, pero la fila seguía usando los anchos
+   viejos, y la píldora "+1" quedaba 28 px fuera de su fila, donde `overflow: hidden` la cortaba.
+   Un visitante con conexión lenta lo habría visto igual. En macOS no aparecía porque allí la
+   fuente de respaldo mide casi lo mismo que Geist.
+   - **Corrección:** los chips que no caben siguen en el layout, invisibles y fuera del flujo,
+     así que se pueden medir de nuevo, y un `ResizeObserver` sobre cada chip vuelve a
+     acomodar la fila.
+   - **Prueba nueva** que ensancha los chips después de cargar la página. Se comprobó que
+     **falla con el código anterior** ("+1 by 28px") y pasa con el nuevo.
+2. **Pruebas que medían antes de tiempo** (alignment y j/k, intermitentes). React muestra el
+   contenido del stream un momento después de que termina, así que "red en silencio" no
+   garantizaba que el contenido ya estuviera. Ahora el `goto` de las pruebas espera a que no
+   quede ningún esqueleto ("Loading…", que ya era un `role="status"` accesible) y a que las
+   fuentes estén cargadas. Los esqueletos del catálogo `/design` se marcan como muestras
+   (`data-specimen`), y la primera `j` se reenvía hasta que el board escucha teclas.
+3. **Filas de Recent jobs que crecían con el reloj** (lo encontró la nueva espera). En el
+   celular, si el tiempo cabía o no junto a los badges dependía de su largo: al pasar de "59m" a
+   "1h 00m", la fila crecía 24 px mientras se leía. Ahora el costo y el tiempo van juntos a la
+   derecha, y el tiempo reserva el ancho de su valor más largo ("12d 23h"). Una prueba cambia el
+   tiempo entre "1m" y "12d 23h" y exige la misma altura.
+
+Además, las horas de la línea de tiempo del Replay ("11:02 UTC") cambiaban con cada recarga de
+las muestras y no estaban enmascaradas en las pruebas visuales: pasaban solo porque la
+diferencia quedaba dentro del umbral. `LocalMoment` ahora lleva `data-volatile`, como el resto
+de los tiempos.
+
+Cada baseline que cambió se revisó antes de aceptarlo. Solo cambiaron el Overview a 320, 390 y
+834 px, por las filas nuevas, y Replay, por las horas enmascaradas. Tres imágenes de Linux que
+GitHub reescribió sin ninguna diferencia visible (0 píxeles) se dejaron como estaban.
 
 ## Pasos manuales que hizo Jeremy
 - La prueba en vivo de la Fase 8: Resume, el pedido #33 desde Try it, el bloqueo del segundo
