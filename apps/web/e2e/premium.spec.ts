@@ -130,6 +130,40 @@ test.describe("nothing is clipped", () => {
   }
 })
 
+// Chips grow after the first paint when the web font replaces the fallback one, by how much
+// depends on the machine's fallback font. Whatever the cause, a row whose chips grow must fold
+// them again instead of letting them spill out of the card.
+test("card chips fold again when they grow after the first paint", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/board")
+  await page.addStyleTag({ content: "[data-chip] { letter-spacing: 0.3em; }" })
+  const spilled = () =>
+    page.evaluate(() => {
+      // Every visible chip, and the "+N" pill after them, ends inside its own row.
+      const out: string[] = []
+      for (const row of document.querySelectorAll<HTMLElement>(
+        '[aria-label="Checks this round"]',
+      )) {
+        const box = row.getBoundingClientRect()
+        for (const item of row.children) {
+          if (getComputedStyle(item).visibility === "hidden") continue
+          const right = item.getBoundingClientRect().right
+          if (right > box.right + 0.5)
+            out.push(
+              `${(item as HTMLElement).innerText} by ${String(Math.round(right - box.right))}px`,
+            )
+        }
+      }
+      return out
+    })
+  await expect.poll(spilled).toEqual([])
+  // Folding is not hiding everything: each row still shows its first chip.
+  const rows = page.locator('[aria-label="Checks this round"]')
+  for (const row of await rows.all()) {
+    await expect(row.locator("[data-chip]").first()).toBeVisible()
+  }
+})
+
 // One grid everywhere: every band that starts at the page's edge puts its content on the same
 // gutter line as the top bar, nothing in the page pokes out to the left of it, and icons sit
 // on the middle of the text beside them.
