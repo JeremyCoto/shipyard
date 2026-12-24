@@ -18,7 +18,9 @@ const PAGES = {
   "not-found": "/does-not-exist",
 } as const
 
-const WIDTHS = [1440, 1280, 768, 375] as const
+// One width per device class: the smallest phone, a phone, a tablet, a laptop, a desktop and a
+// 27" monitor. The layout spec checks the geometry at all eighteen widths without images.
+const WIDTHS = [2560, 1920, 1440, 834, 390, 320] as const
 
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
