@@ -12,8 +12,11 @@ interface StageColumnProps {
   count: number
   /** Columns that need a person name themselves in red; their cards carry the red edge. */
   urgent?: boolean
-  /** Inside the board's shared grid: take its rows, so cards line up across columns. */
-  subgrid?: boolean
+  /**
+   * The stage's place in the board's shared grid: it takes the grid's rows, so cards line up
+   * across stages, and as many tracks as the board gives it. Unset for a column on its own.
+   */
+  index?: number | undefined
   children: ReactNode
 }
 
@@ -28,24 +31,26 @@ export function StageColumn({
   hint,
   count,
   urgent = false,
-  subgrid = false,
+  index,
   children,
 }: StageColumnProps) {
   const headingId = `column-${id}`
   const alert = urgent && count > 0
+  const subgrid = index !== undefined
   return (
     <section
       aria-labelledby={headingId}
+      data-stage-index={index}
       className={cn(
         // Columns sit a fixed gap apart with the hairline drawn in the middle of it, so every
         // column, and every card in it, is exactly as wide as the others.
         "relative min-w-0 snap-start pt-4 not-first:before:absolute not-first:before:inset-y-0 not-first:before:-left-3 not-first:before:border-l not-first:before:border-border",
         subgrid
-          ? "row-span-(--board-rows) grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid"
+          ? "col-span-(--stage-span) row-span-(--board-rows) grid grid-cols-subgrid grid-rows-subgrid"
           : "flex w-full flex-col gap-3 pb-4",
       )}
     >
-      <header className={cn("flex min-w-0 flex-col gap-1 px-1", subgrid && "pb-1")}>
+      <header className={cn("flex min-w-0 flex-col gap-1 px-1", subgrid && "col-span-full pb-1")}>
         <div className="flex items-center gap-2">
           <h2
             id={headingId}
