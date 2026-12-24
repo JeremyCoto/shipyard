@@ -1,12 +1,16 @@
+"use client"
+
 import { Hint } from "@/components/ui/hint"
-import { formatAgo, formatExact } from "@/lib/format"
+import { useTimeZone } from "@/hooks/use-time-zone"
+import { formatAgo, formatExact, formatInZone } from "@/lib/format"
 
 /**
- * A time as "5m ago", with the exact moment in a tooltip and in the accessible name. It takes
- * focus, so the tooltip opens from the keyboard too.
+ * A time as "5m ago", with the moment in the visitor's own zone and in UTC in a tooltip and in
+ * the accessible name. It takes focus, so the tooltip opens from the keyboard too.
  */
 export function RelativeTime({ at, now }: { at: string; now: Date }) {
-  const exact = formatExact(at)
+  const zone = useTimeZone()
+  const exact = zone === "UTC" ? formatExact(at) : `${formatInZone(at, zone)} · ${formatExact(at)}`
   return (
     <Hint label={exact}>
       <time

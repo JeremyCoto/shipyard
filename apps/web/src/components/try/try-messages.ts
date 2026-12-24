@@ -1,5 +1,4 @@
 import type { TryFormState } from "@/app/try/actions"
-import { formatExact } from "@/lib/format"
 
 type TryError = NonNullable<TryFormState["error"]>
 
@@ -15,10 +14,7 @@ const MESSAGES: Record<TryError, string> = {
   github_failed: "GitHub did not accept the issue. Nothing was used up; try again in a moment.",
 }
 
-/** One sentence for why a request did not go through. */
-export function tryErrorMessage(error: TryError, retryAt?: string): string {
-  const base = MESSAGES[error]
-  return error === "account_limit" && retryAt
-    ? `${base} You can ask again from ${formatExact(retryAt)}.`
-    : base
+/** One sentence for why a request did not go through; when to ask again is added beside it. */
+export function tryErrorMessage(error: TryError): string {
+  return MESSAGES[error]
 }

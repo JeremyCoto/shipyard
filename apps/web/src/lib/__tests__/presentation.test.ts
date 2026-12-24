@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 import {
   elapsedSeconds,
   formatAgo,
+  formatClockInZone,
   formatDuration,
+  formatInZone,
+  formatUntil,
   formatExact,
   formatPercent,
   formatUsd,
@@ -244,5 +247,23 @@ describe("formatAgo", () => {
 describe("formatExact", () => {
   it("gives the exact moment in UTC", () => {
     expect(formatExact("2026-12-19T21:06:00Z")).toBe("Dec 19, 2026, 21:06 UTC")
+  })
+})
+
+describe("times for people", () => {
+  const now = new Date("2026-12-23T22:52:00Z")
+
+  it("says how long until a moment", () => {
+    expect(formatUntil("2026-12-23T22:52:30Z", now)).toBe("now")
+    expect(formatUntil("2026-12-23T23:30:00Z", now)).toBe("in 38 min")
+    expect(formatUntil("2026-12-24T21:52:00Z", now)).toBe("in 23 h")
+    expect(formatUntil("2026-12-26T22:52:00Z", now)).toBe("in 3 d")
+  })
+
+  it("names the visitor's zone instead of assuming UTC", () => {
+    const at = "2026-12-24T22:52:00Z"
+    expect(formatInZone(at, "UTC")).toBe("Dec 24, 22:52 UTC")
+    expect(formatInZone(at, "America/Costa_Rica")).toBe("Dec 24, 16:52 CST")
+    expect(formatClockInZone(at, "Asia/Tokyo")).toBe("07:52 GMT+9")
   })
 })

@@ -34,7 +34,7 @@ export default async function TryPage({ searchParams }: TryPageProps) {
     : data.availability
       ? tryErrorMessage(data.availability)
       : data.retryAt
-        ? tryErrorMessage("account_limit", data.retryAt)
+        ? tryErrorMessage("account_limit")
         : null
 
   return (
@@ -50,6 +50,7 @@ export default async function TryPage({ searchParams }: TryPageProps) {
           requestsToday={data.requestsToday}
           signedIn={viewer !== null}
           retryAt={data.retryAt}
+          now={now}
         />
       </Section>
       {data.request ? (
@@ -70,7 +71,11 @@ export default async function TryPage({ searchParams }: TryPageProps) {
               reason={`Signing in lets Shipyard hold you to one request every ${String(TRY_LIMITS.perAccountHours)} hours. GitHub shares only your public profile; Shipyard keeps your login and the request you picked.`}
             />
           )}
-          <TryForm blockedReason={blockedReason} />
+          <TryForm
+            blockedReason={blockedReason}
+            retryAt={viewer && !data.availability ? data.retryAt : null}
+            now={now}
+          />
         </div>
       </Section>
       <Section title="What happens next" titleId="try-next">

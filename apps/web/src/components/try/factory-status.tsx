@@ -1,5 +1,6 @@
 import { CircleCheck, CirclePause, Clock } from "lucide-react"
-import { formatExact } from "@/lib/format"
+import type { ReactNode } from "react"
+import { LocalMoment } from "@/components/ui/local-moment"
 import { TRY_LIMITS } from "@/lib/try/templates"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +18,7 @@ interface FactoryStatusProps {
   requestsToday: number
   signedIn: boolean
   retryAt: string | null
+  now: Date
 }
 
 /** Three facts in one hairline row: is it open, how busy today, and when you can ask. */
@@ -25,9 +27,10 @@ export function FactoryStatus({
   requestsToday,
   signedIn,
   retryAt,
+  now,
 }: FactoryStatusProps) {
   const open = availability === null
-  const items = [
+  const items: { label: string; value: ReactNode; icon: typeof Clock }[] = [
     {
       label: "Taking requests",
       value: open ? "Open" : STATE[availability],
@@ -40,7 +43,13 @@ export function FactoryStatus({
     },
     {
       label: "Your next request",
-      value: !signedIn ? "After you sign in" : retryAt ? formatExact(retryAt) : "Now",
+      value: !signedIn ? (
+        "After you sign in"
+      ) : retryAt ? (
+        <LocalMoment at={retryAt} mode="until" now={now} />
+      ) : (
+        "Now"
+      ),
       icon: Clock,
     },
   ]
