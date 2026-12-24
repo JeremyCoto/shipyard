@@ -1,12 +1,15 @@
 import { STAGES, type Stage } from "@shipyard/core"
 import { describe, expect, it } from "vitest"
 import {
+  earlierResults,
   metricHref,
   formatSpend,
   lineCounts,
   lineDots,
   lineMetrics,
   lineNodeOf,
+  lineStatus,
+  lineStatusText,
   LINE_NODES,
 } from "../overview-line"
 import { BOARD_COLUMNS } from "../stages"
@@ -76,6 +79,52 @@ describe("the metrics strip", () => {
     expect(waiting?.value).toBe(String(inColumn("needs_human").length + needsInfo))
     expect(merged?.value).toBe(String(inColumn("done").filter((j) => j.stage === "merged").length))
     expect(spend?.value).toBe("$0.00 of $5")
+  })
+})
+
+describe("the line's own count", () => {
+  it("counts queued and working apart, exactly like the In flight metric", () => {
+    // The case that disagreed in production: one job queued, none working.
+    const cases = [
+      [job(1, "queued")],
+      [job(1, "queued"), job(2, "build"), job(3, "review")],
+      [job(1, "spec"), job(2, "merging"), job(3, "needs_human"), job(4, "merged")],
+      [],
+      STAGES.map((stage, i) => job(i + 1, stage)),
+    ]
+    for (const jobs of cases) {
+      const status = lineStatus(jobs)
+      const [inFlight] = lineMetrics(jobs, { spentUsd: 0, capUsd: 5 })
+      expect(inFlight?.value).toBe(String(status.working))
+      expect(inFlight?.detail).toBe(
+        status.queued > 0 ? `${String(status.queued)} queued` : "Agents or checks at work",
+      )
+      // Every dot on the line is either working or queued, nothing else.
+      expect(lineDots(jobs).length).toBe(status.working + status.queued)
+    }
+  })
+
+  it("says it in words", () => {
+    expect(lineStatusText({ working: 0, queued: 0 })).toBe("At rest")
+    expect(lineStatusText({ working: 0, queued: 1 })).toBe("0 in flight · 1 queued")
+    expect(lineStatusText({ working: 2, queued: 0 })).toBe("2 in flight")
+    expect(lineStatusText({ working: 2, queued: 3 })).toBe("2 in flight · 3 queued")
+  })
+})
+
+describe("earlier results under an empty line", () => {
+  it("lists jobs that left the line, newest first, never the one shown as the last move", () => {
+    const jobs = [
+      job(1, "merged", "2026-12-17T01:00:00Z"),
+      job(2, "rejected", "2026-12-17T04:00:00Z"),
+      job(3, "needs_human", "2026-12-17T03:00:00Z"),
+      job(4, "review", "2026-12-17T09:00:00Z"),
+      job(5, "merged", "2026-12-17T05:00:00Z"),
+    ]
+    // #5 is the last move, #4 is still in flight.
+    expect(earlierResults(jobs, "id-5", 2).map((j) => j.issueNumber)).toEqual([2, 3])
+    expect(earlierResults(jobs, null, 9).map((j) => j.issueNumber)).toEqual([5, 2, 3, 1])
+    expect(earlierResults([job(1, "build")], null, 2)).toEqual([])
   })
 })
 

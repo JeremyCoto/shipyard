@@ -99,6 +99,26 @@ export function formatSpend(spentUsd: number, capUsd: number | null): string {
 
 const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? "" : "s"}`
 
+/** Jobs on the line: working at a stage, and queued for a free slot. Counted apart, everywhere. */
+export interface LineStatus {
+  working: number
+  queued: number
+}
+
+/** The line's own count. It comes from the same summary as the "In flight" metric. */
+export function lineStatus(jobs: readonly LineJob[]): LineStatus {
+  const { inFlight, queued } = summarizeLine(jobs)
+  return { working: inFlight, queued }
+}
+
+/** "At rest", "2 in flight" or "0 in flight · 1 queued": the line's header, word for word. */
+export function lineStatusText({ working, queued }: LineStatus): string {
+  if (working === 0 && queued === 0) return "At rest"
+  return queued > 0
+    ? `${String(working)} in flight · ${String(queued)} queued`
+    : `${String(working)} in flight`
+}
+
 export interface LineMetric {
   id: "in_flight" | "waiting" | "merged" | "spend"
   label: string
@@ -115,12 +135,13 @@ export function lineMetrics(
   spend: { spentUsd: number; capUsd: number | null },
 ): LineMetric[] {
   const line = summarizeLine(jobs)
+  const status = lineStatus(jobs)
   return [
     {
       id: "in_flight",
       label: "In flight",
-      value: String(line.inFlight),
-      detail: line.queued > 0 ? `${String(line.queued)} queued` : "Agents or checks at work",
+      value: String(status.working),
+      detail: status.queued > 0 ? `${String(status.queued)} queued` : "Agents or checks at work",
     },
     {
       id: "waiting",
@@ -151,4 +172,19 @@ export function metricHref(id: LineMetric["id"], samples: boolean | undefined): 
   if (id === "merged") return join("/board", "outcome=merged")
   if (id === "waiting") return join("/waiting", "")
   return null
+}
+
+/**
+ * The jobs that left the line most recently, newest first, for the line to show when nothing is
+ * in flight. The job already shown as the last move is left out, so nothing appears twice.
+ */
+export function earlierResults<T extends { id: string; stage: Stage; updatedAt: string }>(
+  jobs: readonly T[],
+  shownId: string | null,
+  limit: number,
+): T[] {
+  return jobs
+    .filter((job) => lineNodeOf(job.stage) === null && job.id !== shownId)
+    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit)
 }
