@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react"
 import type { Route } from "next"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import {
   createContext,
@@ -12,15 +13,26 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { CommandDialog } from "@/components/ui/command"
 import { NAV_ITEMS, RESOURCE_LINKS } from "@/lib/nav"
+import { whenIdle } from "@/lib/idle"
 import { isModShortcut } from "@/lib/keyboard"
 import { parseRecents, RECENTS_KEY, rememberPick } from "@/lib/recents"
 import type { PaletteAction, SearchEntry } from "@/lib/search"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
-import { PaletteSearch, warmSearchIndex } from "./palette-search"
 import { SIDEBAR_ROW } from "./sidebar-item"
+
+const loadDialog = () => import("./palette-dialog")
+const PaletteDialog = dynamic(() => loadDialog().then((m) => m.PaletteDialog), { ssr: false })
+
+/** Holding ⌘, pointing at a trigger or focusing it: load the dialog and the jobs to search. */
+function warmSearchIndex(): void {
+  void import("./palette-search")
+    .then((m) => {
+      m.warmSearchIndex()
+    })
+    .catch(() => undefined)
+}
 
 interface PaletteContext {
   open: () => void
@@ -47,6 +59,9 @@ function runAction(action: PaletteAction) {
 /** Owns the palette: ⌘K / Ctrl+K toggles it from anywhere, triggers open it. */
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false)
+  // Mounted once its code has loaded, or on the first open if that comes sooner; then kept, so
+  // closing it still animates.
+  const [wanted, setWanted] = useState(false)
   const [ready, setReady] = useState(false)
   const router = useRouter()
 
@@ -56,6 +71,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       if (event.key === "Meta" || event.key === "Control") warmSearchIndex()
       if (isModShortcut(event, "k")) {
         event.preventDefault()
+        setWanted(true)
         setOpen((value) => !value)
       }
     }
@@ -64,9 +80,19 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     const frame = requestAnimationFrame(() => {
       setReady(true)
     })
+    // The dialog's code arrives while the page is idle and the dialog mounts closed, so the
+    // first ⌘K opens it at once instead of waiting for a lazy component to resolve.
+    const cancelIdle = whenIdle(() => {
+      loadDialog()
+        .then(() => {
+          setWanted(true)
+        })
+        .catch(() => undefined)
+    })
     return () => {
       window.removeEventListener("keydown", onKeyDown)
       cancelAnimationFrame(frame)
+      cancelIdle()
     }
   }, [])
 
@@ -108,6 +134,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PaletteContext>(
     () => ({
       open: () => {
+        setWanted(true)
         setOpen(true)
       },
       ready,
@@ -118,14 +145,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={value}>
       {children}
-      <CommandDialog
-        open={isOpen}
-        onOpenChange={setOpen}
-        title="Command palette"
-        description="Find a job by number or title, or jump to a page, a board stage or the docs"
-      >
-        {isOpen ? <PaletteSearch onPick={pick} /> : null}
-      </CommandDialog>
+      {wanted ? <PaletteDialog open={isOpen} onOpenChange={setOpen} onPick={pick} /> : null}
     </Context.Provider>
   )
 }
