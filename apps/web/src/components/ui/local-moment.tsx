@@ -26,6 +26,8 @@ export function LocalMoment({ at, mode, now }: LocalMomentProps) {
     <Hint label={exact}>
       <time
         dateTime={at}
+        // The moment comes from the data and the visitor's zone, so visual tests mask it.
+        data-volatile
         tabIndex={0}
         aria-label={`${text} (${exact})`}
         className="rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-focus"
