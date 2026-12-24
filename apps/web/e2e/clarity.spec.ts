@@ -15,6 +15,33 @@ test.describe("search", () => {
     return dialog
   }
 
+  test("the first row stays highlighted when the jobs arrive after the palette opens", async ({
+    page,
+  }) => {
+    // Hold the search index back, so the pages are listed before the jobs arrive.
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route("**/api/search**", async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto("/")
+    await page.locator("button[data-ready]").first().waitFor()
+    await page.keyboard.press("ControlOrMeta+k")
+    const dialog = page.getByRole("dialog", { name: "Command palette" })
+    await expect(dialog.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
+    release()
+    const jobs = dialog.getByRole("group", { name: "Jobs" })
+    await expect(jobs).toBeVisible()
+    await expect(dialog.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
+    await expect(dialog.getByRole("option").first()).toContainText("#")
+    // Moving the highlight by hand keeps it where the person put it.
+    await page.keyboard.press("ArrowDown")
+    await expect(dialog.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true")
+  })
+
   test("an issue number finds that job first and opens it", async ({ page }) => {
     const dialog = await openPalette(page)
     await dialog.getByRole("combobox").fill("905")

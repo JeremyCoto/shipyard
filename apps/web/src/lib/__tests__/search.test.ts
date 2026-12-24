@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { nearWord, scoreEntry, searchEntries, type SearchEntry } from "../search"
+import { firstValue, nearWord, scoreEntry, searchEntries, type SearchEntry } from "../search"
 
 const job = (number: number, title: string, keywords: string[] = []): SearchEntry => ({
   id: `job-${String(number)}`,
@@ -117,5 +117,33 @@ describe("one typo", () => {
   it("finds a job through a typo, after every exact match", () => {
     expect(titles("keyboard shortcts")).toEqual(["Jobs:Add keyboard shortcuts"])
     expect(titles("stats")).not.toContain("Stages:Spec")
+  })
+})
+
+describe("firstValue", () => {
+  const entry = (id: string, disabled = false): SearchEntry => ({
+    id,
+    group: "Pages",
+    title: id,
+    hint: "",
+    href: "/",
+    keywords: [],
+    ...(disabled ? { disabled: true } : {}),
+  })
+
+  it("is the first recent pick when recents are shown", () => {
+    expect(firstValue([{ id: "job-908" }], [{ entries: [entry("page-overview")] }])).toBe(
+      "recent-job-908",
+    )
+  })
+
+  it("is the first result that can be picked, skipping disabled ones", () => {
+    expect(
+      firstValue([], [{ entries: [entry("page-source", true)] }, { entries: [entry("job-908")] }]),
+    ).toBe("job-908")
+  })
+
+  it("is empty when nothing is listed", () => {
+    expect(firstValue([], [])).toBe("")
   })
 })
