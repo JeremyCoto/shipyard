@@ -1,21 +1,7 @@
 import type { ArtifactKind } from "@shipyard/core"
 import { ChevronRight } from "lucide-react"
+import { ARTIFACT_LABEL } from "./artifact-labels"
 import { ArtifactMarkdown } from "./markdown"
-
-export const ARTIFACT_LABEL: Record<ArtifactKind, string> = {
-  intake: "Intake decision",
-  spec: "Spec",
-  build: "Build report",
-  checks: "Gate checks",
-  merge_checks: "Merge checks",
-  review_code: "Code review",
-  review_security: "Security review",
-  review_ux: "UX review",
-  review_ui: "UI review",
-  decision: "Approver decision",
-  feedback: "Human feedback",
-  rejection: "Rejection",
-}
 
 interface ArtifactViewerProps {
   kind: ArtifactKind
@@ -65,7 +51,8 @@ export function ArtifactViewer({
           />
           Full artifact
         </summary>
-        <div className="border-t px-4 py-3">
+        {/* Long text keeps a reading measure inside the full-width artifact. */}
+        <div className="border-t px-4 py-3 [&>*]:max-w-[80ch]">
           <ArtifactMarkdown source={content} below={level} />
         </div>
       </details>

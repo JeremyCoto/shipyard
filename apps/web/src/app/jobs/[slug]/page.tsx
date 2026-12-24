@@ -6,6 +6,7 @@ import { connection } from "next/server"
 import type { ReactNode } from "react"
 import { ArtifactPanel } from "@/components/job/artifact-panel"
 import { CopyButton } from "@/components/job/copy-button"
+import { ArtifactViewer } from "@/components/artifact/artifact-viewer"
 import { JobStory } from "@/components/job/job-story"
 import { JobTabs, type JobTab } from "@/components/job/job-tabs"
 import { QueuedPanel } from "@/components/job/queued-panel"
@@ -184,12 +185,33 @@ export default async function JobPage({ params, searchParams }: PageProps) {
   const totalCost = toNumber(job.costUsd)
   const status = ask ? WAITING_LABEL[ask.kind] : STAGE_LABEL[stage]
   const realPr = job.prUrl && !job.isSample ? job.prUrl : null
-  const panel = (children: ReactNode) => <div className="max-w-4xl gutter-x py-6">{children}</div>
+  const panel = (children: ReactNode) => <div className="gutter-x py-6">{children}</div>
   const tabs: JobTab[] = [
     {
       id: "timeline",
       label: "Timeline",
-      panel: panel(<JobStory rounds={story} now={now} />),
+      panel: (
+        <div className="gutter-x py-6">
+          <JobStory
+            rounds={story}
+            now={now}
+            details={Object.fromEntries(
+              artifacts.map((a) => [
+                a.id,
+                <ArtifactViewer
+                  key={a.id}
+                  kind={a.kind}
+                  round={a.round}
+                  summary={a.summary}
+                  content={a.content}
+                  {...(a.headline ? { headline: a.headline } : {})}
+                  expanded
+                />,
+              ]),
+            )}
+          />
+        </div>
+      ),
     },
     {
       id: "spec",

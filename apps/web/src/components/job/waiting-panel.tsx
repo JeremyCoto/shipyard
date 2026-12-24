@@ -21,12 +21,10 @@ interface WaitingPanelProps {
 
 export function WaitingPanel({ ask, since, now, action }: WaitingPanelProps) {
   return (
-    <section
-      aria-labelledby={TITLE_ID}
-      data-tour="waiting"
-      className="border-b border-danger/20 bg-danger/6 gutter-x py-6"
-    >
-      <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-12">
+    <section aria-labelledby={TITLE_ID} data-tour="waiting" className="border-b gutter-x py-6">
+      {/* Side by side the options would outgrow the question on a wide screen, so from 2xl they
+          become one strip of equal columns under it. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 2xl:grid-cols-1 2xl:gap-5">
         <div className="flex min-w-0 flex-col gap-3">
           <header className="flex flex-wrap items-center gap-2">
             <span className="flex size-6 items-center justify-center rounded-md bg-danger/6 text-danger">
@@ -57,9 +55,12 @@ export function WaitingPanel({ ask, since, now, action }: WaitingPanelProps) {
           <h3 className="text-caption font-medium tracking-wide text-text-muted uppercase">
             What a person can do
           </h3>
-          <ul className="divide-y divide-danger/15 border-y border-danger/15">
+          <ul className="divide-y border-y 2xl:grid 2xl:auto-cols-fr 2xl:grid-flow-col 2xl:divide-x 2xl:divide-y-0">
             {WAITING_OPTIONS[ask.kind].map((option) => (
-              <li key={option.label} className="flex flex-col gap-1 py-2">
+              <li
+                key={option.label}
+                className="flex flex-col gap-1 py-2 2xl:px-4 2xl:py-3 2xl:first:pl-0"
+              >
                 <span className="text-label font-medium text-text">{option.label}</span>
                 <span className="text-footnote text-text-muted">
                   <InlineCode text={option.how} />
