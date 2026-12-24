@@ -5,8 +5,10 @@ import rehypeSanitize from "rehype-sanitize"
 import remarkGfm from "remark-gfm"
 import type { ReactNode } from "react"
 import { splitHeader, topHeading } from "@/lib/markdown-outline"
+import { CodeBlock } from "./code-block"
 
 const shared: Components = {
+  pre: CodeBlock,
   // A read-only checklist mark rather than a disabled checkbox: nothing to focus, nothing the
   // browser restyles between the server and the client.
   input: ({ type, checked }) =>

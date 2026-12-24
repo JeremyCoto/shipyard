@@ -4,6 +4,7 @@ import { MarkdownAsync, type Components } from "react-markdown"
 import rehypeSanitize from "rehype-sanitize"
 import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
+import { CodeBlock } from "@/components/artifact/code-block"
 import { resolveDocLink, type DocBase } from "./doc-links"
 import { IntentLink } from "@/components/layout/intent-link"
 import { SOURCE_UNAVAILABLE, SOURCE_URL } from "@/lib/nav"
@@ -56,6 +57,7 @@ const docComponents = (base: DocBase): Components => ({
         return <span>{children}</span>
     }
   },
+  pre: CodeBlock,
   // Wide tables scroll inside the reading column instead of widening the page.
   table: ({ children }) => (
     <div className="-mx-1 overflow-x-auto px-1">
