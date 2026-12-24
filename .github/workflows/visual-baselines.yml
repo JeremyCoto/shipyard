@@ -2,7 +2,8 @@ name: Visual baselines (Linux)
 
 # Screenshots differ by OS (font hinting, anti-aliasing), so CI compares against baselines
 # rendered on the same Ubuntu runner. Run this by hand after an intended visual change, review
-# the uploaded images, and commit them next to the macOS ones.
+# the uploaded images and commit them. Only these Linux baselines live in git; local macOS ones
+# are written on the first local run and ignored.
 on:
   workflow_dispatch:
 
