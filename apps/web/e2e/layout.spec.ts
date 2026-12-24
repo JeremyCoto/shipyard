@@ -21,6 +21,8 @@ const VIEWS = [
 
 /** Sibling columns in one row may differ by this much in how tall their content runs. */
 const COLUMN_SLACK_PX = 48
+/** The widest a board card may be on a tablet or larger. */
+const CARD_MAX_PX = 400
 /** How far a measured edge may sit from where the layout puts it. */
 const EDGE_SLACK_PX = 2
 
@@ -178,6 +180,26 @@ test.describe("fluid layout at every width", () => {
     }
     expect(found).toEqual([])
   })
+
+  // A wide board puts a stage's cards side by side instead of stretching one card across it.
+  for (const path of ["/board", "/board?risk=medium", "/board?column=done"]) {
+    test(`no board card is wider than ${String(CARD_MAX_PX)}px from 768px up on ${path}`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const found: string[] = []
+      for (const width of WIDTHS.filter((w) => w >= 768)) {
+        await page.setViewportSize({ width, height: 900 })
+        const widths = await page
+          .locator("[data-board] article")
+          .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().width))
+        if (widths.length === 0) found.push(`${String(width)}px: no cards`)
+        const widest = Math.max(...widths)
+        if (widest > CARD_MAX_PX) found.push(`${String(width)}px: a card is ${widest.toFixed(0)}px`)
+      }
+      expect(found).toEqual([])
+    })
+  }
 
   test("a short window keeps the board's first card in view", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })

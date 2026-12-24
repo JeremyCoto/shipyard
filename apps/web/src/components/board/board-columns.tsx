@@ -4,6 +4,7 @@ import { LayoutGroup, motion, MotionConfig } from "motion/react"
 import type { Route } from "next"
 import { JobCard } from "@/components/job/job-card"
 import { edgeMask, useScrollEdges } from "@/hooks/use-scroll-edges"
+import { boardTrackCss } from "@/lib/board-tracks"
 import { BOARD_COLUMNS, COLUMN_COPY, type BoardColumnId } from "@/lib/stages"
 import type { JobCardView } from "@/lib/view-models"
 import { useBoardScroll } from "./board-scroll"
@@ -27,18 +28,20 @@ export function BoardColumns({ groups, columns, now }: BoardColumnsProps) {
   const { ref, edges } = useBoardScroll() ?? own
   const mask = edgeMask(edges)
   const shown = BOARD_COLUMNS.filter((c) => columns.includes(c.id))
-  // One grid for the whole board: every column spans the same rows, a header and one row per
+  // One grid for the whole board: every stage spans the same rows, a header and one row per
   // card. The card rows are 1fr in a grid of no set height, which the browser resolves to the
-  // tallest card's height: every card on the board ends up exactly the same size. A single
-  // column, such as a filtered one, lays its cards out in a grid of its own by the same rule.
+  // tallest card's height: every card on the board ends up exactly the same size. On a wide
+  // board a stage spans several tracks, so its cards sit side by side instead of stretching
+  // (see board-tracks). A single column, such as a filtered one, lays its cards out in a grid
+  // of its own by the same rule; its 14rem minimum puts two cards side by side on any screen
+  // from 768px up, so none grows past ~340px.
   const single = shown.length === 1
-  const rows = Math.max(1, ...shown.map((c) => groups[c.id].length))
-  const columnsTemplate = `repeat(${String(shown.length)}, minmax(var(--board-col), 1fr))`
-  const layout = {
-    gridTemplateColumns: columnsTemplate,
-    gridTemplateRows: `auto repeat(${String(rows)}, minmax(0, 1fr))`,
-    ["--board-rows" as string]: String(rows + 1),
-  }
+  const layoutCss = single
+    ? null
+    : boardTrackCss(
+        "board",
+        shown.map((c) => groups[c.id].length),
+      )
 
   return (
     <MotionConfig reducedMotion="user">
@@ -51,15 +54,20 @@ export function BoardColumns({ groups, columns, now }: BoardColumnsProps) {
           data-board
           tabIndex={0}
           style={{ maskImage: mask, WebkitMaskImage: mask }}
-          className="relative flex min-h-96 flex-1 snap-x scroll-px-(--gutter) flex-col overflow-x-auto overscroll-x-contain gutter-x outline-none [--board-col:min(17rem,80vw)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:[--board-col:14.5rem]"
+          className="@container/board relative flex min-h-96 flex-1 snap-x scroll-px-(--gutter) flex-col overflow-x-auto overscroll-x-contain gutter-x outline-none [--board-col:min(17rem,80vw)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:[--board-col:14.5rem]"
         >
           {/* min-w-min: when the columns do not fit, the grid itself grows, so the gutter stays
               at the far end of the scroll. */}
+          {layoutCss ? <style>{layoutCss}</style> : null}
           <div
-            className={single ? "flex min-w-min" : "grid min-w-min gap-x-6 gap-y-2"}
-            style={single ? undefined : layout}
+            data-board-grid={single ? undefined : ""}
+            className={
+              single
+                ? "flex min-w-min"
+                : "grid min-w-min grid-rows-[auto_repeat(var(--board-cards),minmax(0,1fr))] gap-x-6 gap-y-2"
+            }
           >
-            {shown.map((column) => {
+            {shown.map((column, index) => {
               const jobs = groups[column.id]
               const copy = COLUMN_COPY[column.id]
               return (
@@ -71,15 +79,14 @@ export function BoardColumns({ groups, columns, now }: BoardColumnsProps) {
                   hint={copy.hint}
                   count={jobs.length}
                   urgent={column.id === "needs_human"}
-                  subgrid={!single}
+                  index={single ? undefined : index}
                 >
                   <ul
                     className={
                       single
-                        ? "grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] content-start gap-2"
-                        : "row-span-(--board-cards) grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid"
+                        ? "grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] content-start gap-2"
+                        : "col-span-full row-span-(--board-cards) grid grid-cols-subgrid grid-rows-subgrid"
                     }
-                    style={single ? undefined : { ["--board-cards" as string]: String(rows) }}
                   >
                     {jobs.map((job) => (
                       <motion.li
@@ -98,15 +105,12 @@ export function BoardColumns({ groups, columns, now }: BoardColumnsProps) {
           </div>
           {/* The column hairlines run on to the bottom of the screen under the cards. */}
           {single ? null : (
-            <div
-              aria-hidden
-              className="grid min-h-4 min-w-min flex-1 gap-x-6"
-              style={{ gridTemplateColumns: columnsTemplate }}
-            >
-              {shown.map((column) => (
+            <div aria-hidden data-board-grid="" className="grid min-h-4 min-w-min flex-1 gap-x-6">
+              {shown.map((column, index) => (
                 <div
                   key={column.id}
-                  className="relative not-first:before:absolute not-first:before:inset-y-0 not-first:before:-left-3 not-first:before:border-l not-first:before:border-border"
+                  data-stage-index={index}
+                  className="relative col-span-(--stage-span) not-first:before:absolute not-first:before:inset-y-0 not-first:before:-left-3 not-first:before:border-l not-first:before:border-border"
                 />
               ))}
             </div>
