@@ -45,13 +45,17 @@ export function JobRow({ job, now, showAsk = false, className }: JobRowProps) {
           <span className="contents @2xl:block">{job.isSample && <SampleBadge />}</span>
           <RiskBadge risk={job.risk} />
           <StageBadge stage={job.stage} />
-          <CostPill usd={job.costUsd} />
-          <span
-            data-volatile
-            className="font-mono text-footnote text-text-muted tabular-nums @2xl:justify-self-end"
-          >
-            <span className="sr-only">Elapsed </span>
-            {elapsed}
+          {/* Narrow rows keep cost and time together on the right, and the time keeps the width
+              of its longest value ("12d 23h"): a ticking clock never moves them to a new line. */}
+          <span className="ml-auto flex items-center gap-2 @2xl:contents">
+            <CostPill usd={job.costUsd} />
+            <span
+              data-volatile
+              className="min-w-[7ch] text-right font-mono text-footnote text-text-muted tabular-nums @2xl:min-w-0 @2xl:justify-self-end"
+            >
+              <span className="sr-only">Elapsed </span>
+              {elapsed}
+            </span>
           </span>
           <ChevronRight
             aria-hidden
