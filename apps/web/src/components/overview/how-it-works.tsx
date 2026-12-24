@@ -23,26 +23,28 @@ const STEPS = [
   },
 ] as const
 
-/** The four steps of a job, as a numbered list with hairlines between them. */
+/** The four steps of a job across the full width: four columns, two on a tablet, one on a phone. */
 export function HowItWorks() {
   return (
-    <ol className="divide-y border-t">
-      {STEPS.map((step, index) => (
-        <li key={step.title} className="flex gap-4 gutter-x py-4">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-raised text-text shadow-card">
-            <step.icon aria-hidden className="size-4" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h3 className="flex items-baseline gap-2 text-label font-semibold text-text">
-              <span className="font-mono text-caption font-normal text-text-faint">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              {step.title}
-            </h3>
-            <p className="text-footnote text-pretty text-text-muted">{step.body}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <div className="@container border-t gutter-x">
+      <ol className="hairline-grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex gap-4 py-5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-raised text-text shadow-card">
+              <step.icon aria-hidden className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="flex items-baseline gap-2 text-label font-semibold text-text">
+                <span className="font-mono text-caption font-normal text-text-faint">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {step.title}
+              </h3>
+              <p className="text-footnote text-pretty text-text-muted">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

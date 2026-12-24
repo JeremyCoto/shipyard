@@ -58,7 +58,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
         }
       />
       <Section>
-        <article aria-label={`ADR-${adr.number}`} className="max-w-[45rem]">
+        <article aria-label={`ADR-${adr.number}`} className="max-w-[45rem] xl:max-w-none">
           <DocMarkdown source={body} base="docs/adr" />
         </article>
       </Section>
