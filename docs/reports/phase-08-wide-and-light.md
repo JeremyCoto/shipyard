@@ -186,6 +186,12 @@ con `git filter-repo`, y la decisión es tuya.
    dentro de su altura de una línea, así que antes de JavaScript un chip que no cabe desaparece
    entero, y después se pliega en «+N» como antes. Medido de nuevo: 0 chips cortados en WebKit
    y Chromium a 768, 1024 y 1440 px.
+6. **Prueba de navegación en el límite en CI:** en una corrida, dos tarjetas tardaron 448 y 462 ms
+   en WebKit (el límite de CI es 400 ms; en local las mismas tarjetas tardan 34–51 ms). Para
+   descartar una regresión se compilaron `main` y esta rama y se midieron igual, con la CPU
+   limitada 6 veces en Chromium: mediana de 108 y 113 ms en ambas, idénticas. Era la variación
+   del runner compartido. No se subió el límite: en CI, un paso que parte de una página nueva y
+   se pasa del límite se mide una vez más; una regresión real falla las dos mediciones.
 
 ## Calidad
 | Check | Resultado |
