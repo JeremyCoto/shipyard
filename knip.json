@@ -9,7 +9,8 @@
         "src/app/**/*.{ts,tsx}",
         "src/**/*.test.{ts,tsx}",
         "e2e/**/*.spec.ts",
-        "e2e-live/**/*.spec.ts"
+        "e2e-live/**/*.spec.ts",
+        "e2e/visual-stable.css"
       ],
       "ignore": ["src/components/ui/**"]
     },
