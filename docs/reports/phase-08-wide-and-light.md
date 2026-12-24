@@ -4,8 +4,9 @@
 En pantallas anchas, el Board reparte las tarjetas de una etapa en varias pistas en vez de estirar
 una sola. Las demás vistas se revisaron con el mismo criterio. El repositorio quedó más ligero:
 solo los baselines de Linux en git, capturas en WebP, dependencias revisadas y menos JS por página.
-En el camino aparecieron y se corrigieron tres bugs reales (uno en Safari, una regresión de la
-paleta y una carrera en la selección de la paleta) y dos problemas de pruebas (una captura inestable y un falso positivo en WebKit/Linux).
+En el camino aparecieron y se corrigieron cuatro bugs reales (uno en Safari, una regresión de la
+paleta, una carrera en la selección de la paleta y chips cortados antes de hidratar) y una
+captura visual inestable.
 
 ## Checklist
 - [x] Cada etapa del Board reparte sus tarjetas en pistas de 256–396 px, con todas las tarjetas
@@ -174,12 +175,17 @@ con `git filter-repo`, y la decisión es tuya.
    (`e2e/visual-stable.css`, opción `stylePath` de Playwright) y le da a cada elemento volátil
    una caja de ancho fijo. Con eso, 240 de 240 capturas repetidas pasaron y los baselines se
    regeneraron.
-5. **Falso positivo de recorte en WebKit/Linux:** en CI, la prueba «nothing is clipped» marcaba
-   chips de las tarjetas a 768 y 1024 px. Eran los chips plegados en «+2», que la tarjeta deja
-   invisibles (`visibility: hidden`) para poder medirlos otra vez; el árbol de accesibilidad de
-   la traza confirma que no se ven. WebKit incluye su texto en `innerText`, y en macOS no se
-   pliegan a ese ancho, así que solo aparecía en Linux. La prueba ahora ignora lo invisible y
-   sigue fallando si un chip visible se sale de la tarjeta.
+5. **Chips cortados antes de hidratar (bug real, visto en WebKit/Linux):** en CI, la prueba
+   «nothing is clipped» marcaba chips de las tarjetas, y no siempre en los mismos anchos. Había
+   dos causas. Una era de la prueba: contaba los chips plegados en «+2», que la tarjeta deja
+   invisibles (`visibility: hidden`) para poder medirlos otra vez; WebKit incluye su texto en
+   `innerText`. Ahora la prueba ignora lo invisible. La otra era real: hasta que JavaScript mide
+   la fila, el HTML del servidor mostraba todos los chips y, con fuentes más anchas, el último
+   quedaba cortado a la mitad en el borde de la tarjeta. Se reprodujo en local, bloqueando los
+   scripts y ensanchando las letras: los mismos 8 chips que en CI. Ahora la fila salta de línea
+   dentro de su altura de una línea, así que antes de JavaScript un chip que no cabe desaparece
+   entero, y después se pliega en «+N» como antes. Medido de nuevo: 0 chips cortados en WebKit
+   y Chromium a 768, 1024 y 1440 px.
 
 ## Calidad
 | Check | Resultado |
