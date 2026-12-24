@@ -20,21 +20,20 @@ const GAP_PX = 4
 /**
  * A round's checks on one line. The chips that do not fit fold into "+N", and its tooltip names
  * them, so a card keeps its height whatever the column width.
+ *
+ * A folded chip stays laid out, invisible and out of the flow, so its width can be read again
+ * whenever it changes: when the web font replaces the fallback one, every chip grows.
  */
 export function ChipRow({ chips }: { chips: readonly RoundChip[] }) {
   const ref = useRef<HTMLUListElement>(null)
-  const widths = useRef<number[] | null>(null)
   const [shown, setShown] = useState(chips.length)
 
   useLayoutEffect(() => {
     const list = ref.current
     if (!list) return
-    // Chip widths are read once, while every chip is still on the line.
-    widths.current ??= [...list.querySelectorAll<HTMLElement>("[data-chip]")].map(
-      (chip) => chip.getBoundingClientRect().width,
-    )
+    const items = [...list.querySelectorAll<HTMLElement>("[data-chip]")]
     const fit = () => {
-      const all = widths.current ?? []
+      const all = items.map((chip) => chip.getBoundingClientRect().width)
       const room = list.clientWidth
       const total = all.reduce((sum, w, i) => sum + w + (i > 0 ? GAP_PX : 0), 0)
       if (total <= room) {
@@ -53,20 +52,25 @@ export function ChipRow({ chips }: { chips: readonly RoundChip[] }) {
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(list)
+    for (const chip of items) observer.observe(chip)
     return () => {
       observer.disconnect()
     }
-  }, [])
+  }, [chips])
 
   const hidden = chips.slice(shown)
   return (
     <ul
       aria-label="Checks this round"
       ref={ref}
-      className="flex h-6 flex-nowrap gap-1 overflow-hidden"
+      className="relative flex h-6 flex-nowrap gap-1 overflow-hidden"
     >
       {chips.map((chip, i) => (
-        <li key={chip.check} data-chip className={i < shown ? "shrink-0" : "hidden"}>
+        <li
+          key={chip.check}
+          data-chip
+          className={i < shown ? "shrink-0" : "invisible absolute top-0 left-0"}
+        >
           <VerdictChip chip={chip} />
         </li>
       ))}
