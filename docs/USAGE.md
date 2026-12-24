@@ -101,13 +101,23 @@ Todas las páginas comparten el mismo marco:
     tour**;
   - a la derecha, **The line**: siete paradas (Intake → Merge) con un punto por cada job en
     curso. Al pasar el cursor, el punto dice qué job es, en qué etapa está y desde hace cuánto;
-    al hacer clic abre el job. Debajo, **Last move** con el último cambio;
+    al hacer clic abre el job. Debajo, la leyenda de las marcas (**Working**, **Queued**,
+    **Done**, **Failed or closed**), los jobs en curso por nombre y, en el espacio que queda, los
+    últimos resultados con su etapa y hace cuánto. Al final, **Last move** con el último cambio.
+    Un job nunca aparece dos veces: el de **Last move** no se repite en la lista. Si no hay nada
+    en curso, una sola línea lo dice ("No jobs in flight · Label an issue with factory to
+    start"). En pantalla ancha, The line termina exactamente a la altura de los botones;
   - una franja con cuatro números: **In flight**, **Waiting on a person** (con su desglose, por
     ejemplo "1 decision · 1 missing info"), **Merged** y **Spend** (el gasto contra el tope de
     5 USD). Los tres primeros son enlaces: llevan al board filtrado o a la bandeja **Waiting**;
   - **Results from real jobs**: "No real jobs yet" mientras no haya jobs reales terminados;
-  - abajo, **Recent jobs**, la lista **Waiting on a person** con lo que pregunta cada job y
-    **How it works** en cuatro pasos.
+  - abajo, **Recent jobs** (los cinco últimos, como una tabla: título a la izquierda y riesgo,
+    etapa, costo y tiempo en columnas fijas) y **Waiting on a person** con lo que pregunta cada
+    job. En pantallas de unos 1540 px o más van lado a lado, con las filas a la misma altura; si
+    esperan menos de cinco jobs, las filas libres explican cómo responde una persona. En
+    pantallas más angostas se apilan a todo el ancho, para que ningún título se corte;
+  - al final, **How it works** en cuatro pasos a todo el ancho (2×2 en tablet, apilados en el
+    celular).
 - **Nombres:** **Needs human** es la etapa donde el approver pide una decisión; **Needs info**
   es cuando intake le pregunta algo al autor. **Waiting on a person** suma las dos.
 - **Qué significa:** las métricas de resultados cuentan solo jobs reales, nunca las muestras.
@@ -125,9 +135,12 @@ Todas las páginas comparten el mismo marco:
     que está activa se resalta y tiene su propia ✕) y el interruptor **Show sample jobs**;
   - la línea "Empty right now: Spec · Build · Gate · Approve", los atajos `j k move · ↵ open ·
 esc clear` y cuántos jobs se muestran;
-  - solo las etapas con jobs como columnas. **#905** en **Intake** con **Needs info** y "Asks the
-    author: …"; **#907** en **Needs human**, en rojo, con "Asks: …". Al pasar el cursor por esa
-    línea se lee la pregunta completa;
+  - solo las etapas con jobs como columnas, repartidas en todo el ancho y separadas por líneas
+    finas. **Todas las tarjetas miden exactamente lo mismo**, a cualquier ancho: el título ocupa
+    siempre dos líneas, la pregunta otras dos y la fila de abajo (autor, costo, tiempo, PR) queda
+    pegada al fondo. **#905** en **Intake** con **Needs info** y "Asks the author: …"; **#907** en
+    **Needs human** con "Asks: …": el rojo va solo en el borde y la marca de la tarjeta, nunca en
+    el fondo de la columna. Al pasar el cursor por esa línea se lee la pregunta completa;
   - en el celular, solo la búsqueda queda visible y el resto de filtros se abre con
     **Filters**. El primer job se ve sin bajar.
 - **Qué significa:** el board es el estado real de la base de datos. Los filtros viven en la
@@ -147,7 +160,9 @@ esc clear` y cuántos jobs se muestran;
     con su número. La pestaña elegida queda en la URL (`?tab=spec`), así que un enlace abre
     justo esa parte;
   - en **Timeline**, cada cambio de etapa con su hora relativa ("12m ago"); al pasar el cursor
-    aparece la hora exacta en UTC. Los artefactos se abren con un clic;
+    aparece la hora exacta en tu zona horaria y en UTC. En pantalla ancha, la línea de tiempo va
+    a la izquierda y el artefacto elegido se abre completo a su lado; en pantallas angostas, al
+    abrir un evento se lee su resumen justo debajo;
   - en **Spec**, **Gate** y **Reviews**, cada artefacto completo: el encabezado (`DECISION`,
     `RISK`, `GATE`…) como una tablita y después el texto;
   - en **Cost**, la tabla **Agent runs** con el modelo, los tokens, el costo y la duración;
@@ -164,8 +179,10 @@ esc clear` y cuántos jobs se muestran;
   primero, con su motivo ("Needs info from the author", "Needs a decision" o "Needs a retry") y
   cuánto lleva esperando. A la derecha, el elegido: la pregunta, por qué se detuvo, qué puede
   hacer una persona y los botones **Open the job**, **Pull request** (en jobs reales) y
-  **Replay**. El elegido queda en la URL (`?job=…`). Si nadie espera, lo dice: "Nobody is
-  waiting".
+  **Replay**. El elegido queda en la URL (`?job=…`). En pantalla ancha, una tercera columna,
+  **How a person answers**, explica las cuatro formas de responder (contestar en el issue,
+  `/factory feedback`, mergear el PR, `/factory retry` o `/factory reject`). La lista y el detalle
+  ocupan toda la altura de la ventana. Si nadie espera, lo dice: "Nobody is waiting".
 - **Qué significa:** es la bandeja de entrada de la persona que supervisa la fábrica.
 
 ### Replay — `/replay`
@@ -189,8 +206,9 @@ esc clear` y cuántos jobs se muestran;
   su papel (por ejemplo "Data plane · The record: jobs, runs, artifacts and the event log…").
   Al señalar un nodo, sus conexiones se encienden en violeta con un flujo animado y **What it
   does** explica su responsabilidad. En el celular los planos se apilan y las conexiones salen
-  como lista en **How they talk**. Debajo, la secuencia de una etapa en 7 pasos, las decisiones
-  de arquitectura y los créditos.
+  como lista en **How they talk**. **What it does** va en dos columnas en pantalla ancha. Debajo,
+  la secuencia de una etapa en 7 pasos, las decisiones de arquitectura y los créditos (**Inspired
+  by** y **Built as**).
 - **Qué significa:** es la explicación técnica para un ingeniero. Cada decisión enlaza a su
   registro completo.
 
@@ -201,7 +219,9 @@ esc clear` y cuántos jobs se muestran;
   al final.
 - **Qué debes ver:** un índice fijo a la izquierda con las secciones de la guía y todos los ADR (la
   sección que estás leyendo se marca sola mientras bajas) y el texto a un ancho cómodo de
-  lectura. En el celular el índice se abre con **Contents**. Cada ADR tiene contexto, decisión,
+  lectura. En pantallas de 1280 px o más, la guía queda a la izquierda y los ADR en una
+  columna propia a la derecha, para que no sobre espacio a los lados del texto. Los bloques de
+  código que no caben se desplazan de lado y también se alcanzan con `Tab`. En el celular el índice se abre con **Contents**. Cada ADR tiene contexto, decisión,
   alternativas y consecuencias.
 - **Qué significa:** las decisiones no se reescriben; si cambia el criterio, se escribe un
   registro nuevo.
@@ -233,10 +253,14 @@ esc clear` y cuántos jobs se muestran;
 Para que cualquier persona pruebe la fábrica de verdad, sin escribir nada libre.
 
 1. Arriba, **The factory now** dice si la fábrica acepta pedidos (**Open** o **Paused**), cuántos
-   pedidos hubo en las últimas 24 horas (máximo 20 en total) y cuándo puedes pedir otro.
+   pedidos hubo en las últimas 24 horas (máximo 20 en total) y cuándo puedes pedir otro. Las
+   horas salen en tu zona horaria y en relativo ("in 23 h"); al pasar el cursor se ve la hora
+   exacta en UTC.
 2. Haz clic en **Sign in with GitHub**. GitHub te pide permiso una vez y vuelves a `/try`.
    Shipyard solo guarda tu login, tu id de GitHub y el pedido que elegiste.
-3. Elige uno de los 6 pedidos curados y haz clic en **Open the issue**. Lo esperado: Shipyard
+3. Elige uno de los 6 pedidos curados (dos columnas en escritorio, tres en pantallas de 1920 px o
+   más y una en tablet y celular) y haz clic en **Open the issue**. Ninguno viene elegido de antemano:
+   el botón se activa solo cuando eliges uno. Lo esperado: Shipyard
    abre el issue en el playground con su propia cuenta, tu login aparece en el issue y, en unos
    segundos, aparece **Follow the job** para ver el job en vivo.
 4. El pedido **Upload tasks to a remote server** está fuera de alcance a propósito: intake lo
@@ -333,16 +357,17 @@ Board y el Job (añade unos 30 segundos).
 
 ## 5. Qué funciona hoy y qué viene
 
-| Área                                                                         | Estado  |
-| ---------------------------------------------------------------------------- | ------- |
-| Reglas del dominio, base de datos, seguridad (RLS) y datos de muestra        | Hecho   |
-| Dashboard: Overview, Board, Job, Replay, Architecture, Docs y tiempo real    | Hecho   |
-| GitHub App, webhooks, API del runner y procesamiento del outbox              | Hecho   |
-| Playground "Focus", factory kit y agente de intake en vivo                   | Hecho   |
-| Pipeline completo hasta merge o needs human, con los 6 escenarios reales     | Hecho   |
-| "Try it" público y panel del operador                                        | Hecho   |
-| Endurecimiento para producción: CSP, rate limits, runbooks y métricas reales | Fase 9  |
-| README final, GIF, case study y guion de video                               | Fase 10 |
+| Área                                                                           | Estado  |
+| ------------------------------------------------------------------------------ | ------- |
+| Reglas del dominio, base de datos, seguridad (RLS) y datos de muestra          | Hecho   |
+| Dashboard: Overview, Board, Job, Replay, Architecture, Docs y tiempo real      | Hecho   |
+| GitHub App, webhooks, API del runner y procesamiento del outbox                | Hecho   |
+| Playground "Focus", factory kit y agente de intake en vivo                     | Hecho   |
+| Pipeline completo hasta merge o needs human, con los 6 escenarios reales       | Hecho   |
+| "Try it" público y panel del operador                                          | Hecho   |
+| Layout fluido sin huecos de 320 a 2560 px, tarjetas del board del mismo tamaño | Hecho   |
+| Endurecimiento para producción: CSP, rate limits, runbooks y métricas reales   | Fase 9  |
+| README final, GIF, case study y guion de video                                 | Fase 10 |
 
 El único paso pagado pendiente, `ANTHROPIC_API_KEY` para el cliente de modelo real, se deja
 para el final de la Fase 10, con su costo estimado y tu confirmación antes de activarlo.
