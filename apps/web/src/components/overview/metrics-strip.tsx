@@ -73,7 +73,7 @@ export function MetricsStrip({ metrics, samples }: MetricsStripProps) {
                 <Skeleton className="h-7 w-16" />
               )}
             </dd>
-            <dd className="truncate text-footnote text-text-muted">
+            <dd data-metric-detail className="truncate text-footnote text-text-muted">
               {metrics ? metric.detail : "\u00a0"}
             </dd>
           </div>
