@@ -9,16 +9,16 @@ interface WaitingAskLineProps {
   className?: string
 }
 
+/** The words that lead a paused job's line, the same on the board card and the overview list. */
+export function askLead(ask: WaitingAsk): string {
+  if (ask.kind === "info") return "Asks the author"
+  if (ask.kind === "retry") return "Needs a retry"
+  return ask.question ? "Asks" : "Stopped"
+}
+
 /** The one line a list or a card shows for a paused job: the question, or why it stopped. */
 export function WaitingAskLine({ ask, className }: WaitingAskLineProps) {
-  const lead =
-    ask.kind === "info"
-      ? "Asks the author"
-      : ask.kind === "retry"
-        ? "Needs a retry"
-        : ask.question
-          ? "Asks"
-          : "Stopped"
+  const lead = askLead(ask)
   const text = ask.question ?? ask.reason
   // Two lines at most here; the whole question shows on hover and on the job page.
   return (
