@@ -12,7 +12,8 @@ export const shipyardPlugin = {
 const IGNORES = [
   "**/dist/**",
   "**/.next/**",
-  "**/.next-e2e/**",
+  // Every extra build folder (e2e, local previews), the same set .gitignore leaves out.
+  "**/.next-*/**",
   "**/coverage/**",
   "**/node_modules/**",
   "**/.turbo/**",
