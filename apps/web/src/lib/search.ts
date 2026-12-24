@@ -139,3 +139,17 @@ export function searchEntries(query: string, entries: readonly SearchEntry[]): S
     )
     .map(({ group, entries: found }) => ({ group, entries: found }))
 }
+
+/** The value of the first row the palette shows: the first recent pick, or the first result. */
+export function firstValue(
+  recents: readonly { id: string }[],
+  sections: readonly { entries: readonly SearchEntry[] }[],
+): string {
+  const recent = recents[0]
+  if (recent) return `recent-${recent.id}`
+  for (const section of sections) {
+    const entry = section.entries.find((e) => e.disabled !== true)
+    if (entry) return entry.id
+  }
+  return ""
+}

@@ -14,7 +14,13 @@ import {
 } from "@/components/ui/command"
 import { Kbd } from "@/components/ui/kbd"
 import { parseRecents, RECENTS_KEY, type RecentPick } from "@/lib/recents"
-import { SEARCH_GROUPS, searchEntries, type SearchEntry, type SearchGroup } from "@/lib/search"
+import {
+  firstValue,
+  SEARCH_GROUPS,
+  searchEntries,
+  type SearchEntry,
+  type SearchGroup,
+} from "@/lib/search"
 import { ACTION_ENTRIES, STATIC_ENTRIES } from "@/lib/search-entries"
 
 const SEARCH_URL = "/api/search"
@@ -124,6 +130,10 @@ function recentEntry(pick: RecentPick): SearchEntry {
   }
 }
 
+const MOVE_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"])
+/** cmdk's own ctrl+n/j/p/k bindings move the highlight too. */
+const CTRL_MOVE_KEYS = new Set(["n", "j", "p", "k"])
+
 /** The palette's body: one input, results grouped and ranked by `searchEntries`. */
 export function PaletteSearch({ onPick }: { onPick: (entry: SearchEntry) => void }) {
   const [query, setQuery] = useState("")
@@ -135,15 +145,37 @@ export function PaletteSearch({ onPick }: { onPick: (entry: SearchEntry) => void
   )
   const showRecents = query.trim() === "" && recents.length > 0
   const hasJobs = sections.some((s) => s.group === "Jobs")
+  // The first row stays highlighted until the person moves the highlight, so jobs that arrive
+  // a moment after the palette opens do not leave some other row selected.
+  const [selected, setSelected] = useState("")
+  const [moved, setMoved] = useState(false)
+  const first = firstValue(showRecents ? recents : [], sections)
 
   return (
-    <Command shouldFilter={false} loop>
+    <Command
+      shouldFilter={false}
+      loop
+      value={moved && selected !== "" ? selected : first}
+      onValueChange={setSelected}
+      onKeyDown={(event) => {
+        if (MOVE_KEYS.has(event.key) || (event.ctrlKey && CTRL_MOVE_KEYS.has(event.key))) {
+          setMoved(true)
+        }
+      }}
+    >
       <CommandInput
         value={query}
-        onValueChange={setQuery}
+        onValueChange={(value) => {
+          setQuery(value)
+          setMoved(false)
+        }}
         placeholder="Search jobs, pages, stages and docs"
       />
-      <CommandList>
+      <CommandList
+        onPointerMove={() => {
+          setMoved(true)
+        }}
+      >
         {index.status === "loading" && !hasJobs ? (
           <p role="status" className="px-4 pt-3 text-footnote text-text-muted">
             Loading jobs…
