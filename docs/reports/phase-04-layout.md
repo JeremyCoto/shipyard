@@ -129,8 +129,9 @@ Cuatro detalles que pediste, más la confirmación de Realtime.
 | Job | "JeremyCoto/shipyard-playground" se partía en dos líneas. | Una línea, truncada con "…", nombre completo en tooltip y enlace a GitHub (nueva pestaña, anunciado a lectores de pantalla). Además se corrigió un desborde de 37 px a 320 px en esta página. |
 | Replay | Antes de Play la mitad de abajo quedaba vacía. | La línea de tiempo completa y la lista de artefactos aparecen desde el inicio en gris ("Still to come" para lectores de pantalla); cada paso se ilumina y cada artefacto se abre cuando el agente lo escribió. |
 
-Capturas antes y después (1440 y 390 px; Architecture también a 1024):
-`docs/reports/assets/phase-04-layout/polish-before/` y `polish-after/`.
+Capturas antes y después (1440 y 390 px; Architecture también a 1024): el antes del pulido es
+`docs/reports/assets/phase-04-layout/after/` (las mismas imágenes, guardadas una sola vez) y el
+después, `polish-after/`.
 
 ### Checks
 

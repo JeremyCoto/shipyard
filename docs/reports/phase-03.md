@@ -7,7 +7,7 @@ Design system "Midnight Navy" (tokens de la sección 13 como fuente única en CS
 - [x] axe sin violaciones en `/design` — `e2e/design.spec.ts` (tags wcag2a/2aa/21a/21aa/22aa) a 360, 768 y 1280 px, en Chromium y WebKit; también en `/`.
 - [x] El test de contraste pasa — `src/lib/__tests__/contrast.test.ts` lee los valores reales de `globals.css`: 38 pares (texto y colores de estado ≥ 4.5:1 sobre las 4 superficies; foco ≥ 3:1; texto del botón sobre accent ≥ 4.5:1).
 - [x] Movimiento reducido verificado — e2e con `reducedMotion: "reduce"`: los pulsos duran menos de 0.01 s, el "ping" se oculta y `motion` no anima los contadores (`useReducedMotion`).
-- [x] Responsive desde 360 px con capturas — sin desbordamiento horizontal de la página en 360/768/1280; el pipeline pasa a vertical en móvil (verificado con `boundingBox`); el board hace scroll con snap dentro de su contenedor. Capturas: `docs/reports/assets/phase-03/design-{mobile-360,tablet-768,desktop-1280}.png`.
+- [x] Responsive desde 360 px con capturas — sin desbordamiento horizontal de la página en 360/768/1280; el pipeline pasa a vertical en móvil (verificado con `boundingBox`); el board hace scroll con snap dentro de su contenedor. Capturas: `docs/reports/assets/phase-03/design-{mobile-360,tablet-768,desktop-1280}.webp`.
 - [x] Todo en verde — format, lint, typecheck, 394 tests unitarios, build, knip y 20 e2e (2 navegadores).
 
 ## Qué se construyó

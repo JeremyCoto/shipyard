@@ -71,7 +71,7 @@ cumple WCAG 2.2 AA y tiene sus pruebas. Los colores de 3215e6e no se tocaron.
   restauradas.
 - [x] **Lighthouse 100/100/100/100 y CLS 0** en todas las páginas (ver Calidad).
 - [x] **Capturas de antes y después** de cada vista a 1440 y 375 px, en
-  `docs/reports/assets/phase-06-views/` (`before-*.png` y `after-*.png`).
+  `docs/reports/assets/phase-06-views/` (`before-*.webp` y `after-*.webp`).
 
 ## Interacciones agregadas
 | Vista | Interacción | Propósito |
