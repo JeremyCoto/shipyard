@@ -56,11 +56,20 @@ test.describe("board stages", () => {
 
     // The four columns fill the width: no arrows, no sideways scroll.
     expect(await columns.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
-    const widths = await columns
-      .locator("section")
-      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
-    const box = await columns.boundingBox()
-    expect(widths.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual((box?.width ?? 0) - 64)
+    // From the left gutter to the right one, and every column as wide as the others.
+    const fit = await columns.evaluate((el) => {
+      const style = getComputedStyle(el)
+      const box = el.getBoundingClientRect()
+      const cols = [...el.querySelectorAll("section")].map((s) => s.getBoundingClientRect())
+      return {
+        start: (cols[0]?.left ?? 0) - (box.left + parseFloat(style.paddingLeft)),
+        end: box.right - parseFloat(style.paddingRight) - (cols.at(-1)?.right ?? 0),
+        widths: [...new Set(cols.map((c) => c.width.toFixed(1)))],
+      }
+    })
+    expect(Math.abs(fit.start)).toBeLessThan(1)
+    expect(Math.abs(fit.end)).toBeLessThan(1)
+    expect(fit.widths).toHaveLength(1)
     await expectNoPageOverflow(page)
   })
 
@@ -146,6 +155,22 @@ for (const width of [1440, 390]) {
           const s = getComputedStyle(el)
           return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"
         }
+        // Content kept only for screen readers (the sr-only pattern, under any class name) is
+        // clipped to a pixel: it has no place on the grid.
+        const visuallyHidden = (el: Element) => {
+          for (let node: Element | null = el; node; node = node.parentElement) {
+            const s = getComputedStyle(node)
+            const r = node.getBoundingClientRect()
+            if (
+              s.position === "absolute" &&
+              s.overflow === "hidden" &&
+              r.width <= 1 &&
+              r.height <= 1
+            )
+              return true
+          }
+          return false
+        }
         const main = document.querySelector("main")
         const bar = document.querySelector("[data-topbar]")
         if (!main || !bar) return { problems: ["no main or top bar"], icons: 0, bands: 0 }
@@ -179,7 +204,7 @@ for (const width of [1440, 390]) {
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const parent = node.parentElement
           if (!parent || !(node.textContent ?? "").trim() || !visible(parent)) continue
-          if (parent.closest(".sr-only, [aria-hidden='true']")) continue
+          if (parent.closest(".sr-only, [aria-hidden='true']") || visuallyHidden(parent)) continue
           const range = document.createRange()
           range.selectNodeContents(node)
           const rect = range.getBoundingClientRect()

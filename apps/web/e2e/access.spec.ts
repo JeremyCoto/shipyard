@@ -15,8 +15,11 @@ test.describe("try it, signed out", () => {
     const picker = page.getByRole("region", { name: "Pick a request" })
     await expect(picker.getByRole("button", { name: "Sign in with GitHub" })).toBeVisible()
     await expect(picker.getByRole("radio")).toHaveCount(6)
-    await expect(picker.getByRole("radio").first()).toBeChecked()
+    // Nothing is chosen for the visitor: every request starts unpicked.
+    for (const radio of await picker.getByRole("radio").all()) await expect(radio).not.toBeChecked()
     await expect(picker.getByRole("button", { name: "Open the issue" })).toBeDisabled()
+    // Signed out there is nothing to open, so the requests cannot be picked yet.
+    for (const radio of await picker.getByRole("radio").all()) await expect(radio).toBeDisabled()
     await expect(picker.getByText("Sign in with GitHub first.")).toBeVisible()
     await expectNoAxeViolations(page)
   })

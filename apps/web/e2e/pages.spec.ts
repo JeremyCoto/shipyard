@@ -19,9 +19,10 @@ test.describe("overview", () => {
     await metrics.getByRole("link", { name: "Watch a replay" }).click()
     await expect(page).toHaveURL(/\/replay$/)
     await page.goBack()
+    // Five rows, the same count as the waiting list beside it, so both end on one line.
     await expect(
       page.getByRole("region", { name: "Recent jobs" }).getByRole("article"),
-    ).toHaveCount(6)
+    ).toHaveCount(5)
     await expectNoAxeViolations(page)
   })
 
@@ -42,6 +43,15 @@ test.describe("overview", () => {
     await page.goto("/")
     const values = await page.locator("[data-metric-value]").allInnerTexts()
     const [inFlight, waiting, merged] = values.map(Number)
+    // The line's own header counts the same jobs as the In flight metric, queued ones apart.
+    const detail = await page.locator("[data-metric-detail]").first().innerText()
+    const queued = Number(/^(\d+) queued$/.exec(detail)?.[1] ?? 0)
+    const expected =
+      (inFlight ?? 0) + queued === 0
+        ? "At rest"
+        : `${String(inFlight)} in flight${queued > 0 ? ` · ${String(queued)} queued` : ""}`
+    // The header may lead with "Sample data ·"; the count after it is what must agree.
+    await expect(page.locator("[data-line-status]")).toHaveText(new RegExp(`(^|· )${expected}$`))
     await page.goto("/board")
     const columns = page.getByRole("region", { name: "Board columns" })
     const count = async (name: string) =>
@@ -192,6 +202,50 @@ test.describe("polish", () => {
     const statement = await page.getByRole("heading", { level: 1 }).boundingBox()
     const replay = await page.getByRole("link", { name: "Watch a replay" }).first().boundingBox()
     expect(Math.abs((replay?.x ?? 0) - (statement?.x ?? 0))).toBeLessThan(1)
+  })
+
+  test("the line names each job once and ends level with the statement", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/")
+    const line = page.getByRole("region", { name: "The line" })
+    // #908 is the last move, so neither list under the stops repeats it.
+    await expect(line.getByText("Last move")).toBeVisible()
+    for (const list of await line.locator("ul[aria-label]").all()) {
+      await expect(list.getByRole("link", { name: /#908/ })).toHaveCount(0)
+    }
+    // The earlier results fill the room the statement leaves: both columns end on one line.
+    const ends = await page.evaluate(() => {
+      const bottom = (root: Element) =>
+        Math.max(
+          ...[...root.querySelectorAll("*")]
+            .map((el) => el.getBoundingClientRect())
+            .filter((box) => box.height > 0)
+            .map((box) => box.bottom),
+        )
+      const statement = document.querySelector("h1")?.parentElement
+      const lineBox = document.querySelector('section[aria-labelledby="line-title"]')
+      return statement && lineBox ? [bottom(statement), bottom(lineBox)] : [0, 1000]
+    })
+    expect(Math.abs((ends[0] ?? 0) - (ends[1] ?? 0))).toBeLessThan(1)
+  })
+
+  test("side by side, the two lists keep the same rows", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1000 })
+    await page.goto("/")
+    const tops = (name: string) =>
+      page
+        .getByRole("region", { name })
+        .locator("li")
+        .evaluateAll((items) =>
+          items
+            .map((item) => item.getBoundingClientRect())
+            .filter((box) => box.height > 0)
+            .map((box) => Math.round(box.top)),
+        )
+    // Two jobs are waiting, so its spare rows say how a person answers, row for row.
+    const answers = page.getByRole("list", { name: "How a person answers" })
+    await expect(answers.getByRole("listitem")).toHaveCount(3)
+    expect(await tops("Waiting on a person")).toEqual(await tops("Recent jobs"))
   })
 
   test("the repository fits one line, with its full name on hover", async ({ page }) => {
