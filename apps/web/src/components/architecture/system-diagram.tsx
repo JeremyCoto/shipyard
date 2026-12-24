@@ -27,11 +27,11 @@ export function SystemDiagram() {
         </Section>
       </ArchitectureScrollProvider>
       <Section title="What it does" titleId="system-detail">
-        <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
           <div
             id="architecture-detail"
             aria-live="polite"
-            className="flex max-w-2xl flex-col gap-2"
+            className="flex max-w-[64ch] flex-col gap-2"
           >
             <p className="font-mono text-caption text-text-muted">
               {PLANES.find((p) => p.id === active?.plane)?.title}
@@ -49,11 +49,12 @@ export function SystemDiagram() {
           </div>
           <dl aria-label="Planes" className="flex flex-col divide-y border-y lg:border-y-0">
             {PLANES.map((plane) => (
-              <div key={plane.id} className="flex items-baseline gap-3 py-3 lg:first:pt-0">
+              <div
+                key={plane.id}
+                className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-3 py-3 lg:first:pt-0"
+              >
                 <dt className="text-label font-medium text-text">{plane.title}</dt>
-                <dd className="ml-auto text-right text-footnote text-text-muted">
-                  {plane.subtitle}
-                </dd>
+                <dd className="text-footnote text-text-muted">{plane.subtitle}</dd>
               </div>
             ))}
           </dl>

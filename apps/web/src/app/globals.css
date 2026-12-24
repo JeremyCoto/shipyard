@@ -64,6 +64,7 @@
   --hairline-strong: rgb(255 255 255 / 0.12);
   --highlight: rgb(255 255 255 / 0.04);
   /* Hover and press tints, added on top of whatever surface is underneath. */
+  --gutter: clamp(1rem, 3vw, 3.5rem);
   --hover-tint: rgb(255 255 255 / 0.03);
   --press-tint: rgb(255 255 255 / 0.05);
 
@@ -240,15 +241,10 @@
   }
 }
 
-/* The page gutter: every band, row and toolbar starts its content on this line. */
+/* The page gutter: every band, row and toolbar starts its content on this line. It grows with
+   the window, 16px on a phone to 56px on a wide monitor, so nothing is boxed in at either end. */
 @utility gutter-x {
-  padding-inline: 1rem;
-  @media (width >= 40rem) {
-    padding-inline: 1.5rem;
-  }
-  @media (width >= 64rem) {
-    padding-inline: 2rem;
-  }
+  padding-inline: var(--gutter);
 }
 
 /* A faint dot grid behind diagrams: the canvas the live system sits on. */
@@ -414,7 +410,74 @@
   border-radius: 12px;
 }
 
-/* The overview's only depth: a neutral wash, white at 3.5%, from the top left. */
-.hero-glow {
-  background: radial-gradient(60% 90% at 12% 0%, rgb(255 255 255 / 0.035), transparent 70%);
+/* Equal columns split by 1px hairlines, at any column count: the 1px gaps show the hairline and
+   every cell keeps the page's own background, so the row never reads as a box. The grid reaches
+   1rem into the gutter and every cell pads 1rem, so the first column's text starts on the gutter
+   line and the last one's ends on it, at any column count. */
+@utility hairline-grid {
+  display: grid;
+  gap: 1px;
+  margin-inline: -1rem;
+  background-color: var(--hairline);
+  /* A list can sit in the grid as display: contents; its items are then the cells. */
+  & > :not(.contents),
+  & > .contents > * {
+    padding-inline: 1rem;
+    background-color: var(--bg);
+  }
+}
+
+/*
+ * The overview line's earlier results. Running full width, it lists two. Beside the statement
+ * its box is a size container that gets exactly the height the statement leaves over, and it
+ * lists as many whole rows as fit: each row is 2.25rem, plus the hairline above the first.
+ * Rows that do not fit are not rendered, so none is ever cut and no hidden link takes focus.
+ */
+.line-earlier > li:first-child {
+  border-top: 1px solid var(--hairline);
+}
+.line-earlier > li:nth-child(n + 3) {
+  display: none;
+}
+@container (width >= 56rem) {
+  .line-earlier-box {
+    container: line-earlier / size;
+  }
+  /* What is left after the whole rows is shared out between them, never left as one gap. */
+  .line-earlier {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    height: 100%;
+  }
+}
+@container line-earlier (height >= 0) {
+  .line-earlier > li {
+    display: none;
+  }
+}
+@container line-earlier (height >= 2.3125rem) {
+  .line-earlier > li:nth-child(-n + 1) {
+    display: block;
+  }
+}
+@container line-earlier (height >= 4.5625rem) {
+  .line-earlier > li:nth-child(-n + 2) {
+    display: block;
+  }
+}
+@container line-earlier (height >= 6.8125rem) {
+  .line-earlier > li:nth-child(-n + 3) {
+    display: block;
+  }
+}
+@container line-earlier (height >= 9.0625rem) {
+  .line-earlier > li:nth-child(-n + 4) {
+    display: block;
+  }
+}
+@container line-earlier (height >= 11.3125rem) {
+  .line-earlier > li:nth-child(-n + 5) {
+    display: block;
+  }
 }

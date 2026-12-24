@@ -70,11 +70,22 @@ export default function ArchitecturePage() {
         </ol>
       </Section>
       <Section title="Credits" titleId="credits">
-        <p className="max-w-[80ch] text-label text-pretty text-text-muted">
-          The factory idea comes from Wyder&rsquo;s &ldquo;Software factory&rdquo; dashboard and
-          from the ZazenCodes software factory for Claude Code (GPLv3). Shipyard is an independent
-          implementation in TypeScript, under the MIT License: no code is copied from either.
-        </p>
+        <dl className="hairline-grid grid-cols-1 md:grid-cols-2">
+          <div className="flex flex-col gap-1 py-1">
+            <dt className="text-label font-medium text-text">Inspired by</dt>
+            <dd className="max-w-[64ch] text-label text-pretty text-text-muted">
+              Wyder&rsquo;s &ldquo;Software factory&rdquo; dashboard, and the ZazenCodes software
+              factory for Claude Code (GPLv3).
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1 py-1">
+            <dt className="text-label font-medium text-text">Built as</dt>
+            <dd className="max-w-[64ch] text-label text-pretty text-text-muted">
+              An independent implementation in TypeScript, under the MIT License: no code is copied
+              from either.
+            </dd>
+          </div>
+        </dl>
       </Section>
     </PageContainer>
   )

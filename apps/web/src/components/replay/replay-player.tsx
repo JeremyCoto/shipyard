@@ -237,7 +237,7 @@ export function ReplayPlayer({
           >
             {/* Everything the job will write is listed from the start; each one fills in when
                 its agent writes it. */}
-            <ol className="flex max-w-4xl flex-col gap-3">
+            <ol className="flex flex-col gap-3">
               {artifacts.map((a, i) =>
                 i < shown ? (
                   <motion.li
@@ -262,19 +262,22 @@ export function ReplayPlayer({
               )}
             </ol>
           </Section>
-          <div className="flex flex-col lg:border-l">
-            <Section
-              title="The card at this step"
-              titleId="replay-card"
-              description="Elapsed time and cost as they were then."
-            >
-              <motion.div layout>
-                <JobCard job={card} now={new Date(frame.at)} />
-              </motion.div>
-            </Section>
-            <Section title="Timeline" titleId="replay-timeline">
-              <Timeline entries={entries} reached={index + 1} />
-            </Section>
+          {/* The rail stays in view while the artifacts scroll; its timeline scrolls inside it. */}
+          <div className="lg:border-l">
+            <div className="flex flex-col lg:sticky lg:top-(--topbar-height) lg:max-h-[calc(100dvh-var(--topbar-height))] lg:[scrollbar-width:thin] lg:overflow-y-auto">
+              <Section
+                title="The card at this step"
+                titleId="replay-card"
+                description="Elapsed time and cost as they were then."
+              >
+                <motion.div layout>
+                  <JobCard job={card} now={new Date(frame.at)} />
+                </motion.div>
+              </Section>
+              <Section title="Timeline" titleId="replay-timeline">
+                <Timeline entries={entries} reached={index + 1} />
+              </Section>
+            </div>
           </div>
         </div>
       </PipelineScrollProvider>

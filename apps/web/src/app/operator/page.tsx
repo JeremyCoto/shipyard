@@ -1,6 +1,7 @@
 import { ShieldOff } from "lucide-react"
 import type { Metadata } from "next"
 import { connection } from "next/server"
+import { OperatorScope } from "@/components/operator/operator-scope"
 import { SignInPanel } from "@/components/auth/sign-in-panel"
 import { ViewerBar } from "@/components/auth/viewer-bar"
 import { PageContainer } from "@/components/layout/page-container"
@@ -44,6 +45,11 @@ export default async function OperatorPage({ searchParams }: OperatorPageProps) 
             failed={params.auth === "failed"}
             reason="These controls are for the factory's operator. Sign in with GitHub to continue."
           />
+        </Section>
+        <Section title="What this page holds" titleId="operator-scope" flush>
+          <div className="border-t gutter-x">
+            <OperatorScope />
+          </div>
         </Section>
       </PageContainer>
     )

@@ -12,40 +12,53 @@ import { cn } from "@/lib/utils"
 const USAGE_PATH = "/docs/usage"
 const DECISIONS_PATH = "/docs/decisions"
 
+interface DocsNavProps {
+  toc: readonly TocEntry[]
+  /** Which groups to list: both, or one of them when the two sit on either side of the text. */
+  show?: "all" | "guide" | "decisions"
+}
+
 /** The documentation index: the guide and its sections, then every decision record. */
-export function DocsNav({ toc }: { toc: readonly TocEntry[] }) {
+export function DocsNav({ toc, show = "all" }: DocsNavProps) {
   const pathname = usePathname()
   const onGuide = pathname === USAGE_PATH
   const active = useActiveAnchor(onGuide ? toc.map((entry) => entry.anchor) : [])
 
   return (
-    <nav aria-label="Documentation" className="flex flex-col gap-6">
-      <Group title="Usage guide" href={USAGE_PATH} current={onGuide}>
-        {toc.map((entry) => (
-          <Item
-            key={entry.anchor}
-            href={`${USAGE_PATH}#${entry.anchor}` as Route}
-            current={onGuide && active === entry.anchor ? "location" : undefined}
-          >
-            {entry.label}
-          </Item>
-        ))}
-      </Group>
-      <Group title="Decision records" href={DECISIONS_PATH} current={pathname === DECISIONS_PATH}>
-        {ADR_INDEX.map((adr) => {
-          const href = `${DECISIONS_PATH}/${adr.slug}`
-          return (
+    <nav
+      aria-label={show === "decisions" ? "Decision records" : "Documentation"}
+      className="flex flex-col gap-6"
+    >
+      {show === "decisions" ? null : (
+        <Group title="Usage guide" href={USAGE_PATH} current={onGuide}>
+          {toc.map((entry) => (
             <Item
-              key={adr.slug}
-              href={href as Route}
-              current={pathname === href ? "page" : undefined}
+              key={entry.anchor}
+              href={`${USAGE_PATH}#${entry.anchor}` as Route}
+              current={onGuide && active === entry.anchor ? "location" : undefined}
             >
-              <span className="mr-2 font-mono text-caption text-text-faint">{adr.number}</span>
-              {adr.title}
+              {entry.label}
             </Item>
-          )
-        })}
-      </Group>
+          ))}
+        </Group>
+      )}
+      {show === "guide" ? null : (
+        <Group title="Decision records" href={DECISIONS_PATH} current={pathname === DECISIONS_PATH}>
+          {ADR_INDEX.map((adr) => {
+            const href = `${DECISIONS_PATH}/${adr.slug}`
+            return (
+              <Item
+                key={adr.slug}
+                href={href as Route}
+                current={pathname === href ? "page" : undefined}
+              >
+                <span className="mr-2 font-mono text-caption text-text-faint">{adr.number}</span>
+                {adr.title}
+              </Item>
+            )
+          })}
+        </Group>
+      )}
     </nav>
   )
 }

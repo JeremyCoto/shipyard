@@ -18,7 +18,7 @@ export default function UsageGuidePage() {
         description="What the factory does, what each page shows, and how to run it on your machine."
       />
       <Section>
-        <article aria-label={GUIDE.title} className="max-w-[45rem]">
+        <article aria-label={GUIDE.title} className="max-w-[45rem] xl:max-w-none">
           <DocMarkdown source={GUIDE.body} base="docs" />
         </article>
       </Section>

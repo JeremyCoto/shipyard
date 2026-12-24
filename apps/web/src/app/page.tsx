@@ -21,9 +21,9 @@ export const metadata: Metadata = {
 const CTA = "h-11 w-full rounded-lg @lg:h-10 @lg:w-auto"
 
 // The statement paints at once; the line and its numbers stream in beside and under it.
-// One 12-column grid, 1200px wide: the statement takes 7 columns, the line 5, the strip all 12.
-// Breakpoints follow the content width (container queries), not the window: the sidebar takes
-// its share first.
+// One 12-column grid across the whole content area: the statement takes 7 columns, the line 5,
+// the strip all 12. Breakpoints follow the content width (container queries), not the window:
+// the sidebar takes its share first.
 interface OverviewPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
@@ -33,17 +33,16 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
   const { samples } = await searchParams
   const includeSamples = samples === "1" ? true : samples === "0" ? false : undefined
   return (
-    <PageContainer className="mx-auto max-w-[1264px]">
+    <PageContainer>
       <JsonLd data={siteJsonLd({ siteUrl: env.NEXT_PUBLIC_SITE_URL, sourceUrl: SOURCE_URL })} />
-      <header className="@container relative isolate border-b gutter-x pt-10 lg:pt-16">
-        <div aria-hidden className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-        <div className="grid grid-cols-1 gap-x-8 gap-y-12 @4xl:grid-cols-12">
+      <header className="@container border-b gutter-x pt-10 lg:pt-14">
+        <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-12">
           <div className="flex flex-col @4xl:col-span-7">
             <p className="flex h-6 items-center gap-2 font-mono text-footnote tracking-[0.08em] text-text-muted uppercase">
               <LiveDot />
               AI software factory
             </p>
-            <h1 className="mt-4 max-w-[17ch] text-hero-sm text-balance text-text @2xl:text-hero">
+            <h1 className="mt-4 max-w-[24ch] text-hero-sm text-balance text-text @2xl:text-hero">
               Issues in. Reviewed pull requests out. Humans on the judgment calls.
             </h1>
             <p className="mt-6 max-w-[56ch] text-lead text-pretty text-text-muted">
