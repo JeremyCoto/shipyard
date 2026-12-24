@@ -1,13 +1,7 @@
+import { LocalMoment } from "@/components/ui/local-moment"
 import { cn } from "@/lib/utils"
 import { TONE_CLASS } from "@/lib/stages"
 import type { TimelineEntry } from "@/lib/view-models"
-
-const time = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "UTC",
-})
 
 interface TimelineProps {
   entries: readonly TimelineEntry[]
@@ -46,12 +40,9 @@ export function Timeline({ entries, reached = entries.length }: TimelineProps) {
                 {upcoming ? <span className="sr-only">Still to come: </span> : null}
                 {entry.title}
               </p>
-              <time
-                dateTime={entry.at}
-                className="font-mono text-caption text-text-muted tabular-nums"
-              >
-                {time.format(new Date(entry.at))} UTC
-              </time>
+              <span className="font-mono text-caption text-text-muted">
+                <LocalMoment at={entry.at} mode="clock" />
+              </span>
               <span className="font-mono text-caption text-text-muted">{entry.actor}</span>
             </div>
             {entry.detail && <p className="mt-1 text-footnote text-text-muted">{entry.detail}</p>}

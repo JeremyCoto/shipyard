@@ -76,3 +76,39 @@ const EXACT = new Intl.DateTimeFormat("en-US", {
 export function formatExact(iso: string): string {
   return `${EXACT.format(new Date(iso))} UTC`
 }
+
+/** How long until a moment, for a person: "in 45 min", "in 23 h", "in 2 d", or "now". */
+export function formatUntil(iso: string, now: Date): string {
+  const s = Math.round((Date.parse(iso) - now.getTime()) / 1000)
+  if (s < MINUTE) return "now"
+  if (s < HOUR) return `in ${String(Math.ceil(s / MINUTE))} min`
+  if (s < DAY) return `in ${String(Math.ceil(s / HOUR))} h`
+  return `in ${String(Math.ceil(s / DAY))} d`
+}
+
+/**
+ * A moment in a given time zone, with the zone named: "Dec 24, 16:52 CST". Visitors see their
+ * own zone; the server, which does not know it, renders UTC until the page takes over.
+ */
+export function formatInZone(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone,
+    timeZoneName: "short",
+  }).format(new Date(iso))
+}
+
+/** A time of day in a given zone, with the zone named: "16:52 CST". */
+export function formatClockInZone(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone,
+    timeZoneName: "short",
+  }).format(new Date(iso))
+}
