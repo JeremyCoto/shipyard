@@ -141,6 +141,8 @@ esc clear` y cuántos jobs se muestran;
     pegada al fondo. **#905** en **Intake** con **Needs info** y "Asks the author: …"; **#907** en
     **Needs human** con "Asks: …": el rojo va solo en el borde y la marca de la tarjeta, nunca en
     el fondo de la columna. Al pasar el cursor por esa línea se lee la pregunta completa;
+  - en pantallas anchas (1920 px o más), la etapa con más trabajo reparte sus tarjetas en dos o
+    más pistas en lugar de estirarlas: ninguna tarjeta pasa de unos 400 px de ancho;
   - en el celular, solo la búsqueda queda visible y el resto de filtros se abre con
     **Filters**. El primer job se ve sin bajar.
 - **Qué significa:** el board es el estado real de la base de datos. Los filtros viven en la
@@ -220,7 +222,8 @@ esc clear` y cuántos jobs se muestran;
 - **Qué debes ver:** un índice fijo a la izquierda con las secciones de la guía y todos los ADR (la
   sección que estás leyendo se marca sola mientras bajas) y el texto a un ancho cómodo de
   lectura. En pantallas de 1280 px o más, la guía queda a la izquierda y los ADR en una
-  columna propia a la derecha, para que no sobre espacio a los lados del texto. Los bloques de
+  columna propia a la derecha, para que no sobre espacio a los lados del texto; en monitores muy
+  anchos esa columna de ADR se reparte en varias. Los bloques de
   código que no caben se desplazan de lado y también se alcanzan con `Tab`. En el celular el índice se abre con **Contents**. Cada ADR tiene contexto, decisión,
   alternativas y consecuencias.
 - **Qué significa:** las decisiones no se reescriben; si cambia el criterio, se escribe un
