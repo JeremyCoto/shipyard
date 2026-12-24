@@ -218,7 +218,8 @@ export default async function DesignPage() {
 
       <Section id="states" title="Loading, empty and error states">
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="flex flex-col gap-3">
+          {/* A specimen: it stays a skeleton, nothing is loading here. */}
+          <div data-specimen className="flex flex-col gap-3">
             <CardListSkeleton count={2} />
             <MetricTileSkeleton />
           </div>

@@ -9,8 +9,11 @@ test.describe("board keys and filters", () => {
     await page.goto("/board")
     const cards = page.locator("[data-board] a[data-card-link]")
     await expect(cards.first()).toBeVisible()
-    await page.keyboard.press("j")
-    await expect(cards.nth(0)).toBeFocused()
+    // The cards are painted before React listens for keys; the first j is sent until it lands.
+    await expect(async () => {
+      await page.keyboard.press("j")
+      await expect(cards.nth(0)).toBeFocused({ timeout: 500 })
+    }).toPass()
     await page.keyboard.press("j")
     await expect(cards.nth(1)).toBeFocused()
     await page.keyboard.press("k")

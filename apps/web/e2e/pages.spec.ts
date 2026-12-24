@@ -170,6 +170,25 @@ test.describe("replay", () => {
 })
 
 test.describe("polish", () => {
+  for (const width of [390, 320]) {
+    test(`recent job rows keep their height as the clock ticks at ${String(width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto("/")
+      const rows = page.getByRole("region", { name: "Recent jobs" }).locator("article")
+      await expect(rows.first()).toBeVisible()
+      const heights = (text: string) =>
+        rows.evaluateAll((els, value) => {
+          for (const el of els) {
+            const time = el.querySelector<HTMLElement>("[data-volatile]")
+            if (time?.lastChild) time.lastChild.textContent = value
+          }
+          return els.map((el) => Math.round(el.getBoundingClientRect().height))
+        }, text)
+      expect(await heights("1m")).toEqual(await heights("12d 23h"))
+    })
+  }
   test("the line sits beside the statement, the strip under both", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/")

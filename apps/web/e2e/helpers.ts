@@ -46,8 +46,10 @@ export async function expectNoPageOverflow(page: Page) {
 }
 
 /**
- * Pages stream in behind their loading skeletons. `goto` waits until the stream has finished
- * and the network is quiet, so tests act on the hydrated page, never on a half-swapped one.
+ * Pages stream in behind their loading skeletons, and React may reveal the streamed content a
+ * moment after the stream ends. `goto` waits until the network is quiet, no skeleton is left
+ * (each one is a "Loading…" status) and the web fonts are in, so tests measure the page a
+ * visitor ends up with, never a half-swapped one.
  */
 export const test = base.extend({
   page: async ({ page }, provide) => {
@@ -55,6 +57,13 @@ export const test = base.extend({
     page.goto = async (url, options) => {
       const response = await goto(url, options)
       await page.waitForLoadState("networkidle")
+      // The design catalog shows skeletons as specimens; they never resolve.
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll('[role="status"][aria-label^="Loading"]')].every(
+          (el) => el.closest("[data-specimen]") !== null,
+        ),
+      )
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
       return response
     }
     await provide(page)
