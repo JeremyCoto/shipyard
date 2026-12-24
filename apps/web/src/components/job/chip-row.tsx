@@ -22,7 +22,9 @@ const GAP_PX = 4
  * them, so a card keeps its height whatever the column width.
  *
  * A folded chip stays laid out, invisible and out of the flow, so its width can be read again
- * whenever it changes: when the web font replaces the fallback one, every chip grows.
+ * whenever it changes: when the web font replaces the fallback one, every chip grows. Until the
+ * first fold runs, the row wraps inside its one-line height, so a chip that does not fit drops
+ * out of sight whole instead of showing cut in half.
  */
 export function ChipRow({ chips }: { chips: readonly RoundChip[] }) {
   const ref = useRef<HTMLUListElement>(null)
@@ -63,7 +65,7 @@ export function ChipRow({ chips }: { chips: readonly RoundChip[] }) {
     <ul
       aria-label="Checks this round"
       ref={ref}
-      className="relative flex h-6 flex-nowrap gap-1 overflow-hidden"
+      className="relative flex h-6 flex-wrap gap-1 overflow-hidden"
     >
       {chips.map((chip, i) => (
         <li
