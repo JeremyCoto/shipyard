@@ -9,7 +9,7 @@ import { CostPill } from "./cost-pill"
 import { RiskBadge } from "./risk-badge"
 import { SampleBadge } from "./sample-badge"
 import { StageBadge } from "./stage-badge"
-import { VerdictChip } from "./verdict-chip"
+import { ChipRow } from "./chip-row"
 import { WaitingAskLine } from "./waiting-ask-line"
 import { IntentLink } from "@/components/layout/intent-link"
 import { Hint } from "@/components/ui/hint"
@@ -37,13 +37,14 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
     <article
       data-column={columnOf(job.stage)}
       className={cn(
-        "group relative flex pressable flex-col gap-2 rounded-xl border bg-raised p-3 shadow-card",
+        "group relative flex h-full pressable flex-col gap-2 rounded-xl border bg-raised p-3 shadow-card",
         "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-focus has-[a[data-card-link]:hover]:border-(--hairline-strong) has-[a[data-card-link]:hover]:shadow-panel",
         job.stage === "needs_human" && "border-danger/30",
         className,
       )}
     >
-      <h3 className="line-clamp-2 text-label font-medium text-text">
+      {/* Always two lines tall, so cards side by side start their tags on the same line. */}
+      <h3 className="line-clamp-2 min-h-[2lh] text-label font-medium text-text">
         {href ? (
           <IntentLink
             href={href}
@@ -70,19 +71,11 @@ export function JobCard({ job, now, href, className }: JobCardProps) {
 
       {job.waiting && isWaiting(job.stage) ? <WaitingAskLine ask={job.waiting} /> : null}
 
-      {job.chips.length > 0 && (
-        <ul aria-label="Checks this round" className="flex flex-wrap gap-1">
-          {job.chips.map((chip) => (
-            <li key={chip.check}>
-              <VerdictChip chip={chip} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {job.chips.length > 0 && <ChipRow chips={job.chips} />}
 
       {/* Secondary details stay quiet until the card is pointed at or focused. They stay in
           place, because hiding them would move the cards below and hide them on touch screens. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-muted transition-colors group-focus-within:text-text group-hover:text-text">
+      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-muted transition-colors group-focus-within:text-text group-hover:text-text">
         <AuthorAvatar login={job.issueAuthor} />
         <CostPill usd={job.costUsd} />
         <span data-volatile className="font-mono whitespace-nowrap tabular-nums">

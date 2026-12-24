@@ -105,11 +105,12 @@ export function PipelineDiagram({
       <div className="hidden @min-[40rem]:block">
         <div
           ref={scrollerRef}
-          className="-my-3 overflow-x-auto overscroll-x-contain px-1 py-3"
+          className="-mx-1 -my-3 overflow-x-auto overscroll-x-contain px-1 py-3"
           style={{ maskImage: edgeMask(edges, 32), WebkitMaskImage: edgeMask(edges, 32) }}
         >
-          <div className="min-w-[69rem]">
-            <div className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] items-center gap-x-4">
+          {/* 68rem: 143px per stage at a 12px gap, a little more than the longest name needs. */}
+          <div className="min-w-[68rem]">
+            <div className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] items-center gap-x-3">
               {(["intake", "spec", "build", "gate", "review"] as const).map((id) => (
                 <div key={id} className="relative">
                   {node(id)}
@@ -127,12 +128,12 @@ export function PipelineDiagram({
             </div>
             <div
               aria-hidden
-              className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] gap-x-4"
+              className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.1fr)] gap-x-3"
             >
               <div className="relative col-start-3 col-end-6 h-12">
-                <div className="absolute inset-y-0 right-[calc((100%-2rem)/6)] left-[calc((100%-2rem)/6)] rounded-b-xl border-x border-b border-dashed border-warning/60" />
+                <div className="absolute inset-y-0 right-[calc((100%-1.5rem)/6)] left-[calc((100%-1.5rem)/6)] rounded-b-xl border-x border-b border-dashed border-warning/60" />
                 <div className="absolute top-0 left-1/2 h-full border-l border-dashed border-warning/60" />
-                <ChevronUp className="absolute -top-2 left-[calc((100%-2rem)/6)] size-4 -translate-x-1/2 text-warning" />
+                <ChevronUp className="absolute -top-2 left-[calc((100%-1.5rem)/6)] size-4 -translate-x-1/2 text-warning" />
                 <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-bg px-2 font-mono text-caption whitespace-nowrap text-warning">
                   {loopLabel}
                 </span>
@@ -145,7 +146,7 @@ export function PipelineDiagram({
       {/* Narrow containers: the same stages in reading order, two to a row, so the jobs below
           stay on the first screen of a phone. */}
       {narrow === "strip" ? (
-        <ol className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 @min-[40rem]:hidden">
+        <ol className="-mx-(--gutter) flex snap-x scroll-px-(--gutter) gap-2 overflow-x-auto overscroll-x-contain px-(--gutter) @min-[40rem]:hidden">
           {PIPELINE_NODES.map((meta) => (
             <li key={meta.id} className="shrink-0 snap-start">
               {node(meta.id, true)}
@@ -175,10 +176,10 @@ function Connector() {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 16 8"
-      className="absolute top-1/2 -right-4 h-2 w-4 -translate-y-1/2 text-border-strong"
+      viewBox="0 0 12 8"
+      className="absolute top-1/2 -right-3 h-2 w-3 -translate-y-1/2 text-border-strong"
     >
-      <path d="M1 4h13m-3-3 3 3-3 3" fill="none" stroke="currentColor" strokeWidth={1.5} />
+      <path d="M1 4h9m-3-3 3 3-3 3" fill="none" stroke="currentColor" strokeWidth={1.5} />
     </svg>
   )
 }
@@ -189,7 +190,7 @@ function Fork() {
       aria-hidden
       viewBox="0 0 24 72"
       preserveAspectRatio="none"
-      className={cn("absolute top-1/2 -right-4 h-[4.5rem] w-4 -translate-y-1/2 text-border-strong")}
+      className={cn("absolute top-1/2 -right-3 h-[4.5rem] w-3 -translate-y-1/2 text-border-strong")}
     >
       <path
         d="M0 36h8c4 0 4-28 8-28h6M8 36c4 0 4 28 8 28h6"
