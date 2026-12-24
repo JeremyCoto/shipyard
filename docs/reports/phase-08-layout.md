@@ -158,18 +158,19 @@ navegadores) y la altura de las filas de Recent jobs cuando cambia el reloj (390
 navegadores).
 
 ## Capturas antes y después
-Las 90 capturas (9 vistas × 5 anchos × antes/después) están en
-`docs/reports/assets/phase-08-layout/`, nombradas `before-<vista>-<ancho>.jpg` y
-`after-<vista>-<ancho>.jpg`. Las vistas son overview, board, job, waiting, replay,
-architecture, try, operator y usage.
+Las 89 capturas (9 vistas × 5 anchos × antes/después, menos una repetida) están en
+`docs/reports/assets/phase-08-layout/`, nombradas `before-<vista>-<ancho>.webp` y
+`after-<vista>-<ancho>.webp`. Las vistas son overview, board, job, waiting, replay,
+architecture, try, operator y usage. La guía a 375 px no cambió: su antes y su después eran la
+misma imagen, guardada una sola vez como `before-usage-375`.
 
 | Vista | 1920 antes | 1920 después |
 |---|---|---|
-| Overview | ![](assets/phase-08-layout/before-overview-1920.jpg) | ![](assets/phase-08-layout/after-overview-1920.jpg) |
-| Board | ![](assets/phase-08-layout/before-board-1920.jpg) | ![](assets/phase-08-layout/after-board-1920.jpg) |
-| Job | ![](assets/phase-08-layout/before-job-1920.jpg) | ![](assets/phase-08-layout/after-job-1920.jpg) |
-| Waiting | ![](assets/phase-08-layout/before-waiting-1920.jpg) | ![](assets/phase-08-layout/after-waiting-1920.jpg) |
-| Try it | ![](assets/phase-08-layout/before-try-1920.jpg) | ![](assets/phase-08-layout/after-try-1920.jpg) |
+| Overview | ![](assets/phase-08-layout/before-overview-1920.webp) | ![](assets/phase-08-layout/after-overview-1920.webp) |
+| Board | ![](assets/phase-08-layout/before-board-1920.webp) | ![](assets/phase-08-layout/after-board-1920.webp) |
+| Job | ![](assets/phase-08-layout/before-job-1920.webp) | ![](assets/phase-08-layout/after-job-1920.webp) |
+| Waiting | ![](assets/phase-08-layout/before-waiting-1920.webp) | ![](assets/phase-08-layout/after-waiting-1920.webp) |
+| Try it | ![](assets/phase-08-layout/before-try-1920.webp) | ![](assets/phase-08-layout/after-try-1920.webp) |
 
 ## Decisiones tomadas
 - **Baselines visuales en 6 anchos, no en 18** (tu elección): 320, 390, 834, 1440, 1920 y 2560.
