@@ -12,6 +12,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // Only the Linux baselines CI checks against live in git. On another system the first run
   // writes its own local baselines; on CI a missing one fails.
+  expect: { toHaveScreenshot: { stylePath: "./e2e/visual-stable.css" } },
   updateSnapshots: process.env.CI ? "none" : "missing",
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: {

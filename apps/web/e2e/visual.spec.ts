@@ -2,8 +2,8 @@ import { type Page } from "@playwright/test"
 import { expect, test } from "./helpers"
 
 // Visual baselines for every page, in both engines. Elapsed times and the connection badge
-// change from run to run, so their text is pinned (its width would move what follows) and the
-// boxes are masked; everything else must match pixel for pixel.
+// change while a test runs, so e2e/visual-stable.css gives them a fixed box during the capture
+// and the boxes are masked; everything else must match pixel for pixel.
 const PAGES = {
   overview: "/",
   board: "/board",
@@ -25,14 +25,6 @@ const WIDTHS = [2560, 1920, 1440, 834, 390, 320] as const
 
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(() => {
-    for (const element of document.querySelectorAll("[data-volatile]")) {
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (node.textContent?.trim()) node.textContent = "0m"
-      }
-    }
-  })
   await page.waitForFunction(() =>
     document
       .getAnimations()

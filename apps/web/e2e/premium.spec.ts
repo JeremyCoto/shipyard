@@ -119,6 +119,8 @@ test.describe("nothing is clipped", () => {
         for (const card of document.querySelectorAll<HTMLElement>("article")) {
           const box = card.getBoundingClientRect()
           for (const child of card.querySelectorAll<HTMLElement>("span, a")) {
+            // Chips folded into "+N" stay laid out but invisible, so they can be measured again.
+            if (getComputedStyle(child).visibility !== "visible") continue
             const r = child.getBoundingClientRect()
             if (r.width > 0 && r.right > box.right + 0.5) out.push(`card ${child.innerText}`)
           }
