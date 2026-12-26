@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { ReplayPlayer } from "@/components/replay/replay-player"
 import { toArtifactViews } from "@/lib/job-detail"
 import { toJobCardView } from "@/lib/job-mapping"
-import { buildFrames, parseStep } from "@/lib/replay"
+import { buildFrames, parseStep, toReplayRuns } from "@/lib/replay"
 import { getJobDetail } from "@/server/dashboard"
 import { IntentLink } from "@/components/layout/intent-link"
 
@@ -46,7 +46,7 @@ export async function ReplayView({ slug, step }: { slug: string; step?: string |
         base={base}
         frames={frames}
         initialIndex={parseStep(step, frames.length)}
-        runs={detail.runs}
+        runs={toReplayRuns(detail.runs)}
         routedReviewers={job.routedReviewers}
         maxRounds={job.maxRounds ?? 3}
         artifacts={artifacts.map((a) => ({
