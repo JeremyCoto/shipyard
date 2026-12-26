@@ -4,6 +4,7 @@ import { fromOutbox } from "./effects"
 import { executeEffect, type ExecutorDeps } from "./executor"
 
 export interface ProcessLog {
+  info(obj: object, msg: string): void
   error(obj: object, msg: string): void
   warn(obj: object, msg: string): void
 }
@@ -41,13 +42,20 @@ async function processRow(
     const job = row.jobId ? await jobsRepo.findById(db, row.jobId) : undefined
     await executeEffect(deps, effect, job)
     await outboxRepo.markDone(db, row.id)
+    log.info({ outboxId: row.id, kind: row.kind, jobId: row.jobId }, "outbox effect done")
     return "done"
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const status = await outboxRepo.markFailed(db, row, message)
     if (status === "failed") {
       log.warn(
-        { outboxId: row.id, kind: row.kind, attempts: row.attempts, err: message },
+        {
+          outboxId: row.id,
+          kind: row.kind,
+          jobId: row.jobId,
+          attempts: row.attempts,
+          err: message,
+        },
         "outbox effect failed, will retry",
       )
       return "failed"

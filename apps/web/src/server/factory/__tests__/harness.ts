@@ -23,6 +23,8 @@ export class Harness {
   readonly server = setupServer()
   private deliveries = 0
   private runIds = 5000
+  /** Where the factory's logs go; a test can swap in a recorder. */
+  log: ProcessLog & WebhookLog = quiet
   t!: TestDatabase
 
   async start(): Promise<void> {
@@ -48,7 +50,7 @@ export class Harness {
       siteUrl: SITE,
       factoryRepo: { owner: this.gh.owner, name: this.gh.repo },
       appSlug: "shipyard-test",
-      log: quiet,
+      log: this.log,
     }
   }
 
@@ -127,7 +129,7 @@ export class Harness {
     }
     let total = { done: 0, failed: 0, dead: 0 }
     for (;;) {
-      const r = await processOutbox(executor, quiet)
+      const r = await processOutbox(executor, this.log)
       total = {
         done: total.done + r.done,
         failed: total.failed + r.failed,

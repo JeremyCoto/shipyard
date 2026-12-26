@@ -253,7 +253,14 @@ describe("runner endpoints", () => {
     await h.drain()
     h.gh.comments.push({ id: 9050, issue: 50, body: "A bar per day is enough.", author: "octocat" })
     const run = await h.pending(job.id, "intake")
-    const deps = runnerDeps()
+    const logged: { fields: Record<string, unknown>; message: string }[] = []
+    const deps: RunnerEndpointDeps = {
+      ...runnerDeps(),
+      log: {
+        info: (fields, message) => logged.push({ fields: { ...fields }, message }),
+        warn: () => undefined,
+      },
+    }
     const auth = await bearer("777001")
 
     expect((await startEndpoint(call("/start", null, {}), run.id, deps, "r")).status).toBe(401)
@@ -318,6 +325,16 @@ describe("runner endpoints", () => {
     // No cost reported: priced from usage with the config's table (Opus input, $/Mtok).
     const finished = await agentRunsRepo.findById(h.t.db, run.id)
     expect(Number(finished?.costUsd)).toBeGreaterThan(0)
+    // Each step is logged with the ids that tie the request, the job and the Actions run together.
+    expect(logged.map((l) => l.message)).toEqual(["agent run started", "agent run completed"])
+    for (const { fields } of logged) {
+      expect(fields).toMatchObject({
+        requestId: "r",
+        jobId: job.id,
+        agentRunId: run.id,
+        githubRunId: 777001,
+      })
+    }
     expect((await startEndpoint(call("/start", auth, {}), "not-a-uuid", deps, "r")).status).toBe(
       404,
     )

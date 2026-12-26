@@ -59,6 +59,20 @@ async function authorize(
   return { ok: true, ctx, identity: verified.identity }
 }
 
+/**
+ * What every runner log line carries: one search by any of these ids finds the HTTP request, the
+ * job, the agent run and the GitHub Actions run together.
+ */
+async function runFields(
+  deps: RunnerEndpointDeps,
+  requestId: string,
+  agentRunId: string,
+  identity: RunnerIdentity,
+) {
+  const run = await agentRunsRepo.findById(deps.db, agentRunId)
+  return { requestId, jobId: run?.jobId ?? null, agentRunId, githubRunId: identity.runId }
+}
+
 function fromResult<T>(result: RunnerResult<T>, requestId: string): NextResponse {
   return result.ok
     ? apiOk(result.value, requestId)
@@ -76,7 +90,14 @@ export async function startEndpoint(
     return apiError(404, "run_not_found", "No such agent run", requestId)
   const auth = await authorize(request, deps, requestId)
   if (!auth.ok) return auth.response
-  return fromResult(await startRun(auth.ctx, id, auth.identity), requestId)
+  const result = await startRun(auth.ctx, id, auth.identity)
+  if (result.ok) {
+    deps.log.info(
+      { ...(await runFields(deps, requestId, id, auth.identity)), ...result.value },
+      "agent run started",
+    )
+  }
+  return fromResult(result, requestId)
 }
 
 /** GET /api/runner/jobs/[id]/context?agent_run_id=… — only for the run this Actions run started. */
@@ -124,7 +145,7 @@ export async function completeEndpoint(
   const result = await completeRun(auth.ctx, id, auth.identity, body.data)
   if (result.ok) {
     deps.log.info(
-      { requestId, agentRunId: id, githubRunId: auth.identity.runId, ...result.value },
+      { ...(await runFields(deps, requestId, id, auth.identity)), ...result.value },
       "agent run completed",
     )
     deps.afterResponse(deps.drainOutbox)
@@ -148,9 +169,7 @@ export async function pushTokenEndpoint(
     // Never log the token itself.
     deps.log.info(
       {
-        requestId,
-        agentRunId: id,
-        githubRunId: auth.identity.runId,
+        ...(await runFields(deps, requestId, id, auth.identity)),
         expiresAt: result.value.expiresAt,
       },
       "push token granted",
