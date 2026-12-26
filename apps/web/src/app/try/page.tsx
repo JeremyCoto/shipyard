@@ -67,7 +67,7 @@ export default async function TryPage({ searchParams }: TryPageProps) {
           {viewer ? null : (
             <SignInPanel
               next="/try"
-              failed={params.auth === "failed"}
+              problem={typeof params.auth === "string" ? params.auth : undefined}
               reason={`Signing in lets Shipyard hold you to one request every ${String(TRY_LIMITS.perAccountHours)} hours. GitHub shares only your public profile; Shipyard keeps your login and the request you picked.`}
             />
           )}
