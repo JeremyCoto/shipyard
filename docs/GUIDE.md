@@ -96,7 +96,7 @@ buttons scroll it a page at a time (a trackpad or `Shift` + mouse wheel works to
 | **Board** `/board`                        | Every job as a card, in a column per stage; empty stages are listed on one line                                                                                                                         | Filter by risk, surface or outcome (chips, each with its own ×); search by title, `#issue` or author; switch sample jobs on or off. Keys: `j`/`k` move, `Enter` opens, `/` searches, `Esc` clears. Filters are kept in the URL |
 | **Job** `/jobs/<slug>`                    | One job in full, in tabs: Timeline, Spec, Diff, Gate, Reviews and Cost; a Details rail with status, risk, round, cost, PR and preview; when it waits on a person, the question first                    | Switch tabs (kept in the URL as `?tab=`); copy the id or the link; hover or focus a time for the exact UTC time; open the issue, PR or preview                                                                                 |
 | **Waiting** `/waiting`                    | Every job paused on a person, the longest wait first, each with its reason; the chosen one in detail, with what a person can do                                                                         | `j`/`k` move, `Enter` opens the job; the choice is kept in the URL (`?job=`)                                                                                                                                                   |
-| **Replay** `/replay`                      | A recorded job played back step by step from its stored data; `/replay` opens the most instructive one, `/replay/<slug>` any other. No AI is called                                                     | Play or pause (`Space`), step with `←` and `→`, choose 1x, 2x or 4x, or drag the slider; the step is kept in the URL (`?step=`); `pnpm export:replay <slug>` saves it as JSON from `/api/replays/<slug>`                       |
+| **Replay** `/replay`                      | A recorded job played back step by step from its stored data; `/replay` opens the most instructive one, `/replay/<slug>` any other. No AI is called                                                     | Play or pause (`Space`), step with `←` and `→`, choose 1x, 2x or 4x, or drag the slider; the step is kept in the URL (`?step=`)                                                                                                |
 | **Architecture** `/architecture`          | The three planes as an interactive diagram, one stage traced end to end, and every decision record                                                                                                      | Hover or tap a box to see its responsibility; step through the sequence                                                                                                                                                        |
 | **Docs** `/docs/usage`, `/docs/decisions` | This guide and every architecture decision record, each with its context, options and consequences                                                                                                      | Read a record; move to the previous or next one                                                                                                                                                                                |
 
@@ -247,6 +247,11 @@ pnpm --filter @shipyard/db db:reseed-samples
 ```
 
 It touches only rows of sample jobs, runs in one transaction and rolls back on any error.
+
+**Save a recorded job as JSON.** `pnpm export:replay 907-sign-in-with-github` writes
+`replays/907-sign-in-with-github.replay.json`: the steps, runs and artifacts the Replay page
+plays (format `shipyard.replay/v1`), read from production's `/api/replays/<slug>`, so it needs
+no keys. Add `--from http://localhost:3200` to read your local copy, or `--out <file>`.
 
 **Change a sample job.** Edit the builders in `packages/db/scripts/seed/`, then run
 `pnpm --filter @shipyard/db gen:seed`. CI fails if `seed.sql` and the builders disagree.
