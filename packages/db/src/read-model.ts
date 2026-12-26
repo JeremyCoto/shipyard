@@ -157,11 +157,17 @@ export async function getJobDetail(db: Database, slug: string): Promise<JobDetai
   return { job, events, artifacts: arts, runs }
 }
 
-/** Slugs for the sitemap and replay links. */
-export async function listSlugs(db: Database): Promise<{ slug: string; updatedAt: string }[]> {
-  const rows = await db
+/** Slugs for the sitemap and replay links; sample jobs only when asked for. */
+export async function listSlugs(
+  db: Database,
+  options: { includeSamples: boolean } = { includeSamples: true },
+): Promise<{ slug: string; updatedAt: string }[]> {
+  const query = db
     .select({ slug: publicJobCards.slug, updatedAt: publicJobCards.updatedAt })
     .from(publicJobCards)
+  const rows = await (
+    options.includeSamples ? query : query.where(eq(publicJobCards.isSample, false))
+  )
     .orderBy(desc(publicJobCards.updatedAt))
     .limit(BOARD_LIMIT)
   return rows.flatMap((r) =>

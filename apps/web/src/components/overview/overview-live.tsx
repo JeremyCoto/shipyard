@@ -9,7 +9,7 @@ import { MetricTile } from "@/components/metrics/metric-tile"
 import { MetricsEmpty } from "@/components/metrics/metrics-empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { waitingOnPerson } from "@/lib/stages"
-import { getJobCards, getMetrics } from "@/server/dashboard"
+import { getJobCards, getMetrics, resolveIncludeSamples } from "@/server/dashboard"
 import { cn } from "@/lib/utils"
 import { HowItWorks } from "./how-it-works"
 import { WaitingRow } from "./waiting-row"
@@ -28,11 +28,16 @@ const spare = (shown: number) => ({ "--spare": LIST_ROWS - shown }) as React.CSS
 const STRIP_BODY = "pt-2 pb-0 lg:pb-0"
 
 /** The data-driven part of the overview under the hero: results, recent work and what waits. */
-export async function OverviewLive() {
+export async function OverviewLive({
+  includeSamples: requested,
+}: {
+  /** The page's ?samples= switch; undefined follows the default (samples only with no real jobs). */
+  includeSamples: boolean | undefined
+}) {
   await connection()
   const metrics = await getMetrics()
   const hasRealJobs = metrics.jobsTotal > 0
-  const jobs = await getJobCards(!hasRealJobs)
+  const jobs = await getJobCards(await resolveIncludeSamples(requested))
   const now = new Date()
   const recent = jobs.slice(0, LIST_ROWS)
   const waitingShown = waitingOnPerson(jobs).slice(0, LIST_ROWS)
