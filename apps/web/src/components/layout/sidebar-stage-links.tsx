@@ -9,11 +9,12 @@ import { SidebarItem } from "./sidebar-item"
 export interface StageCount {
   id: BoardColumnId
   label: string
-  count: number
+  /** null when the counts could not be read; the links still work. */
+  count: number | null
 }
 
-function dotClass(id: BoardColumnId, count: number): string {
-  if (count === 0) return "bg-idle"
+function dotClass(id: BoardColumnId, count: number | null): string {
+  if (count === null || count === 0) return "bg-idle"
   if (id === "needs_human") return "bg-danger"
   if (id === "done") return "bg-merged"
   return "bg-active"
@@ -26,7 +27,7 @@ export function SidebarStageLinks({ stages }: { stages: readonly StageCount[] })
   return (
     <ul className="flex flex-col gap-1">
       {stages.map((stage) => {
-        const urgent = stage.id === "needs_human" && stage.count > 0
+        const urgent = stage.id === "needs_human" && (stage.count ?? 0) > 0
         return (
           <li key={stage.id}>
             <SidebarItem
@@ -41,8 +42,17 @@ export function SidebarStageLinks({ stages }: { stages: readonly StageCount[] })
                     urgent ? "bg-danger/6 text-danger" : "bg-white/[0.06] text-text-muted",
                   )}
                 >
-                  {stage.count}
-                  <span className="sr-only">{stage.count === 1 ? " job" : " jobs"}</span>
+                  {stage.count === null ? (
+                    <>
+                      <span aria-hidden>–</span>
+                      <span className="sr-only">count unavailable</span>
+                    </>
+                  ) : (
+                    <>
+                      {stage.count}
+                      <span className="sr-only">{stage.count === 1 ? " job" : " jobs"}</span>
+                    </>
+                  )}
                 </span>
               }
             />
