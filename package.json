@@ -42,5 +42,10 @@
     "typescript": "catalog:",
     "@commitlint/types": "21.3.0",
     "supabase": "3.6.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@esbuild-kit/core-utils>esbuild": "0.25.12"
+    }
   }
 }
