@@ -8,7 +8,7 @@ import {
   settingsRepo,
 } from "@shipyard/db"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { Harness, HEAD, ok } from "./harness"
+import { Harness, HEAD, ok, quiet } from "./harness"
 
 const h = new Harness()
 beforeAll(async () => {
@@ -122,6 +122,28 @@ describe("a job from label to merge", () => {
       "merging",
       "merged",
     ])
+  })
+})
+
+describe("correlated logs", () => {
+  it("logs a new job with its delivery, and each GitHub effect with its job", async () => {
+    const lines: { fields: Record<string, unknown>; message: string }[] = []
+    const record = (fields: object, message: string) =>
+      lines.push({ fields: { ...fields }, message })
+    h.log = { info: record, warn: record, error: record }
+    try {
+      await h.label(3)
+      await h.drain()
+    } finally {
+      h.log = quiet
+    }
+    const job = await h.job(3)
+    const created = lines.find((l) => l.message === "job created")
+    expect(created?.fields).toMatchObject({ jobId: job.id, issue: 3 })
+    expect(created?.fields.deliveryId).toMatch(/^delivery-/)
+    const effects = lines.filter((l) => l.message === "outbox effect done")
+    expect(effects.length).toBeGreaterThan(0)
+    for (const effect of effects) expect(effect.fields.jobId).toBe(job.id)
   })
 })
 

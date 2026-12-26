@@ -218,6 +218,8 @@ async function queueIssue(
   }
 
   const job = await createJob(ctx, p)
+  // The delivery id is also on the endpoint's "webhook handled" line, next to its request id.
+  deps.log.info({ jobId: job.id, issue, deliveryId }, "job created")
   const { admitted, waitingFor } = await admitQueued(ctx)
   // An admitted job's intake entry already wrote the comment; a waiting one says why it waits.
   if (admitted.includes(job.id)) return "processed"

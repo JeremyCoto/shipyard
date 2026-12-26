@@ -10,6 +10,14 @@ how to recognise the problem, how to confirm it, how to fix it and how to check 
 | [Budget exhausted](budget-exhausted.md)      | New jobs stay in Queued and `/try` says the factory is not taking requests     |
 | [Rotating keys](key-rotation.md)             | A secret may have leaked, or on a routine schedule                             |
 
-Every log line from the control plane is JSON with a `requestId` (Vercel's `x-vercel-id`). Job
-and runner lines also carry `jobId`, `agentRunId` and, from the runner, the Actions `runId`, so
-one search in the Vercel logs follows a request from the webhook to the Actions run.
+Control-plane logs are JSON, and each kind of line carries the ids that link it to the next:
+
+| Line                                                                    | Ids it carries                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------- |
+| `webhook handled` / `webhook handler failed`                            | `requestId` (Vercel's `x-vercel-id`), `deliveryId` |
+| `job created`                                                           | `deliveryId`, `jobId`, `issue`                     |
+| `agent run started` / `agent run completed` / `push token granted`      | `requestId`, `jobId`, `agentRunId`, `githubRunId`  |
+| `outbox effect done` / `outbox effect failed, will retry` / `… is dead` | `outboxId`, `kind`, `jobId`                        |
+
+So a search in the Vercel logs goes from a webhook's `deliveryId` to its `jobId`, and from the
+`jobId` to every agent run and the GitHub Actions run (`githubRunId`) that did the work.
