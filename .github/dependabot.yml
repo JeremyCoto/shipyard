@@ -1,0 +1,34 @@
+# Dependabot pull requests are notices, not merges: the update is applied in a commit by the
+# repository owner and the bot's pull request is closed (the Authorship check in ci.yml refuses
+# commits by anyone else). Minor and patch bumps come grouped; a release waits a week first.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspaces are covered by the npm ecosystem
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
