@@ -448,6 +448,10 @@ describe("POST /api/internal/sweep", () => {
       "update public.agent_runs set created_at = now() - interval '1 hour' where id = $1",
       [run.id],
     )
+    await h.t.pg.query(
+      `insert into public.rate_limits (key, window_start, hits) values
+         ('search:old', now() - interval '2 days', 3), ('search:new', now(), 1)`,
+    )
     const res = await sweepEndpoint(
       new Request("https://x", {
         method: "POST",
@@ -457,7 +461,14 @@ describe("POST /api/internal/sweep", () => {
       "r",
     )
     expect(res.status).toBe(200)
-    const report = (await res.json()) as { neverStarted: number; outbox: { done: number } }
+    const report = (await res.json()) as {
+      neverStarted: number
+      outbox: { done: number }
+      rateLimitsPruned: number
+    }
+    expect(report.rateLimitsPruned).toBe(1)
+    const { rows } = await h.t.pg.query<{ key: string }>("select key from public.rate_limits")
+    expect(rows.map((r) => r.key)).toEqual(["search:new"])
     expect(report.neverStarted).toBeGreaterThanOrEqual(1)
     expect(report.outbox.done).toBeGreaterThanOrEqual(1)
     expect((await agentRunsRepo.findById(h.t.db, run.id))?.status).toBe("failed")
