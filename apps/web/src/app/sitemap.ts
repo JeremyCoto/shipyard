@@ -2,6 +2,7 @@ import { readModel } from "@shipyard/db"
 import type { MetadataRoute } from "next"
 import { ADR_INDEX } from "@/content/adr-index.generated"
 import { toIso } from "@/lib/job-mapping"
+import { resolveIncludeSamples } from "@/server/dashboard"
 import { getDb } from "@/server/db"
 import { env } from "@/server/env"
 
@@ -9,7 +10,10 @@ export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = env.NEXT_PUBLIC_SITE_URL
-  const slugs = await readModel.listSlugs(getDb())
+  // The same rule as every view: sample jobs only while there are no real ones.
+  const slugs = await readModel.listSlugs(getDb(), {
+    includeSamples: await resolveIncludeSamples(undefined),
+  })
   return [
     { url: base, changeFrequency: "hourly", priority: 1 },
     { url: `${base}/board`, changeFrequency: "hourly", priority: 0.9 },

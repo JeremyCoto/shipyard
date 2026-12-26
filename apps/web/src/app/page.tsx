@@ -72,7 +72,7 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
       </header>
 
       <Suspense fallback={<OverviewLiveSkeleton />}>
-        <OverviewLive />
+        <OverviewLive includeSamples={includeSamples} />
       </Suspense>
     </PageContainer>
   )

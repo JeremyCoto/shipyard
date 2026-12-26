@@ -69,5 +69,9 @@ describe("read model", () => {
     expect(counts.slice(0, -1).every((n) => n === 0)).toBe(true)
     const slugs = await readModel.listSlugs(t.db)
     expect(slugs.map((s) => s.slug)).toContain(job.slug)
+    // Without samples: the real job and none of the seeded samples.
+    const real = await readModel.listSlugs(t.db, { includeSamples: false })
+    expect(real.map((s) => s.slug)).toEqual([job.slug])
+    expect(slugs.length).toBeGreaterThan(real.length)
   })
 })
