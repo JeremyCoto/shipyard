@@ -24,6 +24,12 @@ const PRIVATE_TABLES = [
   "factory_settings",
   "allowed_transitions",
 ]
+// Only the server's own database role (DATABASE_URL) touches these; no API key reaches them.
+const SERVER_ONLY = [
+  "select * from public.rate_limits",
+  "select public.hit_rate_limit('rls-probe', 1, 60)",
+  "select public.prune_rate_limits()",
+]
 const FORBIDDEN_WRITES = [
   "insert into public.jobs (slug, repository_id, issue_number, issue_title, issue_url, issue_author) select '999-x', repository_id, 999, 'x', 'x', 'x' from public.jobs limit 1",
   "update public.jobs set stage = 'merged' where id = '$JOB'",
@@ -72,6 +78,10 @@ export function defineRlsSuite(harness: () => SqlHarness, fixture: () => RlsFixt
       )
     })
 
+    it.each(SERVER_ONLY)("cannot touch rate limits: %s", async (sql) => {
+      await expect(harness().run([sql], role)).rejects.toThrow(/permission denied/)
+    })
+
     it("cannot call transition_job", async () => {
       const { jobId, legalNext } = fixture()
       await expect(
@@ -99,6 +109,7 @@ export function defineRlsSuite(harness: () => SqlHarness, fixture: () => RlsFixt
     })
 
     it.each([
+      ...SERVER_ONLY,
       "update public.allowed_transitions set to_stage = 'merged'",
       "delete from public.allowed_transitions",
       "truncate public.outbox",

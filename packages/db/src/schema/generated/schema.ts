@@ -434,6 +434,24 @@ export const allowedTransitions = pgTable(
     primaryKey({ columns: [table.toStage, table.fromStage], name: "allowed_transitions_pkey" }),
   ],
 )
+
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text().notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true, mode: "string" }).notNull(),
+    hits: integer().default(1).notNull(),
+  },
+  (table) => [
+    index("rate_limits_window_idx").using(
+      "btree",
+      table.windowStart.asc().nullsLast().op("timestamptz_ops"),
+    ),
+    primaryKey({ columns: [table.windowStart, table.key], name: "rate_limits_pkey" }),
+    check("rate_limits_key_check", sql`(char_length(key) >= 1) AND (char_length(key) <= 200)`),
+    check("rate_limits_hits_check", sql`hits > 0`),
+  ],
+)
 export const publicJobCards = pgView("public_job_cards", {
   id: uuid(),
   slug: text(),

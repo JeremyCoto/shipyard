@@ -32,7 +32,7 @@ describe("migrations", () => {
     const { rows } = await t.pg.query<{ n: number }>(
       "select count(*)::int as n from pg_tables where schemaname = 'public'",
     )
-    expect(rows[0]?.n).toBe(10)
+    expect(rows[0]?.n).toBe(11)
   })
 
   it("enable RLS on every table", async () => {
