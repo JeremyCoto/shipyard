@@ -22,6 +22,22 @@ export interface ReplayRun {
   finishedAt: string | null
 }
 
+/**
+ * Only the fields the player reads. The page hands runs to a client component, so anything else
+ * on the row (errors, token counts, Actions ids) would ship in the HTML for nothing.
+ */
+export function toReplayRuns(rows: readonly ReplayRun[]): ReplayRun[] {
+  return rows.map(({ round, role, status, verdict, costUsd, startedAt, finishedAt }) => ({
+    round,
+    role,
+    status,
+    verdict,
+    costUsd,
+    startedAt,
+    finishedAt,
+  }))
+}
+
 const REBUILD_FROM = new Set<Stage>(["gate", "review", "needs_human"])
 
 /** One frame per event; the first frame is the job waiting in the queue. */
