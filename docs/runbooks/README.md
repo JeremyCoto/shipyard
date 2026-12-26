@@ -9,6 +9,7 @@ how to recognise the problem, how to confirm it, how to fix it and how to check 
 | [Dead outbox effects](dead-outbox.md)        | `/operator` lists dead effects, or a job is in Needs human with reason `infra` |
 | [Budget exhausted](budget-exhausted.md)      | New jobs stay in Queued and `/try` says the factory is not taking requests     |
 | [Rotating keys](key-rotation.md)             | A secret may have leaked, or on a routine schedule                             |
+| [Free-tier pauses](free-tier-pauses.md)      | Pages say _This page could not load_, or the daily Keep alive run is missing   |
 
 Control-plane logs are JSON, and each kind of line carries the ids that link it to the next:
 

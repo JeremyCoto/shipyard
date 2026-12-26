@@ -3,6 +3,8 @@ name: Keep alive
 # Supabase pauses a Free project after a week with too few database requests ("a few user
 # requests to the database each day ... is enough", docs/guides/platform/project-pausing).
 # Once a day this asks production's health check, which queries the database through the app.
+# GitHub disables schedules in a public repo after 60 days without activity, and delays runs at
+# the top of the hour: see docs/runbooks/free-tier-pauses.md.
 on:
   schedule:
     - cron: "17 9 * * *"
