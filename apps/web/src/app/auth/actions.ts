@@ -1,15 +1,18 @@
 "use server"
 
 import type { Route } from "next"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { safeReturnPath } from "@/server/auth/return-path"
 import { serverSupabase } from "@/server/auth/supabase"
 import { env } from "@/server/env"
 import { logger } from "@/server/logger"
+import { allowRequest } from "@/server/rate-limit"
 
 /** Starts GitHub sign-in. GitHub only shares the public profile and email (Supabase's default). */
 export async function signInWithGitHub(formData: FormData): Promise<never> {
   const next = safeReturnPath(formData.get("next"))
+  if (!(await allowRequest("signIn", await headers()))) redirect(`${next}?auth=busy` as Route)
   const supabase = await serverSupabase()
   if (!supabase) redirect(`${next}?auth=unavailable` as Route)
   const callback = new URL("/auth/callback", env.NEXT_PUBLIC_SITE_URL)

@@ -42,7 +42,7 @@ export default async function OperatorPage({ searchParams }: OperatorPageProps) 
         <Section title="Sign in" titleId="operator-sign-in">
           <SignInPanel
             next="/operator"
-            failed={params.auth === "failed"}
+            problem={typeof params.auth === "string" ? params.auth : undefined}
             reason="These controls are for the factory's operator. Sign in with GitHub to continue."
           />
         </Section>
