@@ -13,6 +13,8 @@ export const RATE_LIMITS = {
   signIn: { limit: 10, windowSeconds: 600 },
   /** Coming back from GitHub with a one-time code. */
   authCallback: { limit: 20, windowSeconds: 600 },
+  /** Downloading a recorded job as JSON. */
+  replayExport: { limit: 30, windowSeconds: 60 },
 } as const
 
 export type RateLimitName = keyof typeof RATE_LIMITS

@@ -197,6 +197,11 @@ esc clear` y cuántos jobs se muestran;
   paso se ilumina al llegar y cada artefacto se abre cuando su agente lo escribió. La URL lleva
   el paso (`?step=7`) y un enlace compartido abre justo en ese momento.
 - **Qué significa:** es un job grabado reproducido sin llamar a ningún modelo ni gastar API.
+- **Exportarlo:** `pnpm export:replay 907-sign-in-with-github` guarda ese mismo job como JSON
+  (formato `shipyard.replay/v1`: pasos, ejecuciones y artefactos) en
+  `replays/907-sign-in-with-github.replay.json`. Lo lee de producción por
+  `/api/replays/<slug>`, así que no necesita llaves. Con `--from http://localhost:3200` lo
+  toma de tu copia local y con `--out <archivo>` eliges dónde guardarlo.
 
 ### Architecture — `/architecture`
 

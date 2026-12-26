@@ -24,7 +24,8 @@
     "knip": "knip",
     "prepare": "husky",
     "sb": "node scripts/supabase.mjs",
-    "db:push": "node scripts/supabase.mjs db push --remote --include-seed"
+    "db:push": "node scripts/supabase.mjs db push --remote --include-seed",
+    "export:replay": "node scripts/export-replay.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
