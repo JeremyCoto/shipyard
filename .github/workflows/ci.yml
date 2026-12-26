@@ -81,3 +81,29 @@ jobs:
         run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --skip-vault --yes
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+  authorship:
+    name: Authorship
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Every commit is by the repository owner, with no co-author or generated-by line
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          offending=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '
+            .[] | select((.author.login // "") != env.OWNER
+              or (.commit.message | test("^co-authored-by:|generated with"; "im")))
+            | "\(.sha[0:7]) \(.author.login // .commit.author.name)"')
+          if [ -n "$offending" ]; then
+            echo "::error::Only $OWNER may author commits here. Offending commits:"
+            echo "$offending"
+            exit 1
+          fi
+          echo "All commits are by $OWNER."
