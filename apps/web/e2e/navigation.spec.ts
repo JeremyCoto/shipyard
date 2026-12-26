@@ -18,8 +18,28 @@ interface Step {
   ms: number
 }
 
-function watchConsole(page: Page): string[] {
+interface CspIssue {
+  issue: {
+    code: string
+    details: { contentSecurityPolicyIssueDetails?: { violatedDirective?: string } }
+  }
+}
+
+/**
+ * Collects console errors and, in Chromium, the CSP violations DevTools reports only in its
+ * Issues panel (a blocked `eval` probe never reaches the console, yet Lighthouse counts it).
+ */
+async function watchConsole(page: Page): Promise<string[]> {
   const errors: string[] = []
+  if (page.context().browser()?.browserType().name() === "chromium") {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send("Audits.enable")
+    cdp.on("Audits.issueAdded", ({ issue }: CspIssue) => {
+      if (issue.code !== "ContentSecurityPolicyIssue") return
+      const directive = issue.details.contentSecurityPolicyIssueDetails?.violatedDirective
+      errors.push(`CSP issue: ${directive ?? "unknown directive"}`)
+    })
+  }
   page.on("console", (message) => {
     if (message.type() !== "error") return
     // Realtime points at a closed port in e2e on purpose; the badge reports it, nothing breaks.
@@ -112,7 +132,7 @@ test.describe("navigation tour", () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
   test("every sidebar entry", async ({ page }) => {
-    const errors = watchConsole(page)
+    const errors = await watchConsole(page)
     const steps: Step[] = []
     await page.goto("/architecture")
     const sidebar = page.locator("#app-sidebar")
@@ -142,7 +162,7 @@ test.describe("navigation tour", () => {
   })
 
   test("every pipeline stage opens the board on it", async ({ page }) => {
-    const errors = watchConsole(page)
+    const errors = await watchConsole(page)
     const steps: Step[] = []
     await page.goto("/board")
     const nodes = page.locator("[data-pipeline-node]").filter({ visible: true })
@@ -164,7 +184,7 @@ test.describe("navigation tour", () => {
   })
 
   test("every card opens its job", async ({ page }) => {
-    const errors = watchConsole(page)
+    const errors = await watchConsole(page)
     const steps: Step[] = []
     await page.goto("/board")
     const cards = page.locator("a[data-card-link]")

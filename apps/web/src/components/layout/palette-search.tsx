@@ -23,6 +23,10 @@ import {
 } from "@/lib/search"
 import { ACTION_ENTRIES, STATIC_ENTRIES } from "@/lib/search-entries"
 
+// Zod probes `new Function` once to decide whether it may compile validators; the page CSP
+// forbids eval, so the probe would be reported as a violation. Parse without compiling instead.
+z.config({ jitless: true })
+
 const SEARCH_URL = "/api/search"
 
 const entrySchema = z.object({
