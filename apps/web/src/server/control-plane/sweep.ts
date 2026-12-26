@@ -1,4 +1,4 @@
-import { agentRunsRepo, jobsRepo, outboxRepo } from "@shipyard/db"
+import { agentRunsRepo, jobsRepo, outboxRepo, rateLimitsRepo } from "@shipyard/db"
 import { admitQueued } from "../factory/admission"
 import type { ExecutorDeps } from "../factory/executor"
 import { failRun } from "../factory/failures"
@@ -15,11 +15,14 @@ export interface SweepReport {
   neverStarted: number
   admitted: number
   outbox: ProcessResult
+  /** Rate-limit windows older than a day, deleted so the table stays small. */
+  rateLimitsPruned: number
 }
 
 /**
  * The once-a-minute safety net (pg_cron → POST /api/internal/sweep): frees stuck outbox rows,
- * fails runs past their timeout or that never started, admits queued jobs, then runs the outbox.
+ * fails runs past their timeout or that never started, admits queued jobs, runs the outbox and
+ * drops old rate-limit windows.
  */
 export async function sweep(deps: ExecutorDeps, log: ProcessLog): Promise<SweepReport> {
   const { ctx } = deps
@@ -43,11 +46,13 @@ export async function sweep(deps: ExecutorDeps, log: ProcessLog): Promise<SweepR
 
   const { admitted } = await admitQueued(ctx)
   const outbox = await processOutbox(deps, log)
+  const rateLimitsPruned = await rateLimitsRepo.prune(ctx.db)
   return {
     released,
     timedOut: timedOut.length,
     neverStarted: neverStarted.length,
     admitted: admitted.length,
     outbox,
+    rateLimitsPruned,
   }
 }
