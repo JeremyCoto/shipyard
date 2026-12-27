@@ -19,6 +19,8 @@ Agent runs cost real money and a public entry point can be abused. The operator 
 
 Spend is recorded when a run finishes, so runs already started when the cap is crossed can overshoot it by at most their own cost. Sample jobs never count.
 
+**Amendment (2026-12-26): each run gets a share, so the caps are ceilings.** Spend is recorded only when a run finishes, so runs in flight together could otherwise carry it past a cap by up to 1 USD each. The control plane now sends every model run a budget in its context: what is left under the lifetime cap and under today's budget, divided by `concurrency`, never above 1 USD a run, rounded down to the cent (`runBudgetUsd` in `@shipyard/core`). The runner passes it to Claude Code as `--max-budget-usd` and refuses to call a model when the share is under one cent. Even if every slot starts at the same moment, the runs in flight cannot spend more than is left. A runner older than this change gets no share and keeps the 1 USD ceiling.
+
 ## Alternatives considered
 
 - **Provider-side spend limits only**: coarse, and they fail jobs mid-flight instead of queueing them.
