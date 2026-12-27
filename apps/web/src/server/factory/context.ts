@@ -1,3 +1,4 @@
+import "server-only"
 import type { FactoryConfig } from "@shipyard/core"
 import type { Database, RepositoryRow } from "@shipyard/db"
 

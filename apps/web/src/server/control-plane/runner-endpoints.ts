@@ -1,3 +1,4 @@
+import "server-only"
 import { agentRunsRepo, type Database } from "@shipyard/db"
 import type { IssueThread, PushToken } from "@shipyard/github"
 import type { NextResponse } from "next/server"

@@ -1,3 +1,4 @@
+import "server-only"
 import { jobBranch, jobSlug } from "@shipyard/core"
 import {
   agentRunsRepo,

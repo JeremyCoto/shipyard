@@ -1,5 +1,6 @@
 // The factory's voice on GitHub: short, plain and specific. Each comment links to the job page,
 // where the full artifacts live.
+import "server-only"
 
 function link(siteUrl: string, slug: string): string {
   return `[Follow this job on Shipyard](${siteUrl}/jobs/${slug})`

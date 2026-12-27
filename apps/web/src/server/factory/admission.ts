@@ -1,3 +1,4 @@
+import "server-only"
 import { agentRunsRepo, jobsRepo, settingsRepo, type Database } from "@shipyard/db"
 import type { FactoryContext } from "./context"
 import { spendCapReached } from "./budget"

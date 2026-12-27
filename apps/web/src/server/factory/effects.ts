@@ -1,3 +1,4 @@
+import "server-only"
 import { AGENT_ROLES } from "@shipyard/core"
 import type { outboxRepo } from "@shipyard/db"
 import { z } from "zod"

@@ -1,3 +1,4 @@
+import "server-only"
 import { repositoriesRepo, settingsRepo, type Database } from "@shipyard/db"
 
 export interface HealthReport {

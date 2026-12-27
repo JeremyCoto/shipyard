@@ -1,3 +1,4 @@
+import "server-only"
 import { deliveriesRepo, type Database } from "@shipyard/db"
 import { verifyWebhookSignature } from "@shipyard/github"
 import type { NextResponse } from "next/server"

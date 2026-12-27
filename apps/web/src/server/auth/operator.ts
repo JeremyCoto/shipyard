@@ -1,3 +1,4 @@
+import "server-only"
 import type { Viewer } from "./viewer"
 
 /** Resolves the operator's login to GitHub's numeric account id (null: no such account). */

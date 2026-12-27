@@ -1,3 +1,4 @@
+import "server-only"
 import { defaultConfig, parseFactoryConfig, type FactoryConfig } from "@shipyard/core"
 import { isNotFound, type GitHubClient, type RepoRef } from "@shipyard/github"
 
