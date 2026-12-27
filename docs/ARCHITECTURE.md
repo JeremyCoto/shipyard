@@ -5,8 +5,8 @@ Shipyard is an AI software factory. It takes GitHub issues labeled `factory` thr
 Deterministic code verifies the work, specialized agents judge it, and a real-time
 dashboard shows every step.
 
-> Status: living document. Each phase updates the parts it builds.
-> Decisions are recorded as ADRs in [`docs/adr/`](adr/).
+> Decisions are recorded as ADRs in [`docs/adr/`](adr/), each with the alternatives it
+> rejected. Security controls and their evidence are in [`SECURITY.md`](../SECURITY.md).
 
 ## 1. Three planes
 
@@ -25,7 +25,7 @@ flowchart TB
     UI["Dashboard<br/>RSC + Supabase Realtime"]
   end
   subgraph DP["Data plane · Supabase Postgres"]
-    T["jobs · agent_runs · artifacts · job_events · outbox<br/>webhook_deliveries · allowed_transitions · factory_settings"]
+    T["jobs · agent_runs · artifacts · job_events · outbox<br/>webhook_deliveries · allowed_transitions · factory_settings<br/>try_requests · rate_limits"]
     RPC["transition_job() rejects illegal moves"]
     CRON["pg_cron + pg_net → sweep"]
   end
@@ -78,7 +78,8 @@ issue labeled "factory" (by someone with triage/write)
             FAIL → back to BUILD with the log (new round)
   → REVIEW  in parallel: code always; ux + ui on ui surface; security on security surface
             any CHANGES → back to BUILD (new round)
-  → APPROVE APPROVE → update-branch → GATE (merge mode) → merge via API → merged
+  → APPROVE APPROVE → merge policy (high risk or security → needs_human, ADR-014)
+          → update-branch → GATE (merge mode) → merge via API → merged
             ESCALATE → PR ready + factory:needs-human + a concrete question
   → max 3 rounds, then needs_human
   → human: merge (→ merged) · "/factory feedback …" (→ new round) · "/factory reject …" (→ rejected)
@@ -154,5 +155,43 @@ never called `start`.
 | [009](adr/009-drizzle-for-writes-supabase-js-for-auth-realtime.md) | Drizzle + postgres.js for writes; supabase-js for Auth and Realtime   |
 | [010](adr/010-risk-based-model-routing.md)                         | Risk-based routing to control cost                                    |
 | [011](adr/011-prompt-injection-defense.md)                         | Prompt-injection defense                                              |
-| [012](adr/012-budget-and-kill-switch.md)                           | Daily budget, concurrency cap and kill switch                         |
+| [012](adr/012-budget-and-kill-switch.md)                           | Spending caps, concurrency cap and kill switch                        |
 | [013](adr/013-isolated-tests-production-only-effects.md)           | Isolated tests; only production has side effects                      |
+| [014](adr/014-deterministic-merge-policy.md)                       | A deterministic merge policy behind the approver                      |
+| [015](adr/015-builder-pushes-with-a-scoped-app-token.md)           | The builder pushes with a scoped, short-lived App token               |
+| [016](adr/016-try-it-and-operator-access.md)                       | Public "Try it" requests and operator access                          |
+
+## 6. People at the edges
+
+- **Visitors** read the dashboard anonymously. The browser holds only the Supabase URL and the
+  publishable key, and RLS lets that role read the public views and nothing else.
+- **Try it.** A visitor signs in with GitHub (Supabase Auth) and picks one of six curated
+  requests. The App opens the issue and labels it, so the job enters through the same signed
+  webhook as any other. Each account gets one request a day, under a daily total, and the limit is
+  checked in one transaction with an advisory lock, so two clicks count as one
+  ([ADR-016](adr/016-try-it-and-operator-access.md)).
+- **The operator** is matched by GitHub account id, never by login or editable metadata, on the
+  page and in every server action. The console holds the kill switch, concurrency, the daily
+  budget, the lifetime cap, dead outbox effects and recent deliveries.
+- **Maintainers** steer a job from the issue with `/factory feedback`, `/factory retry` and
+  `/factory reject`.
+
+## 7. Hardening and operations
+
+- **Browser.** A Content-Security-Policy with a fresh nonce per request (`'strict-dynamic'`), HSTS
+  and the usual security headers, set in `proxy.ts` and `next.config.ts`.
+- **Abuse.** A fixed-window rate limit in Postgres (`hit_rate_limit()`), shared by every serverless
+  instance and keyed by an HMAC of the address. It covers search, sign-in, the auth callback and
+  replay export.
+- **Boundaries.** Every module under `apps/web/src/server/` imports `server-only`, and a test fails
+  when one does not.
+- **Correlation.** Each log line carries the ids that link it to the next step: delivery, job,
+  agent run, Actions run, outbox effect. [`docs/runbooks/`](runbooks/) shows how to follow a job
+  through them.
+- **Failure.** When the database is unreachable, the shell, the navigation and the static pages
+  still render, and each data page explains the outage and offers a retry.
+- **Free tiers.** A daily keep-alive job pings `/api/health`, so the Supabase project is never
+  paused for inactivity.
+- **Dependencies.** Dependabot opens notices weekly. The owner applies each update in their own
+  commit, and the Authorship check, required on `main`, refuses a
+  pull request with any other author.
