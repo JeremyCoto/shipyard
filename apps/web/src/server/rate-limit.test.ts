@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clientAddress, RATE_LIMITS, rateLimitKey } from "./rate-limit"
+import { clientAddress, RATE_LIMITS, rateLimitKey, rateLimitSecret } from "./rate-limit"
 
 describe("clientAddress", () => {
   it("takes the first address Vercel forwards", () => {
@@ -32,5 +32,24 @@ describe("RATE_LIMITS", () => {
       expect(limit).toBeGreaterThanOrEqual(10)
       expect(windowSeconds).toBeGreaterThanOrEqual(60)
     }
+  })
+})
+
+describe("rateLimitSecret", () => {
+  it("uses the deployment's own secret when there is one", () => {
+    expect(
+      rateLimitSecret({ INTERNAL_SWEEP_SECRET: "s".repeat(32), VERCEL_ENV: "production" }),
+    ).toBe("s".repeat(32))
+  })
+
+  it("has a local fallback only where the factory cannot act", () => {
+    expect(rateLimitSecret({ VERCEL_ENV: "development", SHIPYARD_ACT: "0" })).toBe(
+      "shipyard-local-rate-limit",
+    )
+  })
+
+  it("refuses a public key in production, so stored keys stay irreversible", () => {
+    expect(rateLimitSecret({ VERCEL_ENV: "production", SHIPYARD_ACT: "0" })).toBeNull()
+    expect(rateLimitSecret({ SHIPYARD_ACT: "1" })).toBeNull()
   })
 })
