@@ -13,7 +13,7 @@ Format: [MADR](https://adr.github.io/madr/). One file per decision, numbered, ne
 - [ADR-009: Drizzle + postgres.js for writes; supabase-js for Auth and Realtime](009-drizzle-for-writes-supabase-js-for-auth-realtime.md)
 - [ADR-010: Risk-based routing to control cost](010-risk-based-model-routing.md)
 - [ADR-011: Prompt-injection defense](011-prompt-injection-defense.md)
-- [ADR-012: Daily budget, concurrency cap and kill switch](012-budget-and-kill-switch.md)
+- [ADR-012: Spending caps, concurrency cap and kill switch](012-budget-and-kill-switch.md)
 - [ADR-013: Isolated tests, production-only effects](013-isolated-tests-production-only-effects.md)
 - [ADR-014: A deterministic merge policy behind the approver](014-deterministic-merge-policy.md)
 - [ADR-015: The builder pushes with a scoped, short-lived App token](015-builder-pushes-with-a-scoped-app-token.md)
