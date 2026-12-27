@@ -116,7 +116,7 @@ client: every stage, check, comment and merge is real, and no model is called.
 | Agent runs · webhooks · outbox effects | 150 · 1,123 · 359, none dead                                             |
 | Median label-to-merge time             | 7 min 12 s                                                               |
 | Model spend                            | $0.00                                                                    |
-| Tests                                  | 1,025 unit and integration, 436 end to end in Chromium, WebKit and touch |
+| Tests                                  | 1,032 unit and integration, 436 end to end in Chromium, WebKit and touch |
 | `packages/core` coverage               | 100%                                                                     |
 | Lighthouse                             | 100 in all four categories on every public page, CLS 0                   |
 
