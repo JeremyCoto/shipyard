@@ -15,6 +15,7 @@ import type { IssueThread, PushToken } from "@shipyard/github"
 import { z } from "zod"
 import type { RunnerIdentity } from "../oidc/runner-token"
 import { advance } from "./advance"
+import { runBudgetFor } from "./budget"
 import type { FactoryContext } from "./context"
 import { failRun, isCurrent } from "./failures"
 
@@ -147,6 +148,8 @@ export interface RunContext {
     model: string | null
     mode: "normal" | "merge"
     artifactKind: ArtifactKind
+    /** The most this run's model calls may spend (ADR-012); the gate runs scripts and gets 0. */
+    budgetUsd: number
   }
   job: {
     id: string
@@ -189,9 +192,10 @@ export async function runContext(
   }
   const job = await jobsRepo.findById(ctx.db, run.jobId)
   if (!job) return refuse(404, "job_not_found", "No such job")
-  const [artifacts, issue] = await Promise.all([
+  const [artifacts, issue, budgetUsd] = await Promise.all([
     artifactsRepo.listByJob(ctx.db, job.id),
     readThread(job.issueNumber),
+    run.role === "gate" ? 0 : runBudgetFor(ctx.db),
   ])
   return {
     ok: true,
@@ -203,6 +207,7 @@ export async function runContext(
         model: run.model,
         mode: job.stage === "merging" ? "merge" : "normal",
         artifactKind: artifactKindFor(run.role, job.stage),
+        budgetUsd,
       },
       job: {
         id: job.id,

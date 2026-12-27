@@ -1,7 +1,7 @@
 import "server-only"
 import { agentRunsRepo, jobsRepo, settingsRepo, type Database } from "@shipyard/db"
 import type { FactoryContext } from "./context"
-import { spendCapReached } from "./budget"
+import { spendCapReached, startOfUtcDay } from "./budget"
 import { moveJob } from "./move"
 
 export type WaitReason = "paused" | "spend_cap" | "budget" | "capacity"
@@ -10,11 +10,6 @@ export interface AdmissionResult {
   admitted: string[]
   /** Why queued jobs are still waiting, or null when the queue is empty or all were admitted. */
   waitingFor: WaitReason | null
-}
-
-/** Midnight UTC: the daily budget resets then. */
-export function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 }
 
 /**
