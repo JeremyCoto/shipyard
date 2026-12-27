@@ -34,7 +34,7 @@ pnpm e2e            # Chromium, WebKit and touch
 - **Tests never touch a real project.** Unit and integration tests run against PGlite with every
   migration applied ([ADR-013](docs/adr/013-isolated-tests-production-only-effects.md)). New
   behaviour comes with a test, and a test is never deleted without a written reason.
-- **Visual baselines for CI are rendered on Linux by CI.** Run the **Visual baselines** workflow
+- **Visual baselines for CI are rendered on Linux by CI.** Run the **Visual baselines (Linux)** workflow
   on your branch and commit only the images that really changed.
 
 ## Rules the code follows
