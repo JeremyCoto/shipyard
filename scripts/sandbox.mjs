@@ -9,6 +9,8 @@ import { spawn } from "node:child_process"
 const PORT = Number(process.env.SANDBOX_PORT ?? 3200)
 const DB_PORT = Number(process.env.SANDBOX_DB_PORT ?? 54339)
 const SITE = `http://localhost:${String(PORT)}`
+// A child that ignores SIGTERM this long is killed.
+const KILL_AFTER_MS = 5000
 const children = []
 
 function run(name, args, env) {
@@ -38,28 +40,40 @@ let stopping = false
 function stop(code, message) {
   stopping = true
   if (message) process.stderr.write(`${message}\n`)
+  signalAll("SIGTERM")
+  setTimeout(() => signalAll("SIGKILL"), KILL_AFTER_MS).unref()
+  process.exitCode = code
+}
+
+/** Signals each child's whole process group, which also reaches what pnpm started. */
+function signalAll(signal) {
   for (const child of children) {
-    if (child.exitCode !== null || child.pid === undefined) continue
+    if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) continue
     try {
-      process.kill(-child.pid, "SIGTERM")
+      process.kill(-child.pid, signal)
     } catch {
       // The group is already gone.
     }
   }
-  process.exitCode = code
 }
-process.on("SIGINT", () => stop(0))
-process.on("SIGTERM", () => stop(0))
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => stop(0))
 
 process.stdout.write("Starting the in-memory database (migrations and sample jobs, about 20 s)…\n")
 const db = run("db", ["--filter", "@shipyard/db", "e2e:db"], { E2E_DB_PORT: String(DB_PORT) })
 
+// The ready line can arrive split across chunks, so it is looked for in what arrived so far.
+let dbOutput = ""
 db.stdout.on("data", function onReady(chunk) {
-  if (!chunk.toString().includes("database ready")) return
+  dbOutput += chunk.toString()
+  if (!dbOutput.includes("database ready")) return
   db.stdout.off("data", onReady)
+  if (stopping) return
   run("web", ["--filter", "@shipyard/web", "exec", "next", "dev", "--port", String(PORT)], {
     // Values set here win over any .env.local, so a local key file is never used.
     SHIPYARD_DIST_DIR: ".next-sandbox",
+    // The factory acts only in production or when SHIPYARD_ACT is 1, so with both pinned here
+    // no GitHub key in .env.local is ever used.
+    VERCEL_ENV: "development",
     SHIPYARD_ACT: "0",
     DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${String(DB_PORT)}/postgres`,
     // The in-memory server handles one connection at a time.
