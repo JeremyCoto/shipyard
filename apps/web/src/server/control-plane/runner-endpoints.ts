@@ -70,8 +70,12 @@ async function runFields(
   agentRunId: string,
   identity: RunnerIdentity,
 ) {
-  const run = await agentRunsRepo.findById(deps.db, agentRunId)
-  return { requestId, jobId: run?.jobId ?? null, agentRunId, githubRunId: identity.runId }
+  // Logging must never turn work that already succeeded into an error.
+  const jobId = await agentRunsRepo
+    .findById(deps.db, agentRunId)
+    .then((run) => run?.jobId ?? null)
+    .catch(() => null)
+  return { requestId, jobId, agentRunId, githubRunId: identity.runId }
 }
 
 function fromResult<T>(result: RunnerResult<T>, requestId: string): NextResponse {
@@ -115,7 +119,11 @@ export async function contextEndpoint(
   const auth = await authorize(request, deps, requestId)
   if (!auth.ok) return auth.response
   const run = await agentRunsRepo.findById(deps.db, runId)
-  if (run?.jobId !== jobId)
+  // A run of another job, or started by another workflow run, gets the same answer as a missing
+  // one, so a token cannot probe which runs exist.
+  const owner = run?.githubRunId ?? null
+  const startedElsewhere = owner !== null && owner !== auth.identity.runId
+  if (run?.jobId !== jobId || startedElsewhere)
     return apiError(404, "run_not_found", "No such agent run for this job", requestId)
   return fromResult(
     await runContext(auth.ctx, runId, auth.identity, (issue) => deps.issueThread(auth.ctx, issue)),
@@ -145,11 +153,11 @@ export async function completeEndpoint(
   }
   const result = await completeRun(auth.ctx, id, auth.identity, body.data)
   if (result.ok) {
+    deps.afterResponse(deps.drainOutbox)
     deps.log.info(
       { ...(await runFields(deps, requestId, id, auth.identity)), ...result.value },
       "agent run completed",
     )
-    deps.afterResponse(deps.drainOutbox)
   }
   return fromResult(result, requestId)
 }
