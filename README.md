@@ -229,7 +229,7 @@ supabase/         migrations (the source of truth) and seed
 
 | Suite                | What it covers                                                                               | Count |
 | -------------------- | -------------------------------------------------------------------------------------------- | ----- |
-| Unit and integration | Domain rules, repositories, RLS, the SQL state machine, webhooks, the runner API, the outbox | 1,022 |
+| Unit and integration | Domain rules, repositories, RLS, the SQL state machine, webhooks, the runner API, the outbox | 1,025 |
 | End to end           | Every page in Chromium, WebKit and touch: navigation, keyboard, axe, overflow, visuals       | 436   |
 
 `packages/core` has 100% coverage. CI runs everything on every pull request, and a pull request
