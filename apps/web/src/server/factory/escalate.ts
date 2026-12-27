@@ -1,3 +1,4 @@
+import "server-only"
 import { isLegalTransition, type EscalationReason } from "@shipyard/core"
 import { jobsRepo, type Database } from "@shipyard/db"
 import type { FactoryContext } from "./context"

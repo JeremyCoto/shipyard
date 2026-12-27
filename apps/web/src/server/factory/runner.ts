@@ -1,3 +1,4 @@
+import "server-only"
 import {
   PUSH_ENVIRONMENT,
   simulationScenario,

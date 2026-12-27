@@ -1,3 +1,4 @@
+import "server-only"
 import type { Route } from "next"
 
 const RETURN_PATHS = ["/try", "/operator"] as const satisfies readonly Route[]

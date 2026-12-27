@@ -1,3 +1,4 @@
+import "server-only"
 import { z } from "zod"
 
 // Only the fields the factory reads; GitHub sends many more. Parsing at the edge means a handler

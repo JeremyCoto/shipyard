@@ -1,3 +1,4 @@
+import "server-only"
 import { reviewerRole, type AgentRole, type ModelId, type TransitionPlan } from "@shipyard/core"
 import { agentRunsRepo, type Database, type JobRow } from "@shipyard/db"
 import {

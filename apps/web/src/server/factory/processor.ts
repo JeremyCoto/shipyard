@@ -1,3 +1,4 @@
+import "server-only"
 import { jobsRepo, outboxRepo, type OutboxRow } from "@shipyard/db"
 import { escalateJob } from "./escalate"
 import { fromOutbox } from "./effects"

@@ -1,3 +1,4 @@
+import "server-only"
 import type { NextResponse } from "next/server"
 import { logger } from "../logger"
 import { apiError, requestIdOf } from "./api"

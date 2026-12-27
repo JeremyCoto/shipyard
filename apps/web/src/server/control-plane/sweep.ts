@@ -1,3 +1,4 @@
+import "server-only"
 import { agentRunsRepo, jobsRepo, outboxRepo, rateLimitsRepo } from "@shipyard/db"
 import { admitQueued } from "../factory/admission"
 import type { ExecutorDeps } from "../factory/executor"

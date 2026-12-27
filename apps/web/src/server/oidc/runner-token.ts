@@ -1,3 +1,4 @@
+import "server-only"
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose"
 import { z } from "zod"
 

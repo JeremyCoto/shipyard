@@ -1,3 +1,4 @@
+import "server-only"
 import { isTerminal, parseArtifact, reviewerRole, type AgentRole } from "@shipyard/core"
 import {
   agentRunsRepo,

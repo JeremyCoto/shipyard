@@ -1,4 +1,5 @@
 /** The text under a `## Heading` of an artifact, up to the next heading; empty if absent. */
+import "server-only"
 export function section(markdown: string, heading: string): string {
   const lines = markdown.split("\n")
   const start = lines.findIndex(

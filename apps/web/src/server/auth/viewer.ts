@@ -1,3 +1,4 @@
+import "server-only"
 import { z } from "zod"
 
 /** The signed-in person, as GitHub identifies them. */

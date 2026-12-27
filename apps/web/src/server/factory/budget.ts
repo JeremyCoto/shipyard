@@ -1,3 +1,4 @@
+import "server-only"
 import { agentRunsRepo, settingsRepo, type Database } from "@shipyard/db"
 
 /**

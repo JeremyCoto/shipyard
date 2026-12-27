@@ -1,3 +1,4 @@
+import "server-only"
 import { tryRequestsRepo, type Database, type TryRequestRow } from "@shipyard/db"
 import {
   addLabels,
