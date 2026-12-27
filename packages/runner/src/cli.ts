@@ -29,13 +29,8 @@ export const COMMANDS = [
 ] as const
 type Command = (typeof COMMANDS)[number]
 
-/** Upper bound on one model run's spend, on top of the factory's own caps (ADR-012). */
-const MAX_RUN_BUDGET_USD = 1
-
 export function chooseClient(env: RunnerEnv, run: Exec): ModelClient {
-  return env.SHIPYARD_MODEL_CLIENT === "claude"
-    ? claudeClient(run, MAX_RUN_BUDGET_USD)
-    : fakeClient(run)
+  return env.SHIPYARD_MODEL_CLIENT === "claude" ? claudeClient(run) : fakeClient(run)
 }
 
 export interface CliIo {

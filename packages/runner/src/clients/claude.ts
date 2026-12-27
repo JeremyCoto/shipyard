@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { MAX_RUN_BUDGET_USD } from "@shipyard/core"
 import type { Exec } from "../exec"
 import type { AgentTask, ModelClient } from "./types"
 
@@ -114,13 +115,24 @@ export function parseClaudeOutput(stdout: string, exitCode: number) {
   }
 }
 
+/**
+ * The control plane's share of the caps for this run, never above the per-run ceiling (ADR-012).
+ * A share under one cent means a cap is spent, so the run stops before any model call.
+ */
+export function budgetFor(task: AgentTask): number {
+  const budget = Math.min(MAX_RUN_BUDGET_USD, task.context.run.budgetUsd ?? MAX_RUN_BUDGET_USD)
+  if (budget < 0.01) throw new Error("No budget is left under the factory's spending caps")
+  return budget
+}
+
 /** Claude Code in headless mode. Needs ANTHROPIC_API_KEY in the job's environment. */
-export function claudeClient(run: Exec, maxBudgetUsd: number): ModelClient {
+export function claudeClient(run: Exec): ModelClient {
   return {
     name: "claude",
     async run(task) {
+      const budget = budgetFor(task)
       const started = Date.now()
-      const result = await run("claude", claudeArgs(task, maxBudgetUsd), {
+      const result = await run("claude", claudeArgs(task, budget), {
         cwd: task.cwd,
         timeoutMs: task.timeoutMs,
       })
