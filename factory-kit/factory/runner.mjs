@@ -19722,6 +19722,338 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
+// ../core/src/result.ts
+var ok = (value) => ({ ok: true, value });
+var err = (error62) => ({ ok: false, error: error62 });
+
+// ../core/src/risk.ts
+var RISK_LEVELS = ["low", "medium", "high"];
+var SURFACES = ["ui", "security"];
+function parseSurfaces(raw) {
+  const value = raw.trim().toLowerCase();
+  if (value === "none") return [];
+  const parts = value.split(",").map((p) => p.trim());
+  if (parts.some((p) => !SURFACES.includes(p))) return null;
+  if (new Set(parts).size !== parts.length) return null;
+  return SURFACES.filter((s) => parts.includes(s));
+}
+
+// ../core/src/artifacts/markdown.ts
+var KEY_LINE = /^[A-Z][A-Z_-]*:/;
+var BULLET = /^[-*][ \t]+\S/;
+var SUMMARY_MIN = 3;
+var SUMMARY_MAX = 5;
+function lineAt(lines, index) {
+  return index < lines.length ? String(lines[index]) : void 0;
+}
+function afterMarker(line, marker) {
+  return line.trim().replace(marker, "").trim();
+}
+function readHeader(cursor, style, issues) {
+  const header2 = {};
+  const { lines } = cursor;
+  if (style === "none") return header2;
+  if (style === "keys") {
+    for (let line = lineAt(lines, cursor.index); line !== void 0 && KEY_LINE.test(line); ) {
+      const colon = line.indexOf(":");
+      const key = line.slice(0, colon);
+      if (key in header2) issues.push(`header: duplicate key ${key}`);
+      header2[key] = line.slice(colon + 1).trim();
+      cursor.index++;
+      line = lineAt(lines, cursor.index);
+    }
+    if (Object.keys(header2).length === 0)
+      issues.push("header: expected `KEY: value` lines at the top");
+  } else {
+    const first = String(lineAt(lines, cursor.index)).trim();
+    if (style === "title") {
+      if (/^# \S/.test(first)) header2.TITLE = first.slice(2).trim();
+      else issues.push("header: expected a `# <title>` line at the top");
+    } else if (first.length > 0 && !first.startsWith("#")) {
+      header2.VERDICT = first;
+    } else {
+      issues.push("header: expected a verdict on the first line");
+    }
+    if (first.length > 0) cursor.index++;
+  }
+  const next = lineAt(lines, cursor.index);
+  if (next !== void 0 && next.trim() !== "")
+    issues.push("header: must be followed by a blank line");
+  return header2;
+}
+function splitSections(lines, issues) {
+  const sections = /* @__PURE__ */ new Map();
+  let current = null;
+  let buffer = [];
+  let inFence = false;
+  const flush = () => {
+    if (current !== null) sections.set(current, buffer.join("\n").trim());
+  };
+  for (const line of lines) {
+    if (/^(```|~~~)/.test(line.trim())) inFence = !inFence;
+    if (!inFence && line.startsWith("## ")) {
+      flush();
+      const name = line.slice(3).trim();
+      if (sections.has(name)) issues.push(`section "${name}" appears more than once`);
+      current = name;
+      buffer = [];
+    } else if (current !== null) {
+      buffer.push(line);
+    }
+  }
+  flush();
+  return sections;
+}
+function readSummary(sections, issues) {
+  const content = sections.get("Summary");
+  if (content === void 0) {
+    issues.push("missing section: ## Summary");
+    return [];
+  }
+  const bullets = [];
+  for (const line of content.split("\n")) {
+    if (line.trim() === "") continue;
+    if (BULLET.test(line.trim())) bullets.push(afterMarker(line, /^[-*][ \t]+/));
+    else issues.push("Summary must contain bullets only");
+  }
+  if (bullets.length < SUMMARY_MIN || bullets.length > SUMMARY_MAX) {
+    issues.push(
+      `Summary must have ${SUMMARY_MIN} to ${SUMMARY_MAX} bullets (found ${bullets.length})`
+    );
+  }
+  return bullets;
+}
+function readMarkdown(source, options) {
+  const issues = [];
+  const lines = source.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "").split("\n");
+  const cursor = { lines, index: 0 };
+  const header2 = readHeader(cursor, options.headerStyle, issues);
+  const rest = lines.slice(cursor.index);
+  const sections = splitSections(rest, issues);
+  let summary = [];
+  let body = "";
+  if (options.requireSummary) {
+    summary = readSummary(sections, issues);
+    const firstSection = sections.keys().next().value;
+    if (firstSection !== void 0 && firstSection !== "Summary") {
+      issues.push("## Summary must be the first section");
+    }
+    const summaryAt = rest.findIndex((l) => l.trim() === "## Summary");
+    if (summaryAt >= 0) {
+      const after = rest.slice(summaryAt + 1);
+      const nextHeading = after.findIndex((l) => l.startsWith("## "));
+      body = nextHeading < 0 ? "" : after.slice(nextHeading).join("\n").trim();
+    }
+  } else {
+    body = rest.join("\n").trim();
+  }
+  return { doc: { header: header2, summary, sections, body }, issues };
+}
+function section(doc, name) {
+  const wanted = name.toLowerCase();
+  for (const [key, value] of doc.sections) if (key.toLowerCase() === wanted) return value;
+  return void 0;
+}
+function numberedItems(content) {
+  return content.split("\n").map((l) => /^\s*\d+[.)][ \t]+(\S.*)$/.exec(l)?.[1]?.trim()).filter((v) => v !== void 0);
+}
+function listItems(content) {
+  return content.split("\n").map((l) => /^\s*(?:[-*]|\d+[.)])[ \t]+(\S.*)$/.exec(l)?.[1]?.trim()).filter((v) => v !== void 0);
+}
+function checklistItems(content) {
+  const items = [];
+  const marker = /^(?:[-*]|\d+[.)])[ \t]+\[[ xX]\]/;
+  for (const line of content.split("\n")) {
+    if (!marker.test(line.trim())) continue;
+    const box = line.slice(line.indexOf("[") + 1, line.indexOf("[") + 2);
+    items.push({ checked: box !== " ", text: afterMarker(line, marker) });
+  }
+  return items;
+}
+
+// ../core/src/artifacts/kinds.ts
+var GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+var intakeHeader = external_exports.object({
+  DECISION: external_exports.enum(["ACCEPT", "NEEDS-INFO", "REJECT"]),
+  RISK: external_exports.enum(RISK_LEVELS),
+  SURFACES: external_exports.string().transform((value, ctx) => {
+    const surfaces = parseSurfaces(value);
+    if (surfaces === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "expected `ui, security`, `ui`, `security` or `none`"
+      });
+      return external_exports.NEVER;
+    }
+    return surfaces;
+  }),
+  RESCOPED: external_exports.enum(["yes", "no"]).transform((v) => v === "yes")
+});
+var buildHeader = external_exports.object({ STATUS: external_exports.enum(["READY", "BLOCKED"]) });
+var checksHeader = external_exports.object({
+  GATE: external_exports.enum(["PASS", "FAIL"]),
+  COMMIT: external_exports.string().regex(/^[0-9a-f]{7,40}$/, "expected a 7\u201340 character hex SHA")
+});
+var reviewHeader = external_exports.object({ VERDICT: external_exports.enum(["PASS", "CHANGES"]) });
+var decisionHeader = external_exports.object({ VERDICT: external_exports.enum(["APPROVE", "ESCALATE"]) });
+var humanHeader = external_exports.object({ AUTHOR: external_exports.string().regex(GITHUB_LOGIN, "expected a GitHub login") });
+var titleHeader = external_exports.object({ TITLE: external_exports.string().min(1) });
+function headerIssues(error62, header2) {
+  return error62.issues.map((i) => {
+    const key = i.path.join(".");
+    return key in header2 ? `header: ${key}: ${i.message}` : `header: missing ${key}`;
+  });
+}
+function requireSections(doc, names, issues) {
+  for (const name of names) {
+    const content = section(doc, name);
+    if (content === void 0) issues.push(`missing section: ## ${name}`);
+    else if (content.length === 0) issues.push(`section ## ${name} is empty`);
+  }
+}
+function fail(kind, issues) {
+  return err({ code: "invalid_artifact", kind, issues, message: `${kind}: ${issues.join("; ")}` });
+}
+function start(source, style, schema, requireSummary = true) {
+  const { doc, issues } = readMarkdown(source, { headerStyle: style, requireSummary });
+  const parsed = schema.safeParse(doc.header);
+  if (!parsed.success) {
+    issues.push(...headerIssues(parsed.error, doc.header));
+    return { ctx: null, issues };
+  }
+  return { ctx: { doc, header: parsed.data, issues }, issues };
+}
+function base(kind, doc) {
+  return { kind, summary: doc.summary, body: doc.body };
+}
+function parseIntake(source) {
+  const { ctx, issues } = start(source, "keys", intakeHeader);
+  if (!ctx) return fail("intake", issues);
+  const { doc, header: header2 } = ctx;
+  const decision = header2.DECISION;
+  requireSections(doc, decision === "ACCEPT" ? ["Scope", "Why"] : ["Why"], issues);
+  const questions = listItems(section(doc, "Questions") ?? "");
+  if (decision === "NEEDS-INFO" && questions.length === 0) {
+    issues.push("NEEDS-INFO requires ## Questions with at least one question");
+  }
+  if (decision !== "NEEDS-INFO" && section(doc, "Questions") !== void 0) {
+    issues.push("## Questions is only allowed with NEEDS-INFO");
+  }
+  if (issues.length > 0) return fail("intake", issues);
+  return ok({
+    ...base("intake", doc),
+    header: { decision, risk: header2.RISK, surfaces: header2.SURFACES, rescoped: header2.RESCOPED },
+    questions
+  });
+}
+var SPEC_SECTIONS = [
+  "Requirements",
+  "Acceptance criteria",
+  "Files",
+  "Out of scope",
+  "Assumptions"
+];
+function parseSpec(source) {
+  const { ctx, issues } = start(source, "title", titleHeader);
+  if (!ctx) return fail("spec", issues);
+  const { doc, header: header2 } = ctx;
+  requireSections(doc, SPEC_SECTIONS, issues);
+  const acceptanceCriteria = numberedItems(section(doc, "Acceptance criteria") ?? "");
+  if (section(doc, "Acceptance criteria") && acceptanceCriteria.length === 0) {
+    issues.push("## Acceptance criteria must be a numbered list with at least one item");
+  }
+  if (issues.length > 0) return fail("spec", issues);
+  return ok({ ...base("spec", doc), header: { title: header2.TITLE }, acceptanceCriteria });
+}
+function parseBuild(source) {
+  const { ctx, issues } = start(source, "keys", buildHeader);
+  if (!ctx) return fail("build", issues);
+  const { doc, header: header2 } = ctx;
+  const status = header2.STATUS;
+  requireSections(
+    doc,
+    status === "BLOCKED" ? ["Changes", "Acceptance criteria", "Validation", "Log", "Blocked"] : ["Changes", "Acceptance criteria", "Validation", "Log"],
+    issues
+  );
+  const acceptanceCriteria = checklistItems(section(doc, "Acceptance criteria") ?? "");
+  if (section(doc, "Acceptance criteria") && acceptanceCriteria.length === 0) {
+    issues.push("## Acceptance criteria must be a checklist (`- [x] \u2026`) with evidence");
+  }
+  if (issues.length > 0) return fail("build", issues);
+  return ok({ ...base("build", doc), header: { status }, acceptanceCriteria });
+}
+function parseChecks(kind, source) {
+  const { ctx, issues } = start(source, "keys", checksHeader);
+  if (!ctx) return fail(kind, issues);
+  const { doc, header: header2 } = ctx;
+  requireSections(doc, ["Protected paths", "Log"], issues);
+  if (issues.length > 0) return fail(kind, issues);
+  return ok({ ...base(kind, doc), header: { gate: header2.GATE, commit: header2.COMMIT } });
+}
+function parseReview(kind, source) {
+  const { ctx, issues } = start(source, "keys", reviewHeader);
+  if (!ctx) return fail(kind, issues);
+  const { doc, header: header2 } = ctx;
+  requireSections(doc, ["Findings", "Notes"], issues);
+  const findings = section(doc, "Findings") ?? "";
+  const hasFindings = findings.length > 0 && !/^none\.?$/i.test(findings.trim());
+  if (header2.VERDICT === "CHANGES" && !hasFindings) {
+    issues.push("CHANGES requires at least one finding (`path:line` + problem + fix)");
+  }
+  if (issues.length > 0) return fail(kind, issues);
+  return ok({ ...base(kind, doc), header: { verdict: header2.VERDICT }, hasFindings });
+}
+function parseDecision(source) {
+  const { ctx, issues } = start(source, "verdict", decisionHeader);
+  if (!ctx) return fail("decision", issues);
+  const { doc, header: header2 } = ctx;
+  const decision = header2.VERDICT;
+  requireSections(
+    doc,
+    decision === "ESCALATE" ? ["Why", "Acceptance criteria", "For the human"] : ["Why", "Acceptance criteria"],
+    issues
+  );
+  if (issues.length > 0) return fail("decision", issues);
+  return ok({ ...base("decision", doc), header: { decision } });
+}
+function parseHuman(kind, source) {
+  const { ctx, issues } = start(source, "keys", humanHeader, false);
+  if (!ctx) return fail(kind, issues);
+  const { doc, header: header2 } = ctx;
+  if (doc.body.length === 0) issues.push("the human's text is empty");
+  if (issues.length > 0) return fail(kind, issues);
+  return ok({ ...base(kind, doc), header: { author: header2.AUTHOR } });
+}
+function parseArtifact(kind, source) {
+  switch (kind) {
+    case "intake":
+      return parseIntake(source);
+    case "spec":
+      return parseSpec(source);
+    case "build":
+      return parseBuild(source);
+    case "checks":
+    case "merge_checks":
+      return parseChecks(kind, source);
+    case "review_code":
+    case "review_security":
+    case "review_ux":
+    case "review_ui":
+      return parseReview(kind, source);
+    case "decision":
+      return parseDecision(source);
+    case "feedback":
+    case "rejection":
+      return parseHuman(kind, source);
+  }
+}
+
+// ../core/src/run-budget.ts
+var MAX_RUN_BUDGET_USD = 1;
+
+// ../core/src/simulation.ts
+var SIMULATION_SCENARIOS = ["gate-fail", "changes", "escalate"];
+
 // src/clients/claude.ts
 var READ = ["Read", "Grep", "Glob"];
 var GIT_READ = ["Bash(git diff *)", "Bash(git log *)", "Bash(git show *)", "Bash(git status)"];
@@ -19819,12 +20151,18 @@ function parseClaudeOutput(stdout, exitCode) {
     durationMs: out.duration_ms ?? 0
   };
 }
-function claudeClient(run, maxBudgetUsd) {
+function budgetFor(task) {
+  const budget = Math.min(MAX_RUN_BUDGET_USD, task.context.run.budgetUsd ?? MAX_RUN_BUDGET_USD);
+  if (budget < 0.01) throw new Error("No budget is left under the factory's spending caps");
+  return budget;
+}
+function claudeClient(run) {
   return {
     name: "claude",
     async run(task) {
+      const budget = budgetFor(task);
       const started = Date.now();
-      const result = await run("claude", claudeArgs(task, maxBudgetUsd), {
+      const result = await run("claude", claudeArgs(task, budget), {
         cwd: task.cwd,
         timeoutMs: task.timeoutMs
       });
@@ -19978,7 +20316,7 @@ function latest(ctx, kind) {
   const found = ctx.artifacts.filter((a) => a.kind === kind).sort((a, b) => b.round - a.round)[0];
   return found?.markdown ?? null;
 }
-function section(markdown, heading) {
+function section2(markdown, heading) {
   if (markdown === null) return null;
   const match = new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(markdown);
   const body = match?.[1]?.replace(NOTE2, "").trim();
@@ -19989,7 +20327,7 @@ function notePath(ctx) {
 }
 var flat = (text) => text.replace(/\s+/g, " ").trim();
 function fakeSpec(ctx) {
-  const scope = flat(section(latest(ctx, "intake"), "Scope") ?? ctx.issue.title);
+  const scope = flat(section2(latest(ctx, "intake"), "Scope") ?? ctx.issue.title);
   const path = notePath(ctx);
   return `# ${flat(ctx.issue.title)}
 
@@ -20026,7 +20364,7 @@ function notePathTest(ctx) {
 var scenario = (ctx) => ctx.simulation.scenario;
 var firstTry = (ctx, name) => scenario(ctx) === name && ctx.run.round === 1;
 function buildNote(ctx) {
-  const scope = flat(section(latest(ctx, "intake"), "Scope") ?? ctx.issue.title);
+  const scope = flat(section2(latest(ctx, "intake"), "Scope") ?? ctx.issue.title);
   const parts = [
     `# Build note: ${flat(ctx.issue.title)}`,
     `Issue #${ctx.job.issueNumber}, round ${ctx.run.round}.`,
@@ -20338,335 +20676,6 @@ function controlPlane(env, token, fetcher, delayMs = BASE_DELAY_MS) {
 import { mkdir as mkdir2, readFile, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join3, resolve as resolve2 } from "node:path";
 
-// ../core/src/result.ts
-var ok = (value) => ({ ok: true, value });
-var err = (error62) => ({ ok: false, error: error62 });
-
-// ../core/src/risk.ts
-var RISK_LEVELS = ["low", "medium", "high"];
-var SURFACES = ["ui", "security"];
-function parseSurfaces(raw) {
-  const value = raw.trim().toLowerCase();
-  if (value === "none") return [];
-  const parts = value.split(",").map((p) => p.trim());
-  if (parts.some((p) => !SURFACES.includes(p))) return null;
-  if (new Set(parts).size !== parts.length) return null;
-  return SURFACES.filter((s) => parts.includes(s));
-}
-
-// ../core/src/artifacts/markdown.ts
-var KEY_LINE = /^[A-Z][A-Z_-]*:/;
-var BULLET = /^[-*][ \t]+\S/;
-var SUMMARY_MIN = 3;
-var SUMMARY_MAX = 5;
-function lineAt(lines, index) {
-  return index < lines.length ? String(lines[index]) : void 0;
-}
-function afterMarker(line, marker) {
-  return line.trim().replace(marker, "").trim();
-}
-function readHeader(cursor, style, issues) {
-  const header2 = {};
-  const { lines } = cursor;
-  if (style === "none") return header2;
-  if (style === "keys") {
-    for (let line = lineAt(lines, cursor.index); line !== void 0 && KEY_LINE.test(line); ) {
-      const colon = line.indexOf(":");
-      const key = line.slice(0, colon);
-      if (key in header2) issues.push(`header: duplicate key ${key}`);
-      header2[key] = line.slice(colon + 1).trim();
-      cursor.index++;
-      line = lineAt(lines, cursor.index);
-    }
-    if (Object.keys(header2).length === 0)
-      issues.push("header: expected `KEY: value` lines at the top");
-  } else {
-    const first = String(lineAt(lines, cursor.index)).trim();
-    if (style === "title") {
-      if (/^# \S/.test(first)) header2.TITLE = first.slice(2).trim();
-      else issues.push("header: expected a `# <title>` line at the top");
-    } else if (first.length > 0 && !first.startsWith("#")) {
-      header2.VERDICT = first;
-    } else {
-      issues.push("header: expected a verdict on the first line");
-    }
-    if (first.length > 0) cursor.index++;
-  }
-  const next = lineAt(lines, cursor.index);
-  if (next !== void 0 && next.trim() !== "")
-    issues.push("header: must be followed by a blank line");
-  return header2;
-}
-function splitSections(lines, issues) {
-  const sections = /* @__PURE__ */ new Map();
-  let current = null;
-  let buffer = [];
-  let inFence = false;
-  const flush = () => {
-    if (current !== null) sections.set(current, buffer.join("\n").trim());
-  };
-  for (const line of lines) {
-    if (/^(```|~~~)/.test(line.trim())) inFence = !inFence;
-    if (!inFence && line.startsWith("## ")) {
-      flush();
-      const name = line.slice(3).trim();
-      if (sections.has(name)) issues.push(`section "${name}" appears more than once`);
-      current = name;
-      buffer = [];
-    } else if (current !== null) {
-      buffer.push(line);
-    }
-  }
-  flush();
-  return sections;
-}
-function readSummary(sections, issues) {
-  const content = sections.get("Summary");
-  if (content === void 0) {
-    issues.push("missing section: ## Summary");
-    return [];
-  }
-  const bullets = [];
-  for (const line of content.split("\n")) {
-    if (line.trim() === "") continue;
-    if (BULLET.test(line.trim())) bullets.push(afterMarker(line, /^[-*][ \t]+/));
-    else issues.push("Summary must contain bullets only");
-  }
-  if (bullets.length < SUMMARY_MIN || bullets.length > SUMMARY_MAX) {
-    issues.push(
-      `Summary must have ${SUMMARY_MIN} to ${SUMMARY_MAX} bullets (found ${bullets.length})`
-    );
-  }
-  return bullets;
-}
-function readMarkdown(source, options) {
-  const issues = [];
-  const lines = source.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "").split("\n");
-  const cursor = { lines, index: 0 };
-  const header2 = readHeader(cursor, options.headerStyle, issues);
-  const rest = lines.slice(cursor.index);
-  const sections = splitSections(rest, issues);
-  let summary = [];
-  let body = "";
-  if (options.requireSummary) {
-    summary = readSummary(sections, issues);
-    const firstSection = sections.keys().next().value;
-    if (firstSection !== void 0 && firstSection !== "Summary") {
-      issues.push("## Summary must be the first section");
-    }
-    const summaryAt = rest.findIndex((l) => l.trim() === "## Summary");
-    if (summaryAt >= 0) {
-      const after = rest.slice(summaryAt + 1);
-      const nextHeading = after.findIndex((l) => l.startsWith("## "));
-      body = nextHeading < 0 ? "" : after.slice(nextHeading).join("\n").trim();
-    }
-  } else {
-    body = rest.join("\n").trim();
-  }
-  return { doc: { header: header2, summary, sections, body }, issues };
-}
-function section2(doc, name) {
-  const wanted = name.toLowerCase();
-  for (const [key, value] of doc.sections) if (key.toLowerCase() === wanted) return value;
-  return void 0;
-}
-function numberedItems(content) {
-  return content.split("\n").map((l) => /^\s*\d+[.)][ \t]+(\S.*)$/.exec(l)?.[1]?.trim()).filter((v) => v !== void 0);
-}
-function listItems(content) {
-  return content.split("\n").map((l) => /^\s*(?:[-*]|\d+[.)])[ \t]+(\S.*)$/.exec(l)?.[1]?.trim()).filter((v) => v !== void 0);
-}
-function checklistItems(content) {
-  const items = [];
-  const marker = /^(?:[-*]|\d+[.)])[ \t]+\[[ xX]\]/;
-  for (const line of content.split("\n")) {
-    if (!marker.test(line.trim())) continue;
-    const box = line.slice(line.indexOf("[") + 1, line.indexOf("[") + 2);
-    items.push({ checked: box !== " ", text: afterMarker(line, marker) });
-  }
-  return items;
-}
-
-// ../core/src/artifacts/kinds.ts
-var GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-var intakeHeader = external_exports.object({
-  DECISION: external_exports.enum(["ACCEPT", "NEEDS-INFO", "REJECT"]),
-  RISK: external_exports.enum(RISK_LEVELS),
-  SURFACES: external_exports.string().transform((value, ctx) => {
-    const surfaces = parseSurfaces(value);
-    if (surfaces === null) {
-      ctx.addIssue({
-        code: "custom",
-        message: "expected `ui, security`, `ui`, `security` or `none`"
-      });
-      return external_exports.NEVER;
-    }
-    return surfaces;
-  }),
-  RESCOPED: external_exports.enum(["yes", "no"]).transform((v) => v === "yes")
-});
-var buildHeader = external_exports.object({ STATUS: external_exports.enum(["READY", "BLOCKED"]) });
-var checksHeader = external_exports.object({
-  GATE: external_exports.enum(["PASS", "FAIL"]),
-  COMMIT: external_exports.string().regex(/^[0-9a-f]{7,40}$/, "expected a 7\u201340 character hex SHA")
-});
-var reviewHeader = external_exports.object({ VERDICT: external_exports.enum(["PASS", "CHANGES"]) });
-var decisionHeader = external_exports.object({ VERDICT: external_exports.enum(["APPROVE", "ESCALATE"]) });
-var humanHeader = external_exports.object({ AUTHOR: external_exports.string().regex(GITHUB_LOGIN, "expected a GitHub login") });
-var titleHeader = external_exports.object({ TITLE: external_exports.string().min(1) });
-function headerIssues(error62, header2) {
-  return error62.issues.map((i) => {
-    const key = i.path.join(".");
-    return key in header2 ? `header: ${key}: ${i.message}` : `header: missing ${key}`;
-  });
-}
-function requireSections(doc, names, issues) {
-  for (const name of names) {
-    const content = section2(doc, name);
-    if (content === void 0) issues.push(`missing section: ## ${name}`);
-    else if (content.length === 0) issues.push(`section ## ${name} is empty`);
-  }
-}
-function fail(kind, issues) {
-  return err({ code: "invalid_artifact", kind, issues, message: `${kind}: ${issues.join("; ")}` });
-}
-function start(source, style, schema, requireSummary = true) {
-  const { doc, issues } = readMarkdown(source, { headerStyle: style, requireSummary });
-  const parsed = schema.safeParse(doc.header);
-  if (!parsed.success) {
-    issues.push(...headerIssues(parsed.error, doc.header));
-    return { ctx: null, issues };
-  }
-  return { ctx: { doc, header: parsed.data, issues }, issues };
-}
-function base(kind, doc) {
-  return { kind, summary: doc.summary, body: doc.body };
-}
-function parseIntake(source) {
-  const { ctx, issues } = start(source, "keys", intakeHeader);
-  if (!ctx) return fail("intake", issues);
-  const { doc, header: header2 } = ctx;
-  const decision = header2.DECISION;
-  requireSections(doc, decision === "ACCEPT" ? ["Scope", "Why"] : ["Why"], issues);
-  const questions = listItems(section2(doc, "Questions") ?? "");
-  if (decision === "NEEDS-INFO" && questions.length === 0) {
-    issues.push("NEEDS-INFO requires ## Questions with at least one question");
-  }
-  if (decision !== "NEEDS-INFO" && section2(doc, "Questions") !== void 0) {
-    issues.push("## Questions is only allowed with NEEDS-INFO");
-  }
-  if (issues.length > 0) return fail("intake", issues);
-  return ok({
-    ...base("intake", doc),
-    header: { decision, risk: header2.RISK, surfaces: header2.SURFACES, rescoped: header2.RESCOPED },
-    questions
-  });
-}
-var SPEC_SECTIONS = [
-  "Requirements",
-  "Acceptance criteria",
-  "Files",
-  "Out of scope",
-  "Assumptions"
-];
-function parseSpec(source) {
-  const { ctx, issues } = start(source, "title", titleHeader);
-  if (!ctx) return fail("spec", issues);
-  const { doc, header: header2 } = ctx;
-  requireSections(doc, SPEC_SECTIONS, issues);
-  const acceptanceCriteria = numberedItems(section2(doc, "Acceptance criteria") ?? "");
-  if (section2(doc, "Acceptance criteria") && acceptanceCriteria.length === 0) {
-    issues.push("## Acceptance criteria must be a numbered list with at least one item");
-  }
-  if (issues.length > 0) return fail("spec", issues);
-  return ok({ ...base("spec", doc), header: { title: header2.TITLE }, acceptanceCriteria });
-}
-function parseBuild(source) {
-  const { ctx, issues } = start(source, "keys", buildHeader);
-  if (!ctx) return fail("build", issues);
-  const { doc, header: header2 } = ctx;
-  const status = header2.STATUS;
-  requireSections(
-    doc,
-    status === "BLOCKED" ? ["Changes", "Acceptance criteria", "Validation", "Log", "Blocked"] : ["Changes", "Acceptance criteria", "Validation", "Log"],
-    issues
-  );
-  const acceptanceCriteria = checklistItems(section2(doc, "Acceptance criteria") ?? "");
-  if (section2(doc, "Acceptance criteria") && acceptanceCriteria.length === 0) {
-    issues.push("## Acceptance criteria must be a checklist (`- [x] \u2026`) with evidence");
-  }
-  if (issues.length > 0) return fail("build", issues);
-  return ok({ ...base("build", doc), header: { status }, acceptanceCriteria });
-}
-function parseChecks(kind, source) {
-  const { ctx, issues } = start(source, "keys", checksHeader);
-  if (!ctx) return fail(kind, issues);
-  const { doc, header: header2 } = ctx;
-  requireSections(doc, ["Protected paths", "Log"], issues);
-  if (issues.length > 0) return fail(kind, issues);
-  return ok({ ...base(kind, doc), header: { gate: header2.GATE, commit: header2.COMMIT } });
-}
-function parseReview(kind, source) {
-  const { ctx, issues } = start(source, "keys", reviewHeader);
-  if (!ctx) return fail(kind, issues);
-  const { doc, header: header2 } = ctx;
-  requireSections(doc, ["Findings", "Notes"], issues);
-  const findings = section2(doc, "Findings") ?? "";
-  const hasFindings = findings.length > 0 && !/^none\.?$/i.test(findings.trim());
-  if (header2.VERDICT === "CHANGES" && !hasFindings) {
-    issues.push("CHANGES requires at least one finding (`path:line` + problem + fix)");
-  }
-  if (issues.length > 0) return fail(kind, issues);
-  return ok({ ...base(kind, doc), header: { verdict: header2.VERDICT }, hasFindings });
-}
-function parseDecision(source) {
-  const { ctx, issues } = start(source, "verdict", decisionHeader);
-  if (!ctx) return fail("decision", issues);
-  const { doc, header: header2 } = ctx;
-  const decision = header2.VERDICT;
-  requireSections(
-    doc,
-    decision === "ESCALATE" ? ["Why", "Acceptance criteria", "For the human"] : ["Why", "Acceptance criteria"],
-    issues
-  );
-  if (issues.length > 0) return fail("decision", issues);
-  return ok({ ...base("decision", doc), header: { decision } });
-}
-function parseHuman(kind, source) {
-  const { ctx, issues } = start(source, "keys", humanHeader, false);
-  if (!ctx) return fail(kind, issues);
-  const { doc, header: header2 } = ctx;
-  if (doc.body.length === 0) issues.push("the human's text is empty");
-  if (issues.length > 0) return fail(kind, issues);
-  return ok({ ...base(kind, doc), header: { author: header2.AUTHOR } });
-}
-function parseArtifact(kind, source) {
-  switch (kind) {
-    case "intake":
-      return parseIntake(source);
-    case "spec":
-      return parseSpec(source);
-    case "build":
-      return parseBuild(source);
-    case "checks":
-    case "merge_checks":
-      return parseChecks(kind, source);
-    case "review_code":
-    case "review_security":
-    case "review_ux":
-    case "review_ui":
-      return parseReview(kind, source);
-    case "decision":
-      return parseDecision(source);
-    case "feedback":
-    case "rejection":
-      return parseHuman(kind, source);
-  }
-}
-
-// ../core/src/simulation.ts
-var SIMULATION_SCENARIOS = ["gate-fail", "changes", "escalate"];
-
 // src/context.ts
 var comment = external_exports.object({ author: external_exports.string(), body: external_exports.string(), createdAt: external_exports.string() });
 var runContextSchema = external_exports.object({
@@ -20676,7 +20685,9 @@ var runContextSchema = external_exports.object({
     round: external_exports.number().int().min(1),
     model: external_exports.string().nullable(),
     mode: external_exports.enum(["normal", "merge"]),
-    artifactKind: external_exports.string()
+    artifactKind: external_exports.string(),
+    /** Missing from control planes older than this runner; the per-run ceiling applies then. */
+    budgetUsd: external_exports.number().nonnegative().optional()
   }),
   job: external_exports.object({
     id: external_exports.uuid(),
@@ -21100,9 +21111,8 @@ var COMMANDS = [
   "complete",
   "fail"
 ];
-var MAX_RUN_BUDGET_USD = 1;
 function chooseClient(env, run) {
-  return env.SHIPYARD_MODEL_CLIENT === "claude" ? claudeClient(run, MAX_RUN_BUDGET_USD) : fakeClient(run);
+  return env.SHIPYARD_MODEL_CLIENT === "claude" ? claudeClient(run) : fakeClient(run);
 }
 var USAGE = `usage: runner.mjs <${COMMANDS.join("|")}> [message]`;
 async function main(argv, io) {

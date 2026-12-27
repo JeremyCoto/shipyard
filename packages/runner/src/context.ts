@@ -12,6 +12,8 @@ export const runContextSchema = z.object({
     model: z.string().nullable(),
     mode: z.enum(["normal", "merge"]),
     artifactKind: z.string(),
+    /** Missing from control planes older than this runner; the per-run ceiling applies then. */
+    budgetUsd: z.number().nonnegative().optional(),
   }),
   job: z.object({
     id: z.uuid(),

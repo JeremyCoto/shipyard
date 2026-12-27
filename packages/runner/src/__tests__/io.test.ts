@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { claudeArgs, claudeClient, parseClaudeOutput, toolsFor } from "../clients/claude"
+import { budgetFor, claudeArgs, claudeClient, parseClaudeOutput, toolsFor } from "../clients/claude"
 import { chooseClient, main } from "../cli"
 import { controlPlane, requestOidcToken, RunnerHttpError, type Fetch } from "../http"
 import { makeContext, makeEnv, RUN_ID, scriptedExec } from "./helpers"
@@ -155,15 +155,32 @@ describe("Claude Code client", () => {
 
   it("runs the CLI in the job's checkout", async () => {
     const { calls, run } = scriptedExec(() => ({ stdout: JSON.stringify({ result: "A" }) }))
-    const result = await claudeClient(run, 0.5).run({
-      context: makeContext(),
-      systemPrompt: "s",
-      userPrompt: "u",
-      cwd: "/repo",
-      timeoutMs: 1,
-    })
+    const context = makeContext()
+    const task = { systemPrompt: "s", userPrompt: "u", cwd: "/repo", timeoutMs: 1 }
+    const withShare = { ...context, run: { ...context.run, budgetUsd: 0.4 } }
+    const result = await claudeClient(run).run({ ...task, context: withShare })
     expect(result.artifact).toBe("A")
     expect(calls[0]).toMatchObject({ command: "claude", cwd: "/repo" })
+    // The control plane's share of the caps is the run's budget.
+    const args = calls[0]?.args ?? []
+    expect(args[args.indexOf("--max-budget-usd") + 1]).toBe("0.40")
+  })
+
+  it("keeps each run within its share of the caps and never calls a model with none left", async () => {
+    const context = makeContext()
+    const task = { context, systemPrompt: "s", userPrompt: "u", cwd: "/repo", timeoutMs: 1 }
+    const share = (budgetUsd: number) => ({
+      ...task,
+      context: { ...context, run: { ...context.run, budgetUsd } },
+    })
+    // An older control plane sends no share: the per-run ceiling applies.
+    expect(budgetFor(task)).toBe(1)
+    expect(budgetFor(share(5))).toBe(1)
+    expect(budgetFor(share(0.25))).toBe(0.25)
+    expect(() => budgetFor(share(0))).toThrow(/No budget is left/)
+    const { calls, run } = scriptedExec(() => ({ stdout: JSON.stringify({ result: "A" }) }))
+    await expect(claudeClient(run).run(share(0.004))).rejects.toThrow(/No budget is left/)
+    expect(calls).toHaveLength(0)
   })
 
   it("is chosen only when the environment asks for it", () => {
