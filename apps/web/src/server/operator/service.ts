@@ -14,7 +14,8 @@ import { z } from "zod"
 
 type FactorySettings = settingsRepo.FactorySettings
 import type { FactoryContext } from "../factory/context"
-import { admissionBlocker, admitQueued, startOfUtcDay, type WaitReason } from "../factory/admission"
+import { admissionBlocker, admitQueued, type WaitReason } from "../factory/admission"
+import { startOfUtcDay } from "../factory/budget"
 
 export interface OperatorSnapshot {
   readonly settings: FactorySettings

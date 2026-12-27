@@ -2,6 +2,7 @@ import * as fx from "@shipyard/core/fixtures"
 import { agentRunsRepo, settingsRepo } from "@shipyard/db"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { admitQueued } from "../admission"
+import { runBudgetFor } from "../budget"
 import { Harness, HEAD, ok } from "./harness"
 
 const h = new Harness()
@@ -116,5 +117,18 @@ describe("runs the simulated client answered", () => {
     expect(saved?.model).not.toBe("simulated")
     expect(saved?.model).not.toBeNull()
     expect(Number(saved?.costUsd)).toBeCloseTo(0.02, 6)
+  })
+})
+
+describe("each run's share of the caps", () => {
+  it("is what is left of the lifetime cap, split among the runs that can be in flight", async () => {
+    const spent = await agentRunsRepo.spendTotal(h.t.db)
+    await settingsRepo.update(h.t.db, { concurrency: 2, dailyBudgetUsd: 1000 }, "test")
+    await capAt(spent + 1)
+    expect(await runBudgetFor(h.t.db)).toBe(0.5)
+    await capAt(spent)
+    expect(await runBudgetFor(h.t.db)).toBe(0)
+    await capAt(null)
+    expect(await runBudgetFor(h.t.db)).toBe(1)
   })
 })
