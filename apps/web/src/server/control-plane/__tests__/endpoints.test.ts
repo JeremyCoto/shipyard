@@ -302,6 +302,14 @@ describe("runner endpoints", () => {
         .status,
     ).toBe(404)
     expect((await contextEndpoint(call("/ctx", auth), job.id, deps, "r")).status).toBe(404)
+    // Another workflow run learns nothing: the same answer as for a run that does not exist.
+    const stranger = await contextEndpoint(
+      call(`/ctx?agent_run_id=${run.id}`, await bearer("777999")),
+      job.id,
+      deps,
+      "r",
+    )
+    expect(stranger.status).toBe(404)
 
     const invalid = await completeEndpoint(
       call("/complete", auth, { status: "maybe" }),
