@@ -19,7 +19,7 @@
     "check:docs": "tsx scripts/gen-docs.mts --check"
   },
   "dependencies": {
-    "@shikijs/rehype": "4.6.1",
+    "@shikijs/rehype": "4.7.0",
     "@shipyard/core": "workspace:*",
     "@shipyard/db": "workspace:*",
     "@shipyard/github": "workspace:*",
@@ -58,7 +58,7 @@
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-config-next": "16.5.3",
-    "msw": "3.0.12",
+    "msw": "3.0.13",
     "postgres": "4.3.0",
     "shadcn": "4.24.1",
     "tailwindcss": "4.3.5",
